@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Calendrier des demandes · Communication GIP FCIP</title>
+<title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/gip.css">
 <link rel="stylesheet" href="../assets/css/calendrier.css">
@@ -29,8 +29,8 @@
 <section class="hero compact">
   <div class="conteneur">
     <div class="surtitre"><span>Espace administrateur</span></div>
-    <h1>Calendrier des demandes</h1>
-    <p>Demandes de production de communication, placées à leur échéance de réalisation souhaitée.</p>
+    <h1>Demandes de production</h1>
+    <p>Demandes de production de communication, en calendrier à leur échéance souhaitée ou en tableau à trier et filtrer.</p>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
@@ -42,7 +42,12 @@
 
     <div class="alerte erreur" id="erreur-chargement" role="alert" hidden></div>
 
-    <section class="calendrier" aria-label="Calendrier mensuel des demandes">
+    <div class="vues" role="tablist" aria-label="Affichage des demandes">
+      <button type="button" role="tab" id="onglet-calendrier" aria-controls="vue-calendrier" aria-selected="true">Calendrier</button>
+      <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="false">Tableau</button>
+    </div>
+
+    <section class="calendrier" id="vue-calendrier" role="tabpanel" aria-labelledby="onglet-calendrier">
       <div class="barre">
         <div class="nav-mois">
           <button class="rond" id="mois-prec" type="button" aria-label="Mois précédent">‹</button>
@@ -66,6 +71,47 @@
     <section class="section" id="bloc-sans-echeance" hidden>
       <h2 class="titre-section">Sans échéance indiquée</h2>
       <div class="liste-simple" id="sans-echeance"></div>
+    </section>
+
+    <section class="calendrier tableau" id="vue-tableau" role="tabpanel" aria-labelledby="onglet-tableau" hidden>
+      <div class="t-filtres">
+        <label class="t-champ t-large"><span>Rechercher</span>
+          <input type="search" id="t-recherche" placeholder="Référence, objet, demandeur, dispositif…" autocomplete="off">
+        </label>
+        <label class="t-champ"><span>Service</span>
+          <select id="t-service"><option value="">Tous</option></select>
+        </label>
+        <label class="t-champ"><span>Support</span>
+          <select id="t-support"><option value="">Tous</option></select>
+        </label>
+        <label class="t-champ"><span>Urgence</span>
+          <select id="t-urgence"><option value="">Toutes</option><option>Urgente</option><option>Normale</option></select>
+        </label>
+        <label class="t-champ"><span>Échéance du</span>
+          <input type="date" id="t-du">
+        </label>
+        <label class="t-champ"><span>au</span>
+          <input type="date" id="t-au">
+        </label>
+      </div>
+
+      <div class="legende" id="t-legende" role="group" aria-label="Étapes affichées"></div>
+
+      <div class="t-barre">
+        <span class="t-compte" id="t-compte" aria-live="polite"></span>
+        <span class="t-actions">
+          <button class="bouton secondaire petit" type="button" id="t-reinit">Réinitialiser les filtres</button>
+          <button class="bouton secondaire petit" type="button" id="t-export">Exporter (CSV)</button>
+        </span>
+      </div>
+
+      <div class="t-defile">
+        <table class="t-table" id="t-table">
+          <thead><tr id="t-entetes"></tr></thead>
+          <tbody id="t-corps"></tbody>
+        </table>
+      </div>
+      <p class="vide" id="t-vide" hidden>Aucune demande ne correspond aux filtres choisis.</p>
     </section>
 
   </div>

@@ -17,7 +17,7 @@ vague bleue, cartes à coins ronds.
 | `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
 | `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
-| `/admin/tableau-de-bord.html` | Calendrier des demandes de production | administrateurs |
+| `/admin/tableau-de-bord.html` | Demandes de production : vue calendrier et vue tableau | administrateurs |
 
 ## Fichiers
 
@@ -35,7 +35,7 @@ assets/css/calendrier.css      calendrier et volet de détail
 assets/js/config.js            adresse du projet Supabase et clé publiable
 assets/js/demande.js           envoi du formulaire de demande (client anonyme)
 assets/js/session.js           connexion, contrôle administrateur, lecture des demandes
-assets/js/calendrier.js        calendrier mensuel, filtres, fiche de demande
+assets/js/calendrier.js        calendrier mensuel, tableau triable, filtres, export CSV, fiche de demande
 assets/js/demo.js              données fictives du mode démonstration
 assets/fonts/                  Marianne (Light, Regular, Medium, Bold, ExtraBold)
 assets/img/                    bloc-marque République française, logo GIP FCIP (SVG)
@@ -132,3 +132,18 @@ ni alerte au service.
 - Les deux outils enregistrent les travaux dans le navigateur de chaque
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.
+
+## Vue tableau (espace administrateur)
+
+- Onglets « Calendrier » / « Tableau » ; la vue choisie, les filtres et le tri
+  sont conservés le temps de la session.
+- Filtres : recherche libre (référence, objet, demandeur, adresse, service,
+  dispositif, description, public ; sans tenir compte des accents), service,
+  support, urgence, période d'échéance, étapes (pastilles cliquables avec le
+  nombre de demandes correspondant aux autres filtres).
+- Tri : clic sur un en-tête de colonne (second clic = ordre inverse). Les
+  demandes sans échéance restent en fin de liste.
+- Échéance en rouge : date dépassée alors que la demande attend encore un avis.
+- Clic (ou Entrée) sur une ligne : ouvre la fiche complète.
+- « Exporter (CSV) » : les lignes affichées, toutes les colonnes, séparateur
+  point-virgule, encodage UTF-8 avec BOM (ouverture directe dans Excel).
