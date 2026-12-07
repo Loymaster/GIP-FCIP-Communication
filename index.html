@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communication · GIP FCIP de l'académie de Reims</title>
+<meta name="description" content="Outils de communication et espace administrateur du service communication du GIP FCIP de l'académie de Reims.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/gip.css">
+<style>
+  .entrees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:24px}
+  .entrees .carte .illu{height:270px}
+  .entrees .carte .nom{font-size:28px}
+
+  /* Illustration « Utilisateur » : visuels réseaux sociaux et imprimés */
+  .mosaique{position:relative;width:340px;height:210px}
+  .m-post{position:absolute;left:0;top:18px;width:150px;height:150px;border-radius:14px;background:var(--bleu);box-shadow:0 16px 36px -20px rgba(21,65,148,.8);overflow:hidden;transform:rotate(-4deg)}
+  .m-post::before{content:"";position:absolute;right:-30px;bottom:-30px;width:120px;height:120px;border-radius:50%;border:14px solid rgba(91,193,220,.55)}
+  .m-post i{position:absolute;left:16px;height:9px;border-radius:5px;background:#fff}
+  .m-post i:nth-child(1){top:20px;width:30px;height:5px;background:var(--orange)}
+  .m-post i:nth-child(2){top:36px;width:96px}
+  .m-post i:nth-child(3){top:52px;width:70px}
+  .m-post b{position:absolute;left:16px;bottom:16px;height:22px;width:64px;border-radius:11px;background:var(--orange)}
+  .m-affiche{position:absolute;left:126px;top:0;width:118px;height:168px;border-radius:10px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 38px -20px rgba(21,65,148,.7);overflow:hidden;z-index:1}
+  .m-affiche .img{height:70px;background:linear-gradient(135deg,var(--cyan),var(--bleu-moyen))}
+  .m-affiche .vg{position:absolute;left:0;right:0;top:58px;height:24px}
+  .m-affiche .vg path{fill:#fff}
+  .m-affiche i{display:block;margin:8px 12px 0;height:8px;border-radius:4px;background:var(--bleu)}
+  .m-affiche i+i{width:60%;background:var(--gris-clair)}
+  .m-affiche i+i+i{width:44%;background:var(--orange)}
+  .m-formulaire{position:absolute;right:0;top:56px;width:118px;height:132px;border-radius:12px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 14px 30px -20px rgba(21,65,148,.7);padding:14px 12px;display:flex;flex-direction:column;gap:8px;z-index:2;transform:rotate(3deg)}
+  .m-formulaire span{height:6px;width:50%;border-radius:3px;background:var(--gris)}
+  .m-formulaire em{height:16px;border-radius:5px;border:1.5px solid #CDD1E0}
+  .m-formulaire strong{margin-top:auto;height:18px;width:58%;border-radius:6px;background:var(--bleu)}
+
+  /* Illustration « Administrateur » : calendrier et cadenas */
+  .m-cal{position:relative;width:300px;height:206px;border-radius:16px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 38px -22px rgba(21,65,148,.75);overflow:hidden}
+  .m-cal .haut{height:34px;background:var(--bleu);display:flex;align-items:center;gap:8px;padding:0 14px}
+  .m-cal .haut i{width:70px;height:8px;border-radius:4px;background:#fff}
+  .m-cal .haut b{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+  .m-cal .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:10px 12px}
+  .m-cal .jours span{height:28px;border-radius:6px;background:var(--fond);position:relative}
+  .m-cal .jours span.e1::after,.m-cal .jours span.e2::after,.m-cal .jours span.e3::after,.m-cal .jours span.e4::after{content:"";position:absolute;left:4px;right:4px;bottom:5px;height:6px;border-radius:3px}
+  .m-cal .jours span.e1::after{background:var(--orange)}
+  .m-cal .jours span.e2::after{background:var(--bleu)}
+  .m-cal .jours span.e3::after{background:#3FA36B}
+  .m-cal .jours span.e4::after{background:var(--cyan)}
+  .m-cal .jours span.auj{background:var(--bleu-pale);box-shadow:inset 0 0 0 1.5px var(--bleu)}
+  .m-cadenas{position:absolute;right:-18px;bottom:-14px;width:64px;height:64px;border-radius:16px;background:var(--orange);box-shadow:0 12px 24px -12px rgba(243,146,0,.9);display:flex;align-items:center;justify-content:center}
+  .m-cadenas svg{width:30px;height:30px}
+  .m-admin{position:relative}
+</style>
+</head>
+<body>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero">
+  <div class="conteneur">
+    <div class="surtitre"><span>Service communication</span></div>
+    <h1>La communication<br>du GIP FCIP</h1>
+    <p>Créez vos supports aux couleurs du GIP FCIP et adressez vos demandes au service communication.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+    <section class="section" aria-labelledby="titre-entrees">
+      <h2 class="titre-section" id="titre-entrees">Choisissez votre entrée</h2>
+      <div class="entrees">
+
+        <a class="carte" href="outils/index.html">
+          <div class="illu points">
+            <div class="mosaique" aria-hidden="true">
+              <div class="m-post"><i></i><i></i><i></i><b></b></div>
+              <div class="m-affiche">
+                <div class="img"></div>
+                <svg class="vg" viewBox="0 0 118 24" preserveAspectRatio="none"><path d="M0,10 C30,24 88,24 118,10 L118,24 L0,24 Z"></path></svg>
+                <i></i><i></i><i></i>
+              </div>
+              <div class="m-formulaire"><span></span><em></em><em></em><strong></strong></div>
+            </div>
+          </div>
+          <div class="corps">
+            <div class="ligne-titre">
+              <div class="nom">Utilisateur</div>
+              <span class="pastille p-cyan">Sans connexion</span>
+            </div>
+            <div class="desc">Pour les agents du GIP FCIP et de ses services : outils de création de visuels et demande de production au service communication.</div>
+            <span class="action">Accéder aux outils</span>
+          </div>
+        </a>
+
+        <a class="carte" href="admin/index.html">
+          <div class="illu">
+            <div class="m-admin" aria-hidden="true">
+              <div class="m-cal">
+                <div class="haut"><i></i><b></b></div>
+                <div class="jours">
+                  <span></span><span class="e1"></span><span></span><span></span><span class="e2"></span><span></span><span></span>
+                  <span></span><span></span><span class="e3"></span><span class="auj"></span><span></span><span class="e1"></span><span></span>
+                  <span class="e4"></span><span></span><span></span><span class="e2"></span><span></span><span></span><span></span>
+                  <span></span><span class="e2"></span><span></span><span></span><span class="e3"></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="m-cadenas">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>
+              </div>
+            </div>
+          </div>
+          <div class="corps">
+            <div class="ligne-titre">
+              <div class="nom">Administrateur</div>
+              <span class="pastille p-bleu">Connexion requise</span>
+            </div>
+            <div class="desc">Réservé au service communication : tableau de bord des demandes de production, présentées en calendrier.</div>
+            <span class="action">Se connecter</span>
+          </div>
+        </a>
+
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span>17 boulevard de la Paix, 51100 Reims</span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connexion administrateur · Communication GIP FCIP</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/gip.css">
+<style>
+  .connexion{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(24px,5vw,64px);align-items:start}
+  .connexion .texte{display:flex;flex-direction:column;gap:14px;padding-top:8px}
+  .connexion .texte h2{margin:0;font-size:24px;font-weight:800;color:var(--bleu)}
+  .connexion .texte p{margin:0;font-size:16px;line-height:1.6;color:var(--gris);max-width:520px}
+  .connexion ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+  .connexion li{display:flex;gap:10px;font-size:15px;line-height:1.5;color:var(--encre)}
+  .connexion li::before{content:"";flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--orange)}
+  form.boite{background:#fff;border:1px solid var(--gris-clair);border-radius:20px;padding:28px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:18px}
+  form.boite .tete{display:flex;flex-direction:column;gap:8px}
+  form.boite .tete::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--orange)}
+  form.boite h2{margin:0;font-size:22px;font-weight:800;color:var(--bleu)}
+  .mdp{position:relative}
+  .mdp input{padding-right:96px}
+  .mdp button{position:absolute;right:6px;top:6px;height:34px;padding:0 10px;border:0;border-radius:8px;background:var(--fond);color:var(--bleu);font-size:13px;font-weight:700;cursor:pointer}
+  form.boite .bouton{height:48px;font-size:16px}
+  @media (max-width:820px){.connexion{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="bandeau-demo" id="bandeau-demo" hidden></div>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="conteneur">
+    <a class="retour" href="../index.html">Accueil</a>
+    <div class="surtitre"><span>Entrée administrateur</span></div>
+    <h1>Espace administrateur</h1>
+    <p>Réservé au service communication du GIP FCIP.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+    <div class="connexion">
+      <div class="texte">
+        <h2>Tableau de bord des demandes</h2>
+        <p>Une fois connecté, vous retrouvez les demandes de production de communication déposées par les services, placées dans un calendrier à leur date d'échéance.</p>
+        <ul>
+          <li>Vue mensuelle, couleur selon l'étape de la demande</li>
+          <li>Filtre par service demandeur et par étape</li>
+          <li>Fiche complète de chaque demande en un clic</li>
+        </ul>
+      </div>
+
+      <form class="boite" id="formulaire" novalidate>
+        <div class="tete"><h2>Connexion</h2></div>
+        <label class="champ">Identifiant
+          <input id="identifiant" name="identifiant" type="email" autocomplete="username" inputmode="email" required>
+          <span class="aide">Votre adresse électronique professionnelle.</span>
+        </label>
+        <label class="champ">Mot de passe
+          <span class="mdp">
+            <input id="mot-de-passe" name="mot-de-passe" type="password" autocomplete="current-password" required>
+            <button type="button" id="afficher" aria-controls="mot-de-passe" aria-pressed="false">Afficher</button>
+          </span>
+        </label>
+        <div class="alerte erreur" id="erreur" role="alert" hidden></div>
+        <button class="bouton" type="submit" id="valider">Se connecter</button>
+        <span class="aide">Mot de passe oublié ou accès à ouvrir : adressez-vous au chargé de communication.</span>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span>17 boulevard de la Paix, 51100 Reims</span>
+  </div>
+</footer>
+
+<script type="module">
+  import { connecter, adminCourant, DEMO, DEMO_IDENTIFIANT, DEMO_MOT_DE_PASSE } from "../assets/js/session.js";
+
+  const DESTINATION = "tableau-de-bord.html";
+  const f = document.getElementById("formulaire");
+  const erreur = document.getElementById("erreur");
+  const valider = document.getElementById("valider");
+  const mdp = document.getElementById("mot-de-passe");
+
+  if (DEMO) {
+    const b = document.getElementById("bandeau-demo");
+    b.textContent = `Mode démonstration : données fictives. Identifiant ${DEMO_IDENTIFIANT} · mot de passe ${DEMO_MOT_DE_PASSE}`;
+    b.hidden = false;
+  }
+
+  // Déjà connecté : direction le tableau de bord.
+  adminCourant().then(a => { if (a) location.replace(DESTINATION); });
+
+  document.getElementById("afficher").addEventListener("click", e => {
+    const visible = mdp.type === "text";
+    mdp.type = visible ? "password" : "text";
+    e.currentTarget.textContent = visible ? "Afficher" : "Masquer";
+    e.currentTarget.setAttribute("aria-pressed", String(!visible));
+  });
+
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    erreur.hidden = true;
+    valider.disabled = true;
+    valider.textContent = "Connexion…";
+    const r = await connecter(f.identifiant.value, mdp.value);
+    if (r.ok) { location.replace(DESTINATION); return; }
+    erreur.textContent = r.erreur;
+    erreur.hidden = false;
+    valider.disabled = false;
+    valider.textContent = "Se connecter";
+    mdp.select();
+  });
+</script>
+</body>
+</html>

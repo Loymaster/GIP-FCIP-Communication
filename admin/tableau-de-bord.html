@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calendrier des demandes · Communication GIP FCIP</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/gip.css">
+<link rel="stylesheet" href="../assets/css/calendrier.css">
+</head>
+<body class="attente">
+
+<div class="bandeau-demo" id="bandeau-demo" hidden>Mode démonstration : demandes fictives, rien n'est enregistré.</div>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <div class="droite">
+      <div class="compte" id="compte" hidden>
+        <span class="compte-nom" id="compte-nom"></span>
+        <button class="bouton secondaire petit" id="deconnexion" type="button">Se déconnecter</button>
+      </div>
+      <img class="logo-gip" src="../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+    </div>
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="conteneur">
+    <div class="surtitre"><span>Espace administrateur</span></div>
+    <h1>Calendrier des demandes</h1>
+    <p>Demandes de production de communication, placées à leur échéance de réalisation souhaitée.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+
+    <div class="alerte erreur" id="erreur-chargement" role="alert" hidden></div>
+
+    <section class="calendrier" aria-label="Calendrier mensuel des demandes">
+      <div class="barre">
+        <div class="nav-mois">
+          <button class="rond" id="mois-prec" type="button" aria-label="Mois précédent">‹</button>
+          <h2 id="titre-mois" aria-live="polite"></h2>
+          <button class="rond" id="mois-suiv" type="button" aria-label="Mois suivant">›</button>
+          <button class="bouton secondaire petit" id="aujourdhui" type="button">Aujourd'hui</button>
+        </div>
+        <div class="filtres">
+          <label class="sr" for="filtre-service">Service demandeur</label>
+          <select id="filtre-service"><option value="">Tous les services</option></select>
+        </div>
+      </div>
+
+      <div class="legende" id="legende" role="group" aria-label="Étapes affichées"></div>
+
+      <div class="grille-cal" id="grille" role="grid" aria-labelledby="titre-mois"></div>
+      <ol class="agenda" id="agenda" aria-label="Demandes du mois"></ol>
+      <p class="vide" id="vide" hidden>Aucune demande n'arrive à échéance ce mois-ci avec les filtres choisis.</p>
+    </section>
+
+    <section class="section" id="bloc-sans-echeance" hidden>
+      <h2 class="titre-section">Sans échéance indiquée</h2>
+      <div class="liste-simple" id="sans-echeance"></div>
+    </section>
+
+  </div>
+</main>
+
+<dialog class="volet" id="volet" aria-labelledby="volet-titre">
+  <div class="volet-tete">
+    <div class="volet-ref" id="volet-ref"></div>
+    <button class="rond" type="button" id="volet-fermer" aria-label="Fermer">×</button>
+  </div>
+  <div class="volet-corps" id="volet-corps"></div>
+</dialog>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span id="pied-maj"></span>
+  </div>
+</footer>
+
+<script type="module" src="../assets/js/calendrier.js"></script>
+</body>
+</html>

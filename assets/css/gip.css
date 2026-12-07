@@ -1,0 +1,113 @@
+/* Plateforme communication · GIP FCIP de l'académie de Reims
+   Reprend l'interface de « L'atelier du formateur » : fond blanc, bloc-marque
+   à gauche, logo GIP à droite, vague bleue sous le titre, cartes à coins ronds.
+   Couleurs : charte GIP FCIP (kit-marque/charte.json, kit PPT 2026). */
+
+@font-face{font-family:"Marianne";src:url("../fonts/Marianne-Light.woff2") format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../fonts/Marianne-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../fonts/Marianne-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../fonts/Marianne-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../fonts/Marianne-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+
+:root{
+  --bleu:#154194; --bleu-fonce:#0F3478; --bleu-moyen:#3D6BC4;
+  --orange:#F39200; --orange-texte:#8A4F00; --orange-pale:#FDF0DC;
+  --cyan:#5BC1DC; --cyan-texte:#1F6E85; --cyan-pale:#E3F4FA;
+  --gris:#5A5E67; --gris-clair:#E3E5F1; --fond:#F5F6FB; --encre:#1C2541;
+  --bleu-pale:#E6ECF8; --rouge:#A12828; --rouge-pale:#FDE8E8;
+  --vert:#2E7D4F; --vert-pale:#E3F3E8;
+  --ombre:0 18px 40px -30px rgba(21,65,148,.45);
+  --marge:clamp(20px,4vw,48px);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#fff}
+body{font-family:"Marianne",Arial,sans-serif;color:var(--encre);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh}
+a{color:var(--bleu);text-decoration:none}
+a:hover{color:var(--bleu-fonce)}
+button,input,select{font-family:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.conteneur{max-width:1240px;margin:0 auto;padding-left:var(--marge);padding-right:var(--marge);width:100%}
+
+/* ── En-tête institutionnel ─────────────────────────────── */
+.entete{border-bottom:1px solid var(--gris-clair)}
+.entete .conteneur{padding-top:18px;padding-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.entete .bloc-rf{height:64px;width:auto;display:block}
+.entete .logo-gip{height:54px;width:auto;display:block}
+.entete .droite{display:flex;align-items:center;gap:20px}
+
+/* ── Bandeau titre et vague ─────────────────────────────── */
+.hero{position:relative;overflow:hidden;background:#fff}
+.hero .conteneur{position:relative;z-index:1;padding-top:clamp(40px,6vw,80px);padding-bottom:150px;display:flex;flex-direction:column;gap:16px}
+.hero.compact .conteneur{padding-top:clamp(28px,4vw,48px);padding-bottom:120px}
+.surtitre{display:flex;align-items:center;gap:12px}
+.surtitre::before{content:"";width:32px;height:4px;border-radius:2px;background:var(--orange)}
+.surtitre span{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bleu)}
+.hero h1{margin:0;font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1.04;color:var(--bleu)}
+.hero.compact h1{font-size:clamp(32px,4.2vw,48px)}
+.hero p{margin:0;max-width:640px;font-size:19px;line-height:1.55;color:var(--gris);text-wrap:pretty}
+.vague{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px;pointer-events:none}
+.vague path{fill:var(--bleu)}
+
+main{flex:1}
+main>.conteneur{padding-top:32px;padding-bottom:72px;display:flex;flex-direction:column;gap:48px}
+.titre-section{margin:0;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gris)}
+.section{display:flex;flex-direction:column;gap:16px}
+
+/* ── Cartes ─────────────────────────────────────────────── */
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:20px}
+.grille.petite{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.carte{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--gris-clair);border-radius:20px;overflow:hidden;box-shadow:var(--ombre);color:inherit;transition:border-color .15s,transform .15s,box-shadow .15s}
+a.carte:hover{color:inherit;border-color:var(--bleu);transform:translateY(-2px);box-shadow:0 24px 44px -28px rgba(21,65,148,.6)}
+.carte .illu{position:relative;height:250px;background:var(--fond);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.carte .illu.points{background-image:radial-gradient(circle,#D3D7E6 1.1px,transparent 1.5px);background-size:22px 22px}
+.carte .corps{display:flex;flex-direction:column;gap:8px;padding:22px 24px 24px}
+.carte .ligne-titre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.carte .nom{font-size:24px;font-weight:800;color:var(--bleu)}
+.carte .desc{font-size:16px;line-height:1.5;color:var(--gris);text-wrap:pretty}
+.carte .action{margin-top:8px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--bleu)}
+.carte .action::after{content:"→";transition:transform .15s}
+a.carte:hover .action::after{transform:translateX(4px)}
+.carte.inactive{box-shadow:none}
+.carte.inactive .illu{filter:saturate(.55);opacity:.85}
+
+.pastille{height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
+.p-bleu{background:var(--bleu-pale);color:var(--bleu)}
+.p-orange{background:var(--orange-pale);color:var(--orange-texte)}
+.p-cyan{background:var(--cyan-pale);color:var(--cyan-texte)}
+.p-gris{background:var(--gris-clair);color:var(--encre)}
+
+/* ── Boutons et formulaires ─────────────────────────────── */
+.bouton{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;font-size:15px;font-weight:700;cursor:pointer;background:var(--bleu);color:#fff;transition:background .15s,border-color .15s}
+.bouton:hover{background:var(--bleu-fonce);color:#fff}
+.bouton[disabled]{opacity:.6;cursor:wait}
+.bouton.secondaire{background:#fff;color:var(--bleu);border-color:#C9D1EA}
+.bouton.secondaire:hover{border-color:var(--bleu);background:#fff;color:var(--bleu)}
+.bouton.petit{height:36px;padding:0 12px;font-size:14px;border-radius:8px}
+.retour{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--bleu)}
+.retour::before{content:"←"}
+
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#3A3F4B}
+.champ input{width:100%;height:46px;padding:0 14px;border:1px solid #CDD1E0;border-radius:10px;font-size:16px;font-weight:400;color:var(--encre);background:#fff}
+.champ input:focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+.aide{font-size:13px;font-weight:400;color:var(--gris)}
+.alerte{border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.45}
+.alerte.erreur{background:var(--rouge-pale);color:var(--rouge);font-weight:600}
+.alerte.info{background:var(--orange-pale);color:var(--orange-texte)}
+.alerte[hidden]{display:none}
+
+/* ── Pied de page ───────────────────────────────────────── */
+.pied{border-top:1px solid var(--gris-clair)}
+.pied .conteneur{padding-top:20px;padding-bottom:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--gris)}
+
+/* ── Bandeau démonstration ──────────────────────────────── */
+.bandeau-demo{background:var(--orange-pale);color:var(--orange-texte);font-size:13px;font-weight:600;text-align:center;padding:8px var(--marge)}
+.bandeau-demo[hidden]{display:none}
+
+@media (max-width:640px){
+  .entete .bloc-rf{height:48px}
+  .entete .logo-gip{height:40px}
+  .carte .illu{height:200px}
+}

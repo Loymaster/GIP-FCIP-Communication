@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outils de communication · GIP FCIP de l'académie de Reims</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/gip.css">
+<style>
+  .illu-reseaux{position:relative;width:300px;height:190px}
+  .illu-reseaux .carre,.illu-reseaux .story{position:absolute;border-radius:14px;overflow:hidden;box-shadow:0 16px 34px -20px rgba(21,65,148,.8)}
+  .illu-reseaux .carre{left:10px;top:20px;width:160px;height:160px;background:var(--bleu)}
+  .illu-reseaux .carre::after{content:"";position:absolute;left:-40px;right:-40px;bottom:-62px;height:110px;border-radius:50%;background:#fff;opacity:.95}
+  .illu-reseaux .carre i{position:absolute;left:16px;height:9px;border-radius:5px;background:#fff}
+  .illu-reseaux .carre i:nth-child(1){top:18px;width:30px;height:5px;background:var(--orange)}
+  .illu-reseaux .carre i:nth-child(2){top:34px;width:110px}
+  .illu-reseaux .carre i:nth-child(3){top:50px;width:80px}
+  .illu-reseaux .story{right:20px;top:0;width:100px;height:178px;background:linear-gradient(180deg,var(--cyan),var(--bleu))}
+  .illu-reseaux .story b{position:absolute;left:12px;right:12px;bottom:16px;height:24px;border-radius:12px;background:var(--orange)}
+  .illu-reseaux .story i{position:absolute;left:12px;top:14px;right:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.75)}
+
+  .illu-imprimes{position:relative;width:300px;height:190px}
+  .illu-imprimes .a3{position:absolute;left:30px;top:0;width:126px;height:178px;border-radius:8px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 36px -20px rgba(21,65,148,.7);overflow:hidden}
+  .illu-imprimes .a3 .img{height:86px;background:linear-gradient(135deg,var(--bleu-moyen),var(--bleu))}
+  .illu-imprimes .a3 svg{position:absolute;left:0;top:70px;width:100%;height:26px}
+  .illu-imprimes .a3 i{display:block;margin:10px 12px 0;height:8px;border-radius:4px;background:var(--bleu)}
+  .illu-imprimes .a3 i+i{width:56%;background:var(--gris-clair)}
+  .illu-imprimes .depliant{position:absolute;right:20px;top:40px;display:flex;transform:rotate(4deg);box-shadow:0 16px 30px -18px rgba(21,65,148,.7)}
+  .illu-imprimes .depliant span{width:44px;height:126px;background:#fff;border:1px solid var(--gris-clair)}
+  .illu-imprimes .depliant span:nth-child(2){background:var(--orange-pale)}
+  .illu-imprimes .depliant span:nth-child(3){background:var(--bleu)}
+
+  .illu-demande{position:relative;width:240px;height:190px}
+  .illu-demande .fiche{position:absolute;left:20px;top:6px;width:170px;height:178px;border-radius:14px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 36px -22px rgba(21,65,148,.75);padding:16px 14px;display:flex;flex-direction:column;gap:9px}
+  .illu-demande .fiche span{height:6px;width:46%;border-radius:3px;background:var(--gris)}
+  .illu-demande .fiche em{height:18px;border-radius:6px;border:1.5px solid #CDD1E0}
+  .illu-demande .fiche strong{margin-top:auto;height:22px;width:60%;border-radius:7px;background:var(--bleu)}
+  .illu-demande .envoi{position:absolute;right:4px;top:92px;width:60px;height:60px;border-radius:16px;background:var(--cyan);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(31,110,133,.8)}
+  .note{font-size:15px;line-height:1.5;color:var(--gris);margin:0}
+</style>
+</head>
+<body>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="conteneur">
+    <a class="retour" href="../index.html">Accueil</a>
+    <div class="surtitre"><span>Entrée utilisateur</span></div>
+    <h1>Outils de communication</h1>
+    <p>Des outils simples pour produire des supports conformes à la charte du GIP FCIP, et un formulaire pour solliciter le service communication.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+    <section class="section" aria-labelledby="titre-prep">
+      <h2 class="titre-section" id="titre-prep">En préparation</h2>
+      <p class="note">La plateforme est en cours de refonte : les outils ci-dessous seront ouverts au fur et à mesure.</p>
+      <div class="grille">
+
+        <div class="carte inactive" aria-disabled="true">
+          <div class="illu points"><div class="illu-reseaux" aria-hidden="true"><div class="carre"><i></i><i></i><i></i></div><div class="story"><i></i><b></b></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Studio visuels réseaux sociaux</div><span class="pastille p-gris">Bientôt</span></div>
+            <div class="desc">Publications LinkedIn et Instagram aux couleurs du GIP FCIP et de ses services, aux bons formats, prêtes à publier.</div>
+          </div>
+        </div>
+
+        <div class="carte inactive" aria-disabled="true">
+          <div class="illu"><div class="illu-imprimes" aria-hidden="true"><div class="a3"><div class="img"></div><svg viewBox="0 0 126 26" preserveAspectRatio="none"><path d="M0,10 C32,26 94,26 126,10 L126,26 L0,26 Z" fill="#fff"></path></svg><i></i><i></i></div><div class="depliant"><span></span><span></span><span></span></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Atelier supports imprimés</div><span class="pastille p-gris">Bientôt</span></div>
+            <div class="desc">Affiches, flyers, dépliants, kakémonos et cartons d'invitation, avec contrôle de la charte avant export.</div>
+          </div>
+        </div>
+
+        <div class="carte inactive" aria-disabled="true">
+          <div class="illu points"><div class="illu-demande" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="envoi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7-7-1z"></path></svg></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Demande de production</div><span class="pastille p-gris">Bientôt</span></div>
+            <div class="desc">Formulaire de demande au service communication : objet, supports, diffusion, échéance. Avis du service et suivi de la demande.</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span>17 boulevard de la Paix, 51100 Reims</span>
+  </div>
+</footer>
+
+</body>
+</html>

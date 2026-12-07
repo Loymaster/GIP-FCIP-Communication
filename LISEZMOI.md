@@ -1,0 +1,88 @@
+# Plateforme communication · GIP FCIP de l'académie de Reims
+
+Site statique (HTML, CSS, JavaScript, sans étape de compilation) publié par
+GitHub Pages, adossé à Supabase (authentification et base PostgreSQL).
+Interface reprise de « L'atelier du formateur » : bloc-marque République
+française en haut à gauche, logo GIP FCIP en haut à droite, police Marianne,
+vague bleue, cartes à coins ronds.
+
+## Pages
+
+| Adresse | Rôle | Accès |
+| --- | --- | --- |
+| `/` | Accueil : entrées Utilisateur et Administrateur | public |
+| `/outils/` | Outils de communication (en préparation) | public |
+| `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
+| `/admin/tableau-de-bord.html` | Calendrier des demandes de production | administrateurs |
+
+## Fichiers
+
+```
+index.html                     accueil
+outils/index.html              entrée utilisateur
+admin/index.html               connexion
+admin/tableau-de-bord.html     calendrier des demandes
+assets/css/gip.css             charte et composants communs
+assets/css/calendrier.css      calendrier et volet de détail
+assets/js/config.js            adresse du projet Supabase et clé publiable
+assets/js/session.js           connexion, contrôle administrateur, lecture des demandes
+assets/js/calendrier.js        calendrier mensuel, filtres, fiche de demande
+assets/js/demo.js              données fictives du mode démonstration
+assets/fonts/                  Marianne (Light, Regular, Medium, Bold, ExtraBold)
+assets/img/                    bloc-marque République française, logo GIP FCIP (SVG)
+supabase/migrations/           schéma de la base, dans l'ordre d'application
+```
+
+## Supabase
+
+- Organisation « Loy Organization », plan gratuit.
+- Projet `gip-fcip-communication`, référence `cggkewyxjhghzabhlmmk`, région Paris (eu-west-3).
+- Le plan gratuit met le projet en pause après 7 jours sans aucune requête ;
+  il se relance depuis le tableau de bord Supabase.
+
+### Sécurité
+
+- RLS activée sur toutes les tables.
+- `demandes` : lecture réservée aux comptes inscrits dans `administrateurs` ;
+  aucune écriture depuis le site pour l'instant ; aucun accès anonyme.
+- `administrateurs` : chaque compte ne lit que sa propre ligne ; ajout
+  uniquement par SQL dans le tableau de bord Supabase.
+- La clé publiable (`sb_publishable_…`) figure dans `config.js` : elle est
+  conçue pour être publique. Ne jamais mettre la clé secrète (`sb_secret_…`)
+  ni la clé `service_role` dans le site.
+
+### Réglages à faire une fois dans le tableau de bord Supabase
+
+1. **Authentication → Sign In / Providers → Email** : désactiver
+   « Allow new users to sign up » (seuls les comptes créés par vous existent).
+2. **Authentication → URL Configuration** : Site URL =
+   `https://loymaster.github.io/GIP-FCIP-Communication/`.
+3. **Authentication → Users → Add user → Create new user** : votre adresse,
+   un mot de passe solide, cocher « Auto Confirm User ».
+4. **SQL Editor** : déclarer le compte administrateur (remplacer l'adresse) :
+
+   ```sql
+   insert into public.administrateurs (user_id, nom, fonction)
+   select id, 'Loïs KERROUCHE', 'Chargé de communication'
+   from auth.users where email = 'prenom.nom@ac-reims.fr';
+   ```
+
+   Un compte Supabase qui n'est pas dans cette table est refusé à la connexion.
+
+## Mode démonstration
+
+Si `SUPABASE_URL` est vide dans `assets/js/config.js`, le site fonctionne
+sans réseau avec 14 demandes fictives datées autour du jour courant.
+Identifiant `demo@gip-fcip.fr`, mot de passe `demonstration`.
+
+## Calendrier : règles d'affichage
+
+- Chaque demande est placée à son **échéance de réalisation souhaitée**.
+- Couleur selon l'étape : orange = avis du responsable attendu, bleu = avis
+  technique attendu, vert = validée, rouge = non retenue, gris = archivée.
+- Pastille « ! » orange = demande urgente ; les urgentes passent en tête de la case.
+- Au-delà de 3 demandes le même jour, « + N autres » ouvre la liste du jour.
+- Les demandes sans échéance sont listées sous le calendrier.
+- Filtres (service, étapes) et mois affiché conservés le temps de la session.
+- Sous 760 px de large, la grille laisse place à une liste par jour.
+- Flèches ← → du clavier : mois précédent / suivant.
