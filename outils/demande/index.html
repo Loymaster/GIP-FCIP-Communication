@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande de production de communication · GIP FCIP de l'académie de Reims</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/gip.css">
+<style>
+  .formulaire{display:flex;flex-direction:column;gap:24px;max-width:880px}
+  .bloc{background:#fff;border:1px solid var(--gris-clair);border-radius:20px;box-shadow:var(--ombre);padding:26px clamp(18px,3vw,32px) 30px;display:flex;flex-direction:column;gap:18px;margin:0}
+  .bloc legend{float:left;width:100%;padding:0;margin:0 0 2px;display:flex;align-items:center;gap:12px;font-size:21px;font-weight:800;color:var(--bleu)}
+  .bloc legend b{width:32px;height:32px;border-radius:50%;background:var(--bleu);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .bloc legend+*{clear:both}
+  .deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+  .champ select,.champ textarea{width:100%;padding:11px 14px;border:1px solid #CDD1E0;border-radius:10px;font-size:16px;font-weight:400;color:var(--encre);background:#fff;font-family:inherit}
+  .champ select{height:46px;padding:0 12px}
+  .champ textarea{min-height:110px;resize:vertical;line-height:1.5}
+  .champ select:focus,.champ textarea:focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+  .requis{color:var(--rouge)}
+  .groupe{display:flex;flex-direction:column;gap:10px;border:0;padding:0;margin:0;min-width:0}
+  .groupe>legend{font-size:14px;font-weight:700;color:#3A3F4B;padding:0;margin-bottom:10px}
+  .puces{display:flex;flex-wrap:wrap;gap:8px}
+  .puce{position:relative}
+  .puce input{position:absolute;opacity:0;width:1px;height:1px}
+  .puce span{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid #CDD1E0;border-radius:999px;font-size:15px;color:var(--encre);background:#fff;cursor:pointer;user-select:none;transition:background .12s,border-color .12s}
+  .puce span::before{content:"";width:16px;height:16px;border-radius:4px;border:1.5px solid #9AA1B5;background:#fff;flex:none}
+  .puce input[type=radio]+span::before{border-radius:50%}
+  .puce input:checked+span{background:var(--bleu-pale);border-color:var(--bleu);color:var(--bleu);font-weight:700}
+  .puce input:checked+span::before{background:var(--bleu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--bleu)}
+  .puce input:focus-visible+span{outline:3px solid var(--orange);outline-offset:2px}
+  .puce input[value=Urgente]:checked+span{background:var(--orange-pale);border-color:var(--orange);color:var(--orange-texte)}
+  .puce input[value=Urgente]:checked+span::before{background-color:var(--orange);border-color:var(--orange)}
+  .champ.erreur input,.champ.erreur select,.champ.erreur textarea{border-color:var(--rouge)}
+  .groupe.erreur .puce span{border-color:var(--rouge)}
+  .msg-champ{font-size:13px;font-weight:600;color:var(--rouge)}
+  .piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .envoi{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .envoi .bouton{height:50px;padding:0 26px;font-size:16px}
+  .envoi .aide{max-width:520px;line-height:1.5}
+  .merci{max-width:720px;background:#fff;border:1px solid var(--gris-clair);border-radius:20px;box-shadow:var(--ombre);padding:36px clamp(20px,4vw,44px);display:flex;flex-direction:column;gap:14px}
+  .merci .rond{width:56px;height:56px;border-radius:50%;background:var(--vert-pale);display:flex;align-items:center;justify-content:center}
+  .merci h2{margin:0;font-size:30px;font-weight:800;color:var(--bleu)}
+  .merci p{margin:0;font-size:17px;line-height:1.55;color:var(--gris)}
+  .merci .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+  .circuit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--gris)}
+  .circuit span{padding:6px 12px;border-radius:999px;background:var(--fond);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="bandeau-demo" id="bandeau-demo" hidden>Mode démonstration : la demande n'est pas enregistrée.</div>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="../../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="conteneur">
+    <a class="retour" href="../index.html">Outils de communication</a>
+    <div class="surtitre"><span>Service communication</span></div>
+    <h1>Demande de production</h1>
+    <p>Décrivez votre besoin : le service communication l'examine, puis revient vers vous. Comptez au moins trois semaines entre la demande et l'échéance pour un support imprimé.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+
+    <form class="formulaire" id="formulaire" novalidate>
+      <p class="aide" style="margin:0;font-size:15px">Les champs marqués <span class="requis">*</span> sont obligatoires.</p>
+
+      <fieldset class="bloc">
+        <legend><b>1</b>Vous</legend>
+        <div class="deux">
+          <label class="champ"><span>Nom et prénom <span class="requis">*</span></span>
+            <input name="demandeur_nom" autocomplete="name" required minlength="2" maxlength="120">
+          </label>
+          <label class="champ"><span>Adresse électronique <span class="requis">*</span></span>
+            <input name="demandeur_email" type="email" autocomplete="email" required maxlength="200">
+          </label>
+        </div>
+        <div class="deux">
+          <label class="champ"><span>Service <span class="requis">*</span></span>
+            <select name="service" required>
+              <option value="">Choisir…</option>
+              <option>CAFOC</option><option>DAVA</option><option>DABM</option><option>PMSG</option>
+              <option>PEI</option><option>CFA</option><option>GRETA</option><option>GIP FCIP</option>
+            </select>
+          </label>
+          <label class="champ">Dispositif ou action concernée
+            <input name="dispositif" maxlength="200">
+            <span class="aide">Par exemple : VAE, forum de l'apprentissage, formation de formateurs.</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>2</b>Votre demande</legend>
+        <label class="champ"><span>Objet <span class="requis">*</span></span>
+          <input name="objet" required minlength="3" maxlength="300">
+          <span class="aide">En une ligne : ce que vous souhaitez produire, et pour quoi.</span>
+        </label>
+        <label class="champ">Description du besoin
+          <textarea name="description" maxlength="5000" rows="5"></textarea>
+          <span class="aide">Contexte, message principal, informations à faire figurer (dates, lieux, contacts).</span>
+        </label>
+        <label class="champ">Public visé
+          <input name="public_cible" maxlength="500">
+        </label>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>3</b>Supports</legend>
+        <fieldset class="groupe" id="groupe-supports">
+          <legend>Supports souhaités <span class="requis">*</span></legend>
+          <div class="puces" id="puces-supports"></div>
+        </fieldset>
+        <div class="deux">
+          <label class="champ" id="champ-autre" hidden>Précisez l'autre support
+            <input name="autre_support" maxlength="200">
+          </label>
+          <label class="champ">Quantité ou nombre d'exemplaires
+            <input name="quantite" maxlength="200">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>4</b>Diffusion</legend>
+        <fieldset class="groupe">
+          <legend>Canaux de diffusion envisagés</legend>
+          <div class="puces" id="puces-diffusion"></div>
+        </fieldset>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>5</b>Échéance</legend>
+        <div class="deux">
+          <label class="champ"><span>Date souhaitée de réalisation <span class="requis">*</span></span>
+            <input name="echeance" type="date" required>
+          </label>
+          <fieldset class="groupe">
+            <legend>Degré d'urgence</legend>
+            <div class="puces">
+              <label class="puce"><input type="radio" name="urgence" value="Normale" checked><span>Normale</span></label>
+              <label class="puce"><input type="radio" name="urgence" value="Urgente"><span>Urgente</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>6</b>Compléments</legend>
+        <div class="deux">
+          <label class="champ">Budget prévu
+            <input name="budget" maxlength="200">
+          </label>
+          <label class="champ">Mentions obligatoires
+            <input name="mentions" maxlength="2000">
+            <span class="aide">Financeurs, logos partenaires, mentions légales.</span>
+          </label>
+        </div>
+        <label class="champ">Éléments fournis
+          <textarea name="elements" maxlength="2000" rows="3"></textarea>
+          <span class="aide">Textes, photos, logos : indiquez où les trouver. Les fichiers s'échangent par mail avec le service.</span>
+        </label>
+        <label class="champ">Contraintes particulières
+          <textarea name="contraintes" maxlength="2000" rows="3"></textarea>
+        </label>
+      </fieldset>
+
+      <div class="piege" aria-hidden="true">
+        <label>Ne pas remplir <input name="site_web" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <div class="alerte erreur" id="erreur" role="alert" hidden></div>
+
+      <div class="envoi">
+        <button class="bouton" type="submit" id="envoyer">Envoyer la demande</button>
+        <span class="aide">Vos coordonnées servent uniquement au suivi de cette demande par le service communication du GIP FCIP.</span>
+      </div>
+    </form>
+
+    <section class="merci" id="merci" hidden aria-live="polite">
+      <div class="rond"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+      <h2>Demande transmise</h2>
+      <p id="merci-texte">Le service communication a bien reçu votre demande.</p>
+      <div class="circuit" aria-label="Étapes de traitement"><span>Avis du responsable</span>→<span>Avis technique</span>→<span>Réponse par mail</span></div>
+      <div class="actions">
+        <button class="bouton" type="button" id="nouvelle">Faire une autre demande</button>
+        <a class="bouton secondaire" href="../index.html">Retour aux outils</a>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span>17 boulevard de la Paix, 51100 Reims</span>
+  </div>
+</footer>
+
+<script type="module" src="../../assets/js/demande.js"></script>
+</body>
+</html>

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio visuels réseaux sociaux · GIP FCIP</title>
+<link rel="icon" href="../../assets/img/favicon.svg">
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Light.woff2') format('woff2');font-weight:300}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Regular_Italic.woff2') format('woff2');font-weight:400;font-style:italic}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Medium.woff2') format('woff2');font-weight:500}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Medium_Italic.woff2') format('woff2');font-weight:500;font-style:italic}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Bold.woff2') format('woff2');font-weight:700}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Bold_Italic.woff2') format('woff2');font-weight:700;font-style:italic}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-ExtraBold.woff2') format('woff2');font-weight:800}
+body{margin:0;font-family:Marianne,Arial,sans-serif;color:#1E2432;background:#F4F5FA}
+a{color:#154194}
+a:hover{color:#0E2E6B}
+</style>
+<script src="studio-engine.js"></script>
+</helmet>
+<div style="display:flex;flex-direction:column;gap:14px;font-family:Marianne,Arial,sans-serif;color:#1E2432">
+<sc-if value="{{ showGuide }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px;align-items:center;padding:4px 0 40px">
+<div style="width:100%;max-width:1160px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<span style="display:flex;gap:12px;align-items:center"><sc-if value="{{ showNetToggle }}" hint-placeholder-val="{{ false }}"><a href="../index.html" style="color:#fff;background:#154194;font-size:13px;font-weight:700;padding:8px 12px;border-radius:6px;text-decoration:none" style-hover="background:#0E2E6B;color:#fff">← Outils</a></sc-if><span style="font-size:15px;font-weight:700;color:#5A5E67">{{ gwStepLabel }}</span></span>
+<sc-if value="{{ gwCanQuit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwQuit }}" style="background:none;border:none;color:#5A5E67;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:underline">Quitter le mode guidé</button></sc-if>
+</div>
+<div style="width:100%;max-width:1160px;height:6px;background:#E3E5F1;border-radius:3px;overflow:hidden"><div style="width:{{ gwPct }}%;height:100%;background:#F39200;border-radius:3px;transition:width .35s ease"></div></div>
+<div style="width:100%;max-width:1160px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:center">
+<div style="flex:1 1 520px;max-width:760px;min-width:0;background:#fff;border:1px solid #E3E5F1;border-radius:20px;padding:38px 40px 30px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px;box-shadow:0 10px 30px rgba(21,65,148,.08)">
+<div style="display:flex;flex-direction:column;gap:10px"><span style="width:40px;height:5px;background:#F39200;border-radius:3px"></span><h2 style="margin:0;font-size:30px;font-weight:800;color:#154194;line-height:1.2;text-wrap:balance">{{ gwQ }}</h2><sc-if value="{{ gwHasHint }}" hint-placeholder-val="{{ false }}"><div style="font-size:18px;color:#5A5E67;font-style:italic;line-height:1.45">{{ gwHint }}</div></sc-if></div>
+<sc-if value="{{ gwHasOpts }}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><sc-for list="{{ gwOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.onClick }}" style="background:{{ o.bg }};color:{{ o.fg }};border:2px solid {{ o.bd }};border-radius:14px;padding:18px 20px;min-height:84px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px;justify-content:center" style-hover="border-color:#154194;box-shadow:0 6px 18px rgba(21,65,148,.12)"><span style="display:flex;gap:12px;align-items:center"><sc-if value="{{ o.hasSw }}" hint-placeholder-val="{{ false }}"><span style="width:36px;height:36px;border-radius:9px;background:{{ o.sw }};border:1px solid #CDD1E0;flex:none"></span></sc-if><span style="font-size:20px;font-weight:800;line-height:1.25">{{ o.label }}</span></span><sc-if value="{{ o.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:15px;line-height:1.4;opacity:.85">{{ o.sub }}</span></sc-if><sc-if value="{{ o.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;background:#F39200;color:#1E2432;font-size:13px;font-weight:800;border-radius:10px;padding:3px 10px">{{ o.badge }}</span></sc-if></button></sc-for></div></sc-if>
+<sc-if value="{{ gwIsPages }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button onClick="{{ gwOnePage }}" style="background:{{ gwOneBtn.bg }};color:{{ gwOneBtn.fg }};border:2px solid {{ gwOneBtn.bd }};border-radius:14px;padding:18px 24px;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer" style-hover="border-color:#154194">1 seule page</button>
+<span style="font-size:15px;color:#5A5E67;font-weight:600">ou</span>
+<label style="display:flex;gap:10px;align-items:center;font-size:18px;font-weight:700;color:#154194"><input type="number" min="2" max="10" value="{{ gwNInput }}" onChange="{{ gwOnN }}" style="width:96px;box-sizing:border-box;padding:14px 12px;border:2px solid #CDD1E0;border-radius:12px;font-family:inherit;font-size:22px;font-weight:800;color:#154194;text-align:center"></input>pages</label>
+<button onClick="{{ gwPagesGo }}" style="background:#154194;color:#fff;border:none;border-radius:10px;padding:13px 28px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer" style-hover="background:#0E2E6B">Continuer</button>
+</div>
+<div style="font-size:15px;color:#5A5E67">À partir de 2 pages, le visuel devient un carrousel (10 pages au maximum).</div>
+</sc-if>
+<sc-if value="{{ gwIsText }}" hint-placeholder-val="{{ false }}"><input key="{{ gwKey }}" defaultValue="{{ gwVal }}" placeholder="{{ gwPh }}" onChange="{{ gwOnText }}" onKeyDown="{{ gwEnter }}" autoFocus="{{ true }}" style="width:100%;box-sizing:border-box;padding:16px 18px;border:2px solid #CDD1E0;border-radius:12px;font-family:inherit;font-size:22px;color:#1E2432;background:#fff" style-focus="border-color:#154194;outline:none;box-shadow:0 0 0 4px rgba(21,65,148,.1)"></input></sc-if>
+<sc-if value="{{ gwIsArea }}" hint-placeholder-val="{{ false }}"><textarea key="{{ gwKey }}" defaultValue="{{ gwVal }}" placeholder="{{ gwPh }}" onChange="{{ gwOnText }}" onKeyDown="{{ gwEnter }}" rows="{{ gwRows }}" autoFocus="{{ true }}" style="width:100%;box-sizing:border-box;padding:16px 18px;border:2px solid #CDD1E0;border-radius:12px;font-family:inherit;font-size:20px;line-height:1.45;color:#1E2432;background:#fff;resize:vertical" style-focus="border-color:#154194;outline:none;box-shadow:0 0 0 4px rgba(21,65,148,.1)"></textarea></sc-if>
+<sc-if value="{{ gwIsPhoto }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><sc-if value="{{ gwHasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ gwPhotoSrc }}" alt="Photo choisie" style="width:120px;height:120px;object-fit:cover;border-radius:12px;display:block"></img></sc-if><label style="background:#154194;color:#fff;border:none;border-radius:10px;padding:13px 28px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer" style-hover="background:#0E2E6B">{{ gwPhotoBtn }}<input type="file" accept="image/*" onChange="{{ gwOnPhoto }}" style="display:none"></input></label></div></sc-if>
+<sc-if value="{{ gwIsLayout }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px"><sc-for list="{{ gwProps }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.onClick }}" style="background:#fff;border:3px solid {{ p.bd }};border-radius:14px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:{{ p.sh }};font-family:inherit"><img src="{{ p.src }}" alt="Proposition {{ p.n }}" style="width:100%;display:block;border-radius:8px;background:#DCE1EE"></img><span style="font-size:15px;font-weight:700;color:#154194;padding:0 4px 4px">{{ p.label }}</span><sc-if value="{{ p.hasLost }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:600;color:#8A4B00;background:#FFF1DB;border-radius:6px;padding:5px 8px;margin:0 4px 4px;line-height:1.35;text-align:left">{{ p.lost }}</span></sc-if></button></sc-for></div></sc-if>
+<sc-if value="{{ gwIsIcons }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{ gwIconItems }}" as="it" hint-placeholder-count="3"><button onClick="{{ it.onClick }}" style="display:flex;gap:14px;align-items:center;background:{{ it.bg }};border:2px solid {{ it.bd }};border-radius:12px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left"><span style="width:46px;height:46px;border-radius:50%;background:#F39200;display:flex;align-items:center;justify-content:center;flex:none"><img src="{{ it.src }}" alt="" style="width:26px;height:26px;object-fit:contain"></img></span><span style="font-size:17px;font-weight:600;color:#1E2432;line-height:1.35">{{ it.text }}</span></button></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;background:#154194;border-radius:12px;padding:10px"><sc-for list="{{ gwIconGrid }}" as="i" hint-placeholder-count="16"><button onClick="{{ i.onClick }}" title="{{ i.name }}" style="background:{{ i.bg }};border:none;border-radius:8px;padding:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;aspect-ratio:1"><img src="{{ i.src }}" alt="{{ i.name }}" style="max-width:100%;max-height:28px"></img></button></sc-for></div>
+</sc-if>
+<sc-if value="{{ gwIsFinal }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:center"><sc-for list="{{ gwThumbs }}" as="t" hint-placeholder-count="1"><button onClick="{{ t.onClick }}" style="flex:none;background:#fff;border:3px solid {{ t.bd }};border-radius:9px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit"><img src="{{ t.src }}" alt="Page {{ t.n }}" style="height:84px;display:block;border-radius:5px;background:#DCE1EE;min-width:50px"></img><span style="font-size:13px;font-weight:700;color:#5A5E67">Page {{ t.n }}</span></button></sc-for><sc-if value="{{ gwCanAdd }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwAddPage }}" style="flex:none;height:104px;width:76px;border:2px dashed #C9D1EA;border-radius:9px;background:#F7F8FB;color:#154194;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">+ Page</button></sc-if></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:17px;font-weight:800;color:#1E2432">Page {{ gwPgN }} · {{ gwPgType }}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{ gwEditTexts }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Modifier les textes</button><sc-if value="{{ gwCanLayout }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwChangeLayout }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Changer la mise en page</button></sc-if><sc-if value="{{ gwHasPhotoField }}" hint-placeholder-val="{{ false }}"><label style="background:{{ gwPhotoFinBg }};color:{{ gwPhotoFinFg }};border:1px solid {{ gwPhotoFinBd }};border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">{{ gwPhotoFinLabel }}<input type="file" accept="image/*" onChange="{{ gwOnPhotoFin }}" style="display:none"></input></label></sc-if><sc-if value="{{ gwCanPm }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwChangePm }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Disposition de la photo</button></sc-if><sc-if value="{{ gwCanIcons }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwChangeIcons }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Changer les icônes</button></sc-if><sc-if value="{{ gwCanPtype }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwChangePtype }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Changer le contenu</button></sc-if><sc-if value="{{ gwCanDel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwDelPage }}" style="background:none;border:none;color:#A12828;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Supprimer la page</button></sc-if></div></div>
+<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #EEF0F6;padding-top:18px"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A5E67">Style</div><div style="display:flex;flex-wrap:wrap;gap:12px"><sc-for list="{{ gwStyleBtns }}" as="p" hint-placeholder-count="6"><button onClick="{{ p.onClick }}" title="{{ p.label }}" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;width:66px;font-family:inherit"><span style="width:46px;height:46px;border-radius:10px;background:{{ p.sw }};border:1px solid #CDD1E0;box-shadow:{{ p.ring }}"></span><span style="font-size:12px;font-weight:{{ p.fw }};color:#3A3F4B;text-align:center;line-height:1.2">{{ p.label }}</span></button></sc-for></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:14px;font-weight:700;color:#3A3F4B">Décor</span><sc-for list="{{ decoBtns }}" as="b" hint-placeholder-count="6"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:16px;padding:5px 12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #EEF0F6;padding-top:18px"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A5E67">Télécharger</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{ onExportCur }}" style="background:#154194;color:#fff;border:none;border-radius:10px;padding:13px 28px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer" style-hover="background:#0E2E6B">{{ exportCurLabel }}</button><sc-if value="{{ isCarousel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onExportZip }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Toutes les pages (.zip)</button></sc-if><sc-if value="{{ showPdf }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onExportPdf }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Carrousel LinkedIn (.pdf)</button></sc-if></div></div>
+<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #EEF0F6;padding-top:18px"><div style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A5E67">Aller plus loin</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button onClick="{{ gwToNormal }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Continuer en mode normal</button><button onClick="{{ gwToExpert }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Continuer en mode expert</button><button onClick="{{ gwRestart }}" style="background:none;border:none;color:#5A5E67;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:underline">Tout recommencer</button></div></div>
+</sc-if>
+<sc-if value="{{ gwHasNav }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #EEF0F6;padding-top:18px"><span><sc-if value="{{ gwCanBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwBack }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">← Retour</button></sc-if></span><span style="display:flex;gap:10px;flex-wrap:wrap"><sc-if value="{{ gwCanSkip }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwSkip }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Passer</button></sc-if><sc-if value="{{ gwCanRedo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwRedo }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:10px;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Recommencer</button></sc-if><sc-if value="{{ gwCanNext }}" hint-placeholder-val="{{ false }}"><button onClick="{{ gwNext }}" style="background:{{ gwNextBg }};color:#fff;border:none;border-radius:10px;padding:13px 28px;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer">Continuer →</button></sc-if></span></div></sc-if>
+</div>
+<sc-if value="{{ gwShowPrev }}" hint-placeholder-val="{{ false }}"><div style="flex:0 1 400px;min-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;position:sticky;top:16px"><img src="{{ gwPrev }}" alt="Aperçu" style="width:100%;max-width:{{ gwPrevMax }}px;display:block;border-radius:8px;box-shadow:0 10px 30px rgba(20,30,60,.18);background:#fff"></img><span style="font-size:14px;color:#5A5E67">{{ gwPrevLabel }}</span></div></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showStudio }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:10px 14px">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<sc-if value="{{ showNetToggle }}" hint-placeholder-val="{{ true }}"><a href="../index.html" style="display:flex;align-items:center;gap:6px;color:#fff;background:#154194;font-size:13px;font-weight:700;padding:8px 12px;border-radius:6px;text-decoration:none" style-hover="background:#0E2E6B;color:#fff">← Outils</a></sc-if>
+<sc-if value="{{ showNetToggle }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:2px;background:#F0F2F8;border-radius:8px;padding:3px"><sc-for list="{{ netBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:none;border-radius:6px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer">{{ b.label }}</button></sc-for></div>
+</sc-if>
+<div style="display:flex;gap:2px;background:#F0F2F8;border-radius:8px;padding:3px"><sc-for list="{{ modeBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:none;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer">{{ b.label }}</button></sc-for></div>
+<div style="display:flex;gap:4px;flex-wrap:wrap"><sc-for list="{{ formatBtns }}" as="b" hint-placeholder-count="4"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:6px;padding:5px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center"><span style="font-size:12px;font-weight:700">{{ b.label }}</span><span style="font-size:10px;opacity:.8">{{ b.sub }}</span></button></sc-for></div>
+</div>
+<div style="display:flex;gap:8px;align-items:center"><button onClick="{{ onUndo }}" title="Annuler (Ctrl+Z)" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">↶ Annuler</button><button onClick="{{ onRedo }}" title="Rétablir (Ctrl+Maj+Z)" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">↷ Rétablir</button><span style="font-size:12px;color:#5A5E67;font-weight:600">{{ docSummary }}</span></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<div style="flex:1 1 360px;max-width:460px;display:flex;flex-direction:column;gap:12px;min-width:0">
+
+<sc-if value="{{ isAssistant }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"><sc-for list="{{ wizSteps }}" as="w" hint-placeholder-count="4"><button onClick="{{ w.onClick }}" style="background:{{ w.bg }};color:{{ w.fg }};border:1px solid {{ w.bd }};border-radius:8px;padding:7px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px"><span style="font-size:15px;font-weight:800">{{ w.n }}</span><span style="font-size:11px;font-weight:700;text-align:center;line-height:1.2">{{ w.label }}</span></button></sc-for></div>
+<div style="font-size:13px;line-height:1.45;color:#3A3F4B">{{ wizHint }}</div>
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><sc-if value="{{ canPrev }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onPrev }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">← Précédent</button></sc-if></span><sc-if value="{{ canNext }}" hint-placeholder-val="{{ true }}"><button onClick="{{ onNext }}" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;padding:8px 16px;font-size:13px">Suivant →</button></sc-if></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showReq }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;gap:8px">
+<div style="font-size:14px;font-weight:800;color:#154194">Demande liée</div>
+<select name="reqId" key="{{ reqKey }}" defaultValue="{{ reqVal }}" onChange="{{ onReq }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="">Aucune demande</option><sc-for list="{{ reqOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+<sc-if value="{{ hasReq }}" hint-placeholder-val="{{ false }}">
+<div style="background:#F7F8FB;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:700;color:#1E2432">{{ req.objet }}</span><span style="font-size:12px;color:#5A5E67">{{ reqMeta }}</span><span style="font-size:12px;line-height:1.45;color:#3A3F4B">{{ req.description }}</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><button onClick="{{ onReqFill }}" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">Pré-remplir le visuel</button><sc-if value="{{ hasReqOpen }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onReqOpen }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Ouvrir la demande</button></sc-if><sc-if value="{{ hasBook }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onBook }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Planifier dans le calendrier</button></sc-if></div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNormal }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ showTypeSec }}" hint-placeholder-val="{{ true }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:14px;font-weight:800;color:#154194">Type de visuel</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+<sc-for list="{{ typeCards }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.onClick }}" style="background:{{ t.bg }};border:1px solid {{ t.bd }};border-radius:8px;padding:9px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:800;color:{{ t.fg }}">{{ t.label }}</span><span style="font-size:11px;line-height:1.35;color:{{ t.sub }}">{{ t.desc }}</span></button></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;color:#3A3F4B">Diapositives de carrousel</span><sc-for list="{{ extraTypes }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.onClick }}" style="background:{{ t.bg }};color:{{ t.fg }};border:1px solid {{ t.bd }};border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">{{ t.label }}</button></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;color:#3A3F4B">Variante</span><sc-for list="{{ variantBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:14px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">{{ b.label }}</button></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #EEF0F6;padding-top:10px">
+<button onClick="{{ onToggleGallery }}" style="background:{{ galBtn.bg }};color:{{ galBtn.fg }};border:1px solid {{ galBtn.bd }};border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Modèles prêts à l’emploi</button>
+<button onClick="{{ onToggleCar }}" style="background:{{ carBtn.bg }};color:{{ carBtn.fg }};border:1px solid {{ carBtn.bd }};border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Carrousel depuis un texte</button>
+</div>
+<sc-if value="{{ galleryOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:5px"><sc-for list="{{ galFilters }}" as="f" hint-placeholder-count="5"><button onClick="{{ f.onClick }}" style="background:{{ f.bg }};color:{{ f.fg }};border:1px solid {{ f.bd }};border-radius:14px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">{{ f.label }}</button></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ galItems }}" as="m" hint-placeholder-count="6"><button onClick="{{ m.onClick }}" style="background:#fff;border:1px solid #E3E5F1;border-radius:8px;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left" style-hover="border-color:#154194"><img src="{{ m.src }}" alt="{{ m.n }}" style="width:100%;display:block;border-radius:4px;background:#DCE1EE;aspect-ratio:{{ galRatio }}"></img><span style="font-size:11px;font-weight:700;color:#154194;line-height:1.25">{{ m.n }}</span><span style="font-size:10px;color:#5A5E67">{{ m.svc }}</span></button></sc-for></div>
+</sc-if>
+<sc-if value="{{ carOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;line-height:1.45;color:#5A5E67">Un paragraphe par diapositive, séparés par une ligne vide. La première ligne devient le titre. Les lignes commençant par « - » deviennent des étapes numérotées. Une diapositive de fin est ajoutée.</div>
+<textarea value="{{ carText }}" onChange="{{ onCarText }}" rows="8" placeholder="La VAE, comment ça marche ?&#10;&#10;Vérifier la recevabilité&#10;Votre expérience doit correspondre au diplôme visé.&#10;&#10;Les étapes&#10;- Constituer le dossier&#10;- Être accompagné&#10;- Passer devant le jury" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;line-height:1.45;resize:vertical"></textarea>
+<button onClick="{{ onCarGen }}" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;align-self:flex-start;padding:8px 14px;font-size:13px">Générer le carrousel · {{ carCount }} diapositives</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isFrozen }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF1DB;color:#8A4B00;border-radius:8px;padding:10px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span>Mise en page modifiée en mode expert. Les textes restent modifiables ici.</span><button onClick="{{ onRegen }}" style="background:#fff;color:#8A4B00;border:1px solid #E8C58A;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">Revenir au modèle</button></div>
+</sc-if>
+
+<sc-if value="{{ showContentSec }}" hint-placeholder-val="{{ true }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:11px">
+<div style="font-size:14px;font-weight:800;color:#154194">Contenu</div>
+<div style="font-size:12px;color:#5A5E67;line-height:1.4">Astuce : double-cliquez sur un texte de l’aperçu pour le modifier directement. Faites glisser la photo sur l’aperçu pour la recadrer.</div>
+<sc-for list="{{ fields }}" as="f" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:5px">
+<sc-if value="{{ f.isText }}" hint-placeholder-val="{{ true }}"><label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#3A3F4B">{{ f.label }}<input name="{{ f.k }}" value="{{ f.val }}" onChange="{{ onField }}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #CDD1E0;border-radius:6px;font-size:14px;background:#fff;color:#1E2432"></input></label></sc-if>
+<sc-if value="{{ f.isArea }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#3A3F4B">{{ f.label }}<textarea name="{{ f.k }}" value="{{ f.val }}" onChange="{{ onField }}" rows="{{ f.rows }}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #CDD1E0;border-radius:6px;font-size:14px;line-height:1.4;background:#fff;color:#1E2432;resize:vertical"></textarea></label></sc-if>
+<sc-if value="{{ f.isPhoto }}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;font-weight:600;color:#3A3F4B">{{ f.label }}</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<label style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer">Choisir une image<input type="file" accept="image/*" onChange="{{ onPhoto }}" style="display:none"></input></label>
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onPhotoRemove }}" style="background:none;border:none;color:#A12828;font-size:13px;font-weight:700;cursor:pointer;padding:0">Retirer</button></sc-if>
+<sc-if value="{{ showForme }}" hint-placeholder-val="{{ false }}"><span style="display:flex;gap:4px"><sc-for list="{{ formeBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></span></sc-if>
+</div>
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:#3A3F4B">Horizontal<input name="imgX" type="range" min="0" max="100" value="{{ imgX }}" onChange="{{ onField }}" style="width:100%"></input></label><label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:#3A3F4B">Vertical<input name="imgPos" type="range" min="0" max="100" value="{{ imgPos }}" onChange="{{ onField }}" style="width:100%"></input></label><label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:#3A3F4B">Zoom<input name="imgZoom" type="range" min="1" max="3" step="0.05" value="{{ imgZoom }}" onChange="{{ onField }}" style="width:100%"></input></label></div></sc-if>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showStyleSec }}" hint-placeholder-val="{{ true }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:14px;font-weight:800;color:#154194">Style</div><button onClick="{{ onVarier }}" title="Proposer 4 mises en forme" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">Varier</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{ paletteBtns }}" as="p" hint-placeholder-count="6"><button onClick="{{ p.onClick }}" style="background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:58px"><span style="width:40px;height:40px;border-radius:8px;background:{{ p.sw }};border:1px solid {{ p.swBd }};box-shadow:{{ p.ring }};display:flex;align-items:flex-end;padding:5px;box-sizing:border-box"><span style="width:16px;height:4px;border-radius:2px;background:{{ p.ac }}"></span></span><span style="font-size:11px;font-weight:{{ p.fw }};color:#3A3F4B;text-align:center;line-height:1.2">{{ p.label }}</span></button></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:12px;font-weight:700;color:#3A3F4B">Décor</span><sc-for list="{{ decoBtns }}" as="b" hint-placeholder-count="6"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:14px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Service (logo)<select name="service" key="{{ st.service }}" defaultValue="{{ st.service }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="GIP FCIP">GIP FCIP</option><option value="DAVA">DAVA</option><option value="DABM">DABM</option><option value="PMSG">PMSG</option><option value="CAFOC">CAFOC</option><option value="PEI">PEI</option><option value="CFA-A">CFA-A</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Bloc-marque<select name="logoPos" key="{{ st.logoPos }}" defaultValue="{{ st.logoPos }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="bas-centre">En bas, centré</option><option value="bas-gauche">En bas, à gauche</option><option value="haut-droite">En haut, à droite</option><option value="aucun">Masqué</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Police des titres<select name="fontTitle" key="{{ st.fontTitle }}" defaultValue="{{ st.fontTitle }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="Marianne">Marianne</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option><option value="Courier New">Courier New</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Police des textes<select name="fontText" key="{{ st.fontText }}" defaultValue="{{ st.fontText }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="Marianne">Marianne</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option><option value="Courier New">Courier New</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Graisse des titres<select name="wTitle" key="{{ st.wTitle }}" defaultValue="{{ st.wTitle }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="500">Medium</option><option value="700">Bold</option><option value="800">ExtraBold</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Taille des textes · {{ scaleLabel }}<input name="scale" type="range" min="0.7" max="1.4" step="0.05" value="{{ st.scale }}" onChange="{{ onStyle }}" style="width:100%"></input></label>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;color:#3A3F4B">Alignement</span><sc-for list="{{ alignBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:14px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px">
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="motif" type="checkbox" checked="{{ st.motif }}" onChange="{{ onStyle }}"></input>Motif de lignes</label>
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="pager" type="checkbox" checked="{{ st.pager }}" onChange="{{ onStyle }}"></input>Numérotation (carrousel)</label>
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="kickerUpper" type="checkbox" checked="{{ st.kickerUpper }}" onChange="{{ onStyle }}"></input>Surtitres en majuscules</label>
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="quoteItalic" type="checkbox" checked="{{ st.quoteItalic }}" onChange="{{ onStyle }}"></input>Citations en italique</label>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showFinalSec }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:14px;font-weight:800;color:#154194">Avant de publier</div>
+<sc-for list="{{ finalChecks }}" as="t" hint-placeholder-count="4"><div style="display:flex;gap:8px;font-size:13px;color:#3A3F4B;line-height:1.45"><span style="width:6px;height:6px;border-radius:50%;background:#F39200;margin-top:7px;flex:none"></span><span>{{ t }}</span></div></sc-for>
+<div style="font-size:12px;color:#5A5E67;line-height:1.45">Rédigez le texte de la publication sous l’aperçu (le bouton « Proposer une légende » vous aide), puis téléchargez le visuel.</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isExpert }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:14px;font-weight:800;color:#154194">Calques</div><button onClick="{{ onRegen }}" style="background:none;border:none;color:#A12828;font-size:12px;font-weight:700;cursor:pointer;padding:0">Régénérer depuis le modèle</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:5px"><sc-for list="{{ addBtns }}" as="b" hint-placeholder-count="6"><button onClick="{{ b.onClick }}" style="background:#F0F3FA;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">+ {{ b.label }}</button></sc-for></div>
+<div style="display:flex;flex-direction:column;max-height:300px;overflow:auto;border:1px solid #EEF0F6;border-radius:6px">
+<sc-for list="{{ layerRows }}" as="r" hint-placeholder-count="8">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 8px;background:{{ r.bg }};border-bottom:1px solid #EEF0F6;opacity:{{ r.op }}">
+<button onClick="{{ r.onClick }}" style="background:none;border:none;padding:2px 0;text-align:left;cursor:pointer;display:flex;gap:7px;align-items:center;min-width:0"><span style="font-size:10px;font-weight:700;color:#5A5E67;background:#E3E5F1;border-radius:3px;padding:1px 5px;flex:none">{{ r.kind }}</span><span style="font-size:12px;font-weight:{{ r.fw }};color:#1E2432;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span></button>
+<span style="display:flex;gap:2px">
+<button onClick="{{ r.onEye }}" title="Afficher / masquer" style="background:none;border:none;cursor:pointer;font-size:11px;color:#5A5E67;padding:2px 4px">{{ r.eye }}</button>
+<button onClick="{{ r.onLock }}" title="Verrouiller" style="background:none;border:none;cursor:pointer;font-size:11px;color:#5A5E67;padding:2px 4px">{{ r.lock }}</button>
+<button onClick="{{ r.onUp }}" title="Monter" style="background:none;border:none;cursor:pointer;font-size:12px;color:#154194;padding:2px 4px">↑</button>
+<button onClick="{{ r.onDown }}" title="Descendre" style="background:none;border:none;cursor:pointer;font-size:12px;color:#154194;padding:2px 4px">↓</button>
+</span>
+</div>
+</sc-for>
+</div>
+<div style="font-size:11px;color:#5A5E67">Cliquer : sélectionner · glisser : déplacer (aimantation au centre et aux marges, Alt pour la désactiver) · poignée orange : redimensionner (Maj : proportions) · flèches : décaler de 1 px (Maj : 10 px) · Suppr : effacer · Ctrl+D : dupliquer · Ctrl+Z : annuler.</div>
+</div>
+
+<sc-if value="{{ hasMulti }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px;font-weight:800;color:#154194">{{ multiCount }} éléments sélectionnés</span><button onClick="{{ onClearMulti }}" style="background:none;border:none;color:#A12828;font-size:12px;font-weight:700;cursor:pointer;padding:0">Désélectionner</button></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px"><sc-for list="{{ multiAlignBtns }}" as="b" hint-placeholder-count="8"><button onClick="{{ b.onClick }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;padding:5px 4px">{{ b.label }}</button></sc-for></div>
+<div style="font-size:11px;color:#5A5E67">Maj + clic pour ajouter ou retirer un élément. Glisser ou utiliser les flèches déplace toute la sélection.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<input name="name" value="{{ L.name }}" onChange="{{ onLayer }}" style="flex:1;min-width:0;font-size:14px;font-weight:800;color:#154194;border:1px solid transparent;border-radius:5px;padding:4px 6px;background:#F7F8FB"></input>
+<span style="display:flex;gap:4px"><button onClick="{{ onCenterH }}" title="Centrer horizontalement" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">↔</button><button onClick="{{ onCenterV }}" title="Centrer verticalement" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">↕</button><button onClick="{{ onDup }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">Dupliquer</button><button onClick="{{ onDel }}" style="background:#fff;color:#A12828;border:1px solid #E8C4C4;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">Supprimer</button></span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{ geoFields }}" as="g" hint-placeholder-count="6"><label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">{{ g.label }}<input name="{{ g.k }}" type="number" step="{{ g.step }}" value="{{ g.v }}" onChange="{{ onLayer }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label></sc-for>
+</div>
+
+<sc-if value="{{ selIsText }}" hint-placeholder-val="{{ false }}">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B">Texte<textarea name="text" value="{{ selText }}" onChange="{{ onLayer }}" rows="3" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;resize:vertical"></textarea></label>
+<sc-if value="{{ selBound }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#5A5E67">Relié au champ « {{ selBindLabel }} » du mode normal. Le modifier ici le détache.</div></sc-if>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Police<select name="fam" key="{{ selFamKey }}" defaultValue="{{ L.fam }}" onChange="{{ onLayer }}" style="width:100%;padding:6px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px;background:#fff"><option value="@title">Police des titres</option><option value="@text">Police des textes</option><option value="Marianne">Marianne</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Times New Roman">Times New Roman</option><option value="Courier New">Courier New</option></select></label>
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Graisse<select name="wt" key="{{ selWtKey }}" defaultValue="{{ L.wt }}" onChange="{{ onLayer }}" style="width:100%;padding:6px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px;background:#fff"><option value="300">Light</option><option value="400">Regular</option><option value="500">Medium</option><option value="700">Bold</option><option value="800">ExtraBold</option></select></label>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{ textFields }}" as="g" hint-placeholder-count="3"><label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">{{ g.label }}<input name="{{ g.k }}" type="number" step="{{ g.step }}" value="{{ g.v }}" onChange="{{ onLayer }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><sc-for list="{{ alignLBtns }}" as="b" hint-placeholder-count="3"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for>
+<label style="display:flex;gap:5px;align-items:center;font-size:12px;margin-left:6px"><input name="upper" type="checkbox" checked="{{ L.upper }}" onChange="{{ onLayer }}"></input>Majuscules</label>
+<label style="display:flex;gap:5px;align-items:center;font-size:12px"><input name="it" type="checkbox" checked="{{ L.it }}" onChange="{{ onLayer }}"></input>Italique</label></div>
+</sc-if>
+
+<sc-if value="{{ selIsImage }}" hint-placeholder-val="{{ false }}">
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Source<select name="src" key="{{ selSrcKey }}" defaultValue="{{ L.src }}" onChange="{{ onLayer }}" style="width:100%;padding:6px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px;background:#fff"><sc-for list="{{ srcOptions }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label>
+<label style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;align-self:flex-start">Importer une image pour ce calque<input type="file" accept="image/*" onChange="{{ onLayerPhoto }}" style="display:none"></input></label>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:11px;font-weight:700;color:#5A5E67">Ajustement</span><sc-for list="{{ fitBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for><span style="font-size:11px;font-weight:700;color:#5A5E67;margin-left:6px">Découpe</span><sc-for list="{{ clipBtns }}" as="b" hint-placeholder-count="3"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ imgFields }}" as="g" hint-placeholder-count="3"><label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">{{ g.label }}<input name="{{ g.k }}" type="number" step="{{ g.step }}" value="{{ g.v }}" onChange="{{ onLayer }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label></sc-for></div>
+<sc-if value="{{ selIsIcon }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;background:#154194;border-radius:6px;padding:6px"><sc-for list="{{ iconBtns }}" as="i" hint-placeholder-count="16"><button onClick="{{ i.onClick }}" title="{{ i.name }}" style="background:{{ i.bg }};border:none;border-radius:4px;padding:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;aspect-ratio:1"><img src="{{ i.src }}" alt="{{ i.name }}" style="max-width:100%;max-height:22px"></img></button></sc-for></div></sc-if>
+</sc-if>
+
+<sc-if value="{{ selIsShape }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ shapeFields }}" as="g" hint-placeholder-count="3"><label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">{{ g.label }}<input name="{{ g.k }}" type="number" step="{{ g.step }}" value="{{ g.v }}" onChange="{{ onLayer }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><label style="display:flex;gap:5px;align-items:center;font-size:12px"><input name="grad" type="checkbox" checked="{{ L.grad }}" onChange="{{ onLayer }}"></input>Dégradé</label>
+<sc-if value="{{ L.grad }}" hint-placeholder-val="{{ false }}"><label style="display:flex;gap:5px;align-items:center;font-size:12px">Couleur 2<input name="fill2" type="color" value="{{ selFill2 }}" onChange="{{ onLayer }}" style="width:36px;height:26px;border:none;padding:0;background:none"></input></label></sc-if>
+<label style="display:flex;gap:5px;align-items:center;font-size:12px">Contour<input name="stroke" type="color" value="{{ selStroke }}" onChange="{{ onLayer }}" style="width:36px;height:26px;border:none;padding:0;background:none"></input></label></div>
+</sc-if>
+
+<sc-if value="{{ hasColorProp }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:11px;font-weight:700;color:#5A5E67">{{ colorPropLabel }}</div>
+<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+<sc-for list="{{ tokenBtns }}" as="t" hint-placeholder-count="8"><button onClick="{{ t.onClick }}" title="{{ t.label }}" style="display:flex;gap:5px;align-items:center;background:#fff;border:1px solid {{ t.bd }};border-radius:14px;padding:3px 8px 3px 4px;font-size:11px;font-weight:{{ t.fw }};cursor:pointer;color:#1E2432"><span style="width:14px;height:14px;border-radius:50%;background:{{ t.c }};border:1px solid #CDD1E0"></span>{{ t.label }}</button></sc-for>
+<label style="display:flex;gap:5px;align-items:center;font-size:11px;font-weight:700;color:#3A3F4B">Personnalisée<input name="{{ colorPropKey }}" type="color" value="{{ colorPropHex }}" onChange="{{ onLayer }}" style="width:36px;height:26px;border:none;padding:0;background:none"></input></label>
+<sc-if value="{{ selIsImage }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onNoTint }}" style="background:none;border:none;color:#A12828;font-size:11px;font-weight:700;cursor:pointer">Sans teinte</button></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:14px;font-weight:800;color:#154194">Document</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Largeur (px)<input name="W" type="number" value="{{ docW }}" onChange="{{ onDocSize }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label>
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Hauteur (px)<input name="H" type="number" value="{{ docH }}" onChange="{{ onDocSize }}" style="width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid #CDD1E0;border-radius:5px;font-size:13px"></input></label>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{ colorKeys }}" as="k" hint-placeholder-count="8"><label style="display:flex;flex-direction:column;gap:3px;align-items:flex-start;font-size:11px;font-weight:700;color:#5A5E67">{{ k.label }}<input name="{{ k.k }}" type="color" value="{{ k.v }}" onChange="{{ onStyleColor }}" style="width:100%;height:30px;border:1px solid #CDD1E0;border-radius:5px;padding:1px;background:#fff"></input></label></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:11px;font-weight:700;color:#5A5E67">Fond</span><sc-for list="{{ bgTypeBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for>
+<label style="display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;color:#5A5E67;flex:1;min-width:150px">Angle {{ st.angle }}°<input name="angle" type="range" min="0" max="360" step="5" value="{{ st.angle }}" onChange="{{ onStyle }}" style="flex:1"></input></label></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Taille du bloc-marque<input name="logoScale" type="range" min="0.6" max="1.6" step="0.05" value="{{ st.logoScale }}" onChange="{{ onStyle }}"></input></label>
+<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#5A5E67">Taille des textes<input name="scale" type="range" min="0.7" max="1.4" step="0.05" value="{{ st.scale }}" onChange="{{ onStyle }}"></input></label>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:11px;font-weight:700;color:#5A5E67">Export</span><sc-for list="{{ exportScaleBtns }}" as="b" hint-placeholder-count="3"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for><sc-for list="{{ exportFmtBtns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div>
+</div>
+</sc-if>
+</div>
+
+<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:10px;position:sticky;top:16px">
+<div style="background:#E9ECF4;border-radius:10px;padding:14px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative">
+<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%">
+<button onClick="{{ onVarier }}" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">Varier</button>
+<button onClick="{{ onToggleFeed }}" style="background:{{ feedBtn.bg }};color:{{ feedBtn.fg }};border:1px solid {{ feedBtn.bd }};border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Aperçu dans le fil</button>
+<button onClick="{{ onToggleLib }}" style="background:{{ libBtn.bg }};color:{{ libBtn.fg }};border:1px solid {{ libBtn.bd }};border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Bibliothèque · {{ libCount }}</button>
+</div>
+<sc-if value="{{ feedOn }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ feedLI }}" hint-placeholder-val="{{ false }}">
+<div style="width:100%;max-width:520px;background:#fff;border:1px solid #DCDFE6;border-radius:8px;overflow:hidden;font-family:Arial,sans-serif">
+<div style="display:flex;gap:10px;padding:12px 14px;align-items:center"><span style="width:48px;height:48px;border:1px solid #E3E5F1;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:#fff"><img src="assets/logos/gip-fcip.png" alt="GIP FCIP" style="max-width:42px;max-height:42px"></img></span><span style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-size:14px;font-weight:700;color:#1E2432">GIP FCIP de l’académie de Reims</span><span style="font-size:12px;color:#666">Formation professionnelle</span><span style="font-size:12px;color:#666">À l’instant · Public</span></span></div>
+<div style="padding:0 14px 10px;font-size:14px;line-height:1.45;color:#1E2432;white-space:pre-wrap">{{ feedText }}<sc-if value="{{ feedMore }}" hint-placeholder-val="{{ false }}"><span style="color:#666;font-weight:700">… plus</span></sc-if></div>
+<div style="position:relative"><img src="{{ feedSrc }}" alt="Aperçu" style="width:100%;display:block;background:#DCE1EE;min-height:180px"></img><sc-if value="{{ feedMulti }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:700;border-radius:12px;padding:3px 9px">{{ feedPager }}</span></sc-if></div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E3E5F1;padding:9px 4px;font-size:13px;font-weight:700;color:#5A5E67"><span>J’aime</span><span>Commenter</span><span>Republier</span><span>Envoyer</span></div>
+</div>
+</sc-if>
+<sc-if value="{{ feedIG }}" hint-placeholder-val="{{ false }}">
+<div style="width:100%;max-width:440px;background:#fff;border:1px solid #DCDFE6;border-radius:8px;overflow:hidden;font-family:Arial,sans-serif">
+<div style="display:flex;gap:10px;padding:10px 12px;align-items:center"><span style="width:34px;height:34px;border-radius:50%;border:2px solid #F39200;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;flex:none"><img src="assets/logos/gip-fcip.png" alt="GIP FCIP" style="max-width:26px;max-height:26px"></img></span><span style="font-size:14px;font-weight:700;color:#1E2432">gipfcip.reims</span></div>
+<img src="{{ feedSrc }}" alt="Aperçu" style="width:100%;display:block;background:#DCE1EE;min-height:180px"></img>
+<sc-if value="{{ feedMulti }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;justify-content:center;padding-top:8px"><sc-for list="{{ feedDots }}" as="d" hint-placeholder-count="3"><span style="width:6px;height:6px;border-radius:50%;background:{{ d.c }}"></span></sc-for></div></sc-if>
+<div style="display:flex;gap:14px;padding:8px 12px 4px;font-size:13px;font-weight:700;color:#1E2432"><span>J’aime</span><span>Commenter</span><span>Partager</span></div>
+<div style="padding:2px 12px 12px;font-size:14px;line-height:1.45;color:#1E2432;white-space:pre-wrap"><span style="font-weight:700">gipfcip.reims </span>{{ feedText }}<sc-if value="{{ feedMore }}" hint-placeholder-val="{{ false }}"><span style="color:#8E8E8E"> … plus</span></sc-if></div>
+</div>
+</sc-if>
+<div style="font-size:11px;color:#5A5E67">Aperçu indicatif : le rendu réel dépend de l’application et de l’écran.</div>
+</sc-if>
+<sc-if value="{{ hasEdit }}" hint-placeholder-val="{{ false }}"><textarea key="{{ ed.id }}" defaultValue="{{ ed.val }}" autoFocus="{{ true }}" onBlur="{{ onEditBlur }}" onKeyDown="{{ onEditKey }}" style="position:absolute;left:{{ ed.left }}px;top:{{ ed.top }}px;width:{{ ed.w }}px;height:{{ ed.h }}px;font-size:{{ ed.fs }}px;text-align:{{ ed.align }};line-height:1.15;font-family:Marianne,Arial,sans-serif;font-weight:700;padding:4px 6px;box-sizing:border-box;border:2px solid #F39200;border-radius:4px;background:rgba(255,255,255,.97);color:#1E2432;resize:both;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.2)"></textarea></sc-if>
+<canvas ref="{{ cvRef }}" onPointerDown="{{ onCvDown }}" onPointerMove="{{ onCvMove }}" onPointerUp="{{ onCvUp }}" onDoubleClick="{{ onCvDbl }}" style="width:100%;max-width:{{ prevMaxW }}px;height:auto;display:{{ cvDisplay }};border-radius:4px;box-shadow:0 6px 24px rgba(20,30,60,.18);background:#fff;cursor:{{ cvCursor }};touch-action:none"></canvas>
+<div style="font-size:12px;color:#5A5E67;text-align:center">{{ dimLabel }}</div>
+</div>
+<sc-if value="{{ hasVariants }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:800;color:#154194">Propositions de mise en forme</span><span style="display:flex;gap:6px"><button onClick="{{ onVarier }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Autres propositions</button><button onClick="{{ onCloseVariants }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Fermer</button></span></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><sc-for list="{{ variants }}" as="v" hint-placeholder-count="4"><button onClick="{{ v.onClick }}" style="background:#fff;border:1px solid #E3E5F1;border-radius:8px;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:stretch" style-hover="border-color:#154194"><img src="{{ v.src }}" alt="{{ v.label }}" style="width:100%;display:block;border-radius:4px;background:#DCE1EE"></img><span style="font-size:11px;font-weight:600;color:#3A3F4B;line-height:1.25">{{ v.label }}</span></button></sc-for></div>
+<div style="font-size:11px;color:#5A5E67">Cliquez sur une proposition pour l’appliquer. Les textes sont conservés.</div>
+</div>
+</sc-if>
+<sc-if value="{{ libOpen }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:800;color:#154194">Bibliothèque</span><span style="display:flex;gap:4px"><sc-for list="{{ libTabs }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="background:{{ b.bg }};color:{{ b.fg }};border:1px solid {{ b.bd }};border-radius:14px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer">{{ b.label }}</button></sc-for></span></div>
+<div style="font-size:11px;color:#5A5E67">Les photos importées y sont ajoutées automatiquement. La bibliothèque est enregistrée dans ce navigateur, sur ce poste.</div>
+<sc-if value="{{ libPhotosTab }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px"><sc-for list="{{ libPhotos }}" as="p" hint-placeholder-count="0"><div style="position:relative"><button onClick="{{ p.onUse }}" title="Utiliser cette photo" style="border:none;padding:0;background:none;cursor:pointer;width:100%;display:block"><img src="{{ p.url }}" alt="Photo" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block"></img></button><button onClick="{{ p.onDel }}" title="Retirer de la bibliothèque" style="position:absolute;top:3px;right:3px;background:rgba(255,255,255,.92);border:none;border-radius:4px;font-size:12px;font-weight:800;color:#A12828;cursor:pointer;padding:1px 6px">×</button></div></sc-for></div>
+<sc-if value="{{ libPhotosEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5A5E67">Aucune photo pour l’instant.</div></sc-if>
+</sc-if>
+<sc-if value="{{ libVisTab }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"><sc-for list="{{ libVis }}" as="v" hint-placeholder-count="0"><div style="border:1px solid #E3E5F1;border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:4px"><img src="{{ v.thumb }}" alt="{{ v.titre }}" style="width:100%;display:block;border-radius:4px;background:#DCE1EE"></img><span style="font-size:11px;font-weight:700;color:#1E2432;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{ v.titre }}</span><span style="font-size:10px;color:#5A5E67">{{ v.meta }}</span><span style="display:flex;gap:4px"><button onClick="{{ v.onOpen }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;padding:3px 8px;font-size:11px">Ouvrir</button><button onClick="{{ v.onDel }}" style="background:none;border:none;color:#A12828;font-size:11px;font-weight:700;cursor:pointer">Supprimer</button></span></div></sc-for></div>
+<sc-if value="{{ libVisEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5A5E67">Aucun visuel enregistré. Utilisez « Enregistrer dans la bibliothèque » sous l’aperçu.</div></sc-if>
+</sc-if>
+</div>
+</sc-if>
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:center">
+<sc-for list="{{ thumbs }}" as="t" hint-placeholder-count="1"><button onClick="{{ t.onClick }}" style="flex:none;background:#fff;border:2px solid {{ t.bd }};border-radius:6px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px"><img src="{{ t.src }}" alt="Diapositive {{ t.n }}" style="height:64px;display:block;border-radius:3px;background:#DCE1EE;min-width:40px"></img><span style="font-size:10px;font-weight:700;color:#5A5E67">{{ t.n }}</span></button></sc-for>
+<div style="flex:none;position:relative">
+<button onClick="{{ onToggleAdd }}" style="height:72px;width:56px;background:#F0F3FA;border:2px dashed #C9D1EA;border-radius:6px;color:#154194;font-size:22px;font-weight:700;cursor:pointer">+</button>
+</div>
+</div>
+<sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:5px;background:#F7F8FB;border-radius:6px;padding:8px"><span style="font-size:12px;font-weight:700;color:#3A3F4B;width:100%">Ajouter une diapositive</span><sc-for list="{{ addSlideBtns }}" as="b" hint-placeholder-count="7"><button onClick="{{ b.onClick }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">{{ b.label }}</button></sc-for></div></sc-if>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+<span style="display:flex;gap:4px"><button onClick="{{ onSlideLeft }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">← Déplacer</button><button onClick="{{ onSlideRight }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">Déplacer →</button><button onClick="{{ onSlideDup }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">Dupliquer</button><sc-if value="{{ canDelSlide }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onSlideDel }}" style="background:#fff;color:#A12828;border:1px solid #E8C4C4;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">Supprimer</button></sc-if></span>
+</div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+<button onClick="{{ onExportCur }}" style="background:#154194;color:#fff;border:none;border-radius:6px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer">{{ exportCurLabel }}</button>
+<sc-if value="{{ isCarousel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onExportZip }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Toutes les diapositives (.zip)</button></sc-if>
+<sc-if value="{{ showPdf }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onExportPdf }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Carrousel LinkedIn (.pdf)</button></sc-if>
+<button onClick="{{ onStoryDl }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Télécharger en story</button>
+<button onClick="{{ onDecline }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">{{ declineLabel }}</button>
+<button onClick="{{ onSaveLib }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Enregistrer dans la bibliothèque</button>
+<sc-if value="{{ hasBook }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onBook }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Réserver un créneau</button></sc-if>
+<sc-if value="{{ hasSave }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onSave }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer">Ajouter aux publications</button></sc-if>
+</div>
+</div>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E5F1;border-radius:10px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:20px">
+<div style="flex:2 1 420px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><div style="font-size:15px;font-weight:800;color:#154194">Texte de la publication</div><span style="font-size:12px;font-weight:600;color:{{ legColor }}">{{ legCount }}</span></div>
+<textarea value="{{ legende }}" onChange="{{ onLegende }}" rows="6" placeholder="Accroche courte, besoins du lecteur, réponse apportée, appel à l’action…" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CDD1E0;border-radius:6px;font-size:14px;line-height:1.5;color:#1E2432;resize:vertical"></textarea>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ tagBtns }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.onClick }}" style="background:{{ t.bg }};color:{{ t.fg }};border:1px solid #C9D1EA;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer">{{ t.label }}</button></sc-for></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ onCopy }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer">Copier le texte</button><button onClick="{{ onToggleLeg }}" style="background:#154194;color:#fff;border:1px solid #154194;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer">Proposer une légende</button></div>
+<sc-if value="{{ legOpen }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:12px;color:#5A5E67">Propositions construites à partir des textes du visuel et de la charte (accroche, besoin, réponse, appel à l’action, hashtags du service).</div><sc-for list="{{ legSugg }}" as="s" hint-placeholder-count="3"><div style="border:1px solid #E3E5F1;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12px;font-weight:800;color:#154194">{{ s.label }}</span><button onClick="{{ s.onUse }}" style="background:#fff;color:#154194;border:1px solid #C9D1EA;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;padding:4px 10px">Utiliser</button></div><div style="font-size:13px;line-height:1.45;white-space:pre-wrap;color:#3A3F4B">{{ s.text }}</div></div></sc-for></div></sc-if>
+</div>
+<div style="flex:1 1 240px;display:flex;flex-direction:column;gap:7px">
+<div style="font-size:13px;font-weight:800;color:#154194">Repères · {{ typeLabel }}</div>
+<sc-for list="{{ tips }}" as="t" hint-placeholder-count="4"><div style="display:flex;gap:8px;font-size:13px;color:#3A3F4B;line-height:1.45"><span style="width:6px;height:6px;border-radius:50%;background:#F39200;margin-top:7px;flex:none"></span><span>{{ t }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div style="position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1E2432;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:500;z-index:200">{{ toast }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;demandes&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;array&quot;},&quot;onOpenRequest&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;},&quot;onNavigate&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;},&quot;reseau&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;LinkedIn&quot;,&quot;Instagram&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;role&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onSave&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;},&quot;onBook&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+const STORE='gipfcip-studio-v1';
+const E=()=>window.StudioEngine;
+const FORMATS={LinkedIn:[['1080x1139','Kit 2026'],['1200x627','Paysage'],['1080x1080','Carré'],['1080x1350','Portrait']],Instagram:[['1080x1080','Carré'],['1080x1350','Portrait'],['1080x1920','Story']]};
+const TAGS_BASE=['#GIPFCIP','#AcadémieDeReims','#FormationProfessionnelle','#GrandEst'];
+const TAGS_SVC={DAVA:['#VAE','#ValidationDesAcquis'],DABM:['#AFEST','#BilanDeCompétences'],PMSG:['#GRETA','#FormationContinue'],CAFOC:['#FormationDeFormateurs','#Ingénierie'],PEI:['#ErasmusPlus','#MobilitéInternationale'],'CFA-A':['#Apprentissage','#Alternance','#CFA'],'GIP FCIP':['#ÉducationNationale','#Recrutement']};
+const TIPS={annonce:['Information officielle : date, lieu, contact','Chiffres cohérents avec la démarche qualité (réussite, insertion)','Publication à 8h30'],forum:['Indiquer dates, lieux et horaires','Identifier les organisateurs et partenaires du forum','Annoncer puis faire un retour en images'],story:['Autorisation de droit à l’image obligatoire','Ton plus libre permis, sans excès','Mettre en avant un parcours réel et authentique'],offre:['Accroche courte, puis les besoins du lecteur','Expliquer en quoi l’offre y répond','Terminer par un appel à l’action'],peda:['Expliquer une notion utile au public','Une idée par diapositive en carrousel','Positionner le GIP FCIP comme expert'],contenu:['Une idée par diapositive','Texte lisible sur mobile'],fin:['Rappeler le contact ou le lien','Inviter à commenter ou partager']};
+const TOKENS=[['@title','Titres'],['@text','Textes'],['@accent','Accent'],['@accentText','Sur accent'],['@card','Carte'],['@cardText','Texte carte'],['@bg1','Fond 1'],['@bg2','Fond 2']];
+const COLOR_KEYS=[['bg1','Fond 1'],['bg2','Fond 2'],['title','Titres'],['text','Textes'],['accent','Accent'],['accentText','Sur accent'],['card','Cartes'],['cardText','Texte cartes']];
+const BIND_LABEL={kicker:'Surtitre',titre:'Titre',sous:'Sous-titre',info:'Bandeau',cta:'Appel à l’action',chiffre:'Chiffre',ligne1:'Structure',label:'Introduction des dates',dates:'Dates',citation:'Citation',auteur:'Nom',role:'Parcours',items:'Liste'};
+const NUM=['x','y','w','h','rot','op','size','lh','ls','r','sw','posX','posY','angle','wt'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LIB='gipfcip-studio-lib';
+const SERVICES=['GIP FCIP','DAVA','DABM','PMSG','CAFOC','PEI','CFA-A'];
+const DECOS=[['aucun','Aucun'],['ronds','Ronds'],['vagues','Vagues'],['formes','Formes'],['points','Points'],['halo','Halo']];
+const STEPS=['Type','Texte et photo','Style','Finaliser'];
+const WIZ=['Choisissez un type de visuel, ou partez d’un modèle prêt à l’emploi adapté à votre service.','Saisissez vos textes et ajoutez une photo si le modèle en propose une. Vous pouvez aussi double-cliquer sur un texte de l’aperçu pour le modifier.','Choisissez les couleurs, le décor et le logo de votre service. Le bouton « Varier » propose quatre autres mises en forme.','Vérifiez l’aperçu dans le fil, rédigez le texte de la publication puis téléchargez le visuel.'];
+const MODELES=[
+ {n:'Forum CFA',svc:'CFA-A',t:'forum',v:'a',pal:'charte',deco:'aucun'},
+ {n:'Agenda des forums',svc:'CFA-A',t:'forum',v:'b',pal:'bleu',deco:'ronds'},
+ {n:'Recrutement d’apprentis',svc:'CFA-A',t:'offre',v:'a',pal:'charte',deco:'vagues'},
+ {n:'Témoignage VAE',svc:'DAVA',t:'story',v:'a',pal:'alt',deco:'formes'},
+ {n:'La VAE en 3 étapes',svc:'DAVA',t:'peda',v:'b',pal:'charte',deco:'halo'},
+ {n:'Le saviez-vous ? AFEST',svc:'DABM',t:'peda',v:'a',pal:'orange',deco:'ronds'},
+ {n:'Bilan de compétences',svc:'DABM',t:'offre',v:'a',pal:'blanc',deco:'points',c:{kicker:'Bilan de compétences',titre:'Faire le point pour mieux rebondir',items:'Un accompagnement personnalisé\nFinançable par le CPF\nDes conseillers dans toute l’académie',cta:'Prendre rendez-vous'}},
+ {n:'Formation de formateurs',svc:'CAFOC',t:'offre',v:'b',pal:'blanc',deco:'aucun'},
+ {n:'Chiffre Erasmus+',svc:'PEI',t:'annonce',v:'b',pal:'nuit',deco:'points'},
+ {n:'Mobilité Erasmus+',svc:'PEI',t:'story',v:'b',pal:'nuit',deco:'aucun'},
+ {n:'Formation continue',svc:'PMSG',t:'annonce',v:'a',pal:'alt',deco:'formes',c:{kicker:'Formation continue',titre:'Se former tout au long de la vie avec les GRETA',sous:'Des formations près de chez vous, dans toute l’académie',info:'Inscriptions ouvertes',cta:''}},
+ {n:'Annonce institutionnelle',svc:'GIP FCIP',t:'annonce',v:'a',pal:'bleu',deco:'vagues'},
+ {n:'Portes ouvertes',svc:'CFA-A',t:'annonce',v:'c',pal:'charte',deco:'aucun'},
+ {n:'Annonce encadrée',svc:'GIP FCIP',t:'annonce',v:'d',pal:'nuit',deco:'ronds'},
+ {n:'Erasmus+ en chiffres',svc:'PEI',t:'annonce',v:'d',pal:'charte',deco:'halo',c:{kicker:'Erasmus+',titre:'523 mobilités réalisées en trois ans',sous:'Apprentis, élèves et personnels de l’académie',info:'',cta:''}},
+ {n:'Formation continue GRETA',svc:'PMSG',t:'annonce',v:'c',pal:'bleu',deco:'aucun',c:{kicker:'Formation continue',titre:'Trouvez votre formation près de chez vous',sous:'Les GRETA de l’académie de Reims',info:'Inscriptions ouvertes',cta:''}},
+ {n:'Date de forum',svc:'CFA-A',t:'forum',v:'c',pal:'orange',deco:'points'},
+ {n:'Salon VAE',svc:'DAVA',t:'forum',v:'c',pal:'alt',deco:'formes',c:{kicker:'Salon',jour:'08',mois:'Avr.',titre:'Salon de la VAE et de la reconversion',sous:'Reims · Centre des congrès',info:'De 10h à 18h',cta:''}},
+ {n:'Parole d’apprentie',svc:'CFA-A',t:'story',v:'c',pal:'bleu',deco:'halo'},
+ {n:'Témoignage formateur',svc:'CAFOC',t:'story',v:'c',pal:'blanc',deco:'formes',c:{kicker:'Témoignage',citation:'« Cette formation m’a donné des outils concrets pour animer mes groupes. »',auteur:'Marc, formateur',role:'Titre professionnel FPA'}},
+ {n:'Offre en carte',svc:'CAFOC',t:'offre',v:'c',pal:'charte',deco:'vagues'},
+ {n:'Offre AFEST',svc:'DABM',t:'offre',v:'c',pal:'orange',deco:'aucun',c:{kicker:'AFEST',titre:'Formez vos salariés directement sur leur poste',items:'Un diagnostic de votre organisation\nUn accompagnement structuré\nDes parcours finançables',cta:'Contactez le DABM'}},
+ {n:'Vrai ou faux VAE',svc:'DAVA',t:'peda',v:'c',pal:'nuit',deco:'ronds'},
+ {n:'Vrai ou faux apprentissage',svc:'CFA-A',t:'peda',v:'c',pal:'alt',deco:'points',c:{kicker:'Vrai ou faux ?',titre:'Un apprenti peut commencer sa formation toute l’année.',verdict:'Vrai',sous:'Le contrat d’apprentissage peut être signé à tout moment, dans la limite du calendrier de la formation.',cta:''}}];
+const linesOf=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const today=()=>new Date().toISOString().slice(0,10);
+const fdate=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});}catch(e){return d||'';}};
+function getRaw(c,b){const p=b.split('.');if(p.length===1)return c[p[0]]==null?'':String(c[p[0]]);const l=linesOf(c[p[0]])[+p[1]]||'';return p.length>2?(l.split('|')[+p[2]]||'').trim():l;}
+function setBind(c,b,v){const p=b.split('.');if(p.length===1){c[p[0]]=v;return;}const a=linesOf(c[p[0]]),i=+p[1];v=String(v).replace(/\n/g,' ');if(p.length>2){const parts=(a[i]||'').split('|').map(x=>x.trim());parts[+p[2]]=v;a[i]=parts.join(' | ');}else a[i]=v;c[p[0]]=a.filter(Boolean).join('\n');}
+function mergeVariant(type,v,c){const nc=Object.assign({},clone(E().DEF[type+'_'+v]||{}),c);const fk=(E().FIELDS[type+'_'+v]||[]).map(x=>x[0]);if(!fk.includes('ligne1')&&nc.ligne1){nc.titre=(nc.ligne1+' '+(nc.titre||'')).trim();nc.ligne1='';}return nc;}
+const GW_TYPES=[['annonce','Annonce d’un événement'],['forum','Présence sur un ou plusieurs forums'],['story','Raconter une histoire'],['offre','Présenter un service ou une offre'],['peda','Expliquer quelque chose']];
+const GW_PT=[['contenu','Un titre et un texte','contenu','a'],['etapes','Des étapes','peda','b'],['citation','Un témoignage','story','a'],['chiffre','Un chiffre clé','annonce','b'],['photo','Une photo et un texte','contenu','b'],['liste','Une liste de points','contenu','c'],['vraifaux','Un vrai ou faux','peda','c'],['fin','Une page de fin (contact)','fin','a']];
+const GW_FMT={LinkedIn:{paysage:'1200x627',carre:'1080x1080',portrait:'1080x1350'},Instagram:{paysage:'1080x566',carre:'1080x1080',portrait:'1080x1350'}};
+const GW_Q={kicker:['Quel surtitre ?','Quelques mots au-dessus du titre, par exemple le dispositif.'],titre:['Quel est le titre ?',''],sous:['Un sous-titre ?','Une phrase courte qui complète le titre.'],info:['Quand et où ?','Date, horaires, lieu.'],cta:['Quel appel à l’action ?','Par exemple : inscription, lien en commentaire.'],chiffre:['Quel chiffre souhaitez-vous mettre en avant ?',''],ligne1:['Quelle structure sera présente ?','Ce texte sera surligné.'],dates:['Quelles dates ?','Une date par ligne.'],citation:['Quelle est la citation ?','Les mots de la personne, entre guillemets.'],auteur:['Qui parle ?','Prénom, âge…'],role:['Quel est son parcours ?',''],items:['Quels sont les points forts ?','Un point par ligne.'],photo:['Ajoutez une photo','Vérifiez que vous disposez des droits à l’image.'],jour:['Quel jour ?','Le numéro du jour, par exemple 17.'],mois:['Quel mois ?','En abrégé, par exemple Nov.'],verdict:['Vrai ou faux ?','La réponse à l’affirmation.']};
+const GW_QX={annonce_b:{titre:['Que représente ce chiffre ?','']},forum_a:{titre:['Quelle est la suite du titre ?','Par exemple : de l’académie de Reims'],sous:['Quelle annonce ?','Par exemple : sera présent au forum de Reims']},forum_b:{dates:['Quelles dates et quels lieux ?','Une ligne par date, sous la forme : date | lieu']},story_b:{kicker:['Quelle étiquette ?','']},peda_a:{kicker:['Quelle étiquette ?',''],titre:['Quelle question posez-vous ?',''],sous:['Quelle est la réponse ?','']},peda_b:{items:['Quelles sont les étapes ?','Une étape par ligne.']},contenu_a:{sous:['Quel texte ?','']},fin_a:{sous:['Quel texte ?',''],cta:['Quel contact indiquer ?','Adresse électronique, téléphone…']},offre_b:{sous:['Quelle description ?','']},forum_c:{sous:['Où ?','Ville et lieu.'],info:['À quelle heure ?','']},peda_c:{titre:['Quelle affirmation ?',''],sous:['Quelle explication ?','']},story_c:{kicker:['Quelle étiquette ?','']},contenu_b:{sous:['Quel texte ?','']},contenu_c:{items:['Quels points ?','Un point par ligne.']}};
+const GW_REQ=['titre','citation','chiffre'];
+const PM4=['haut','cote','fond','cadre'];const PMODES={offre_b:PM4,annonce_c:PM4,contenu_b:PM4,story_a:['cercle','arrondi']};
+const PM_L={haut:'Photo en bandeau',cote:'Photo sur le côté',fond:'Photo en fond',cadre:'Photo encadrée',cercle:'Photo ronde',arrondi:'Photo arrondie'};
+const ICON_KEYS=['offre_a','offre_c','contenu_c'];const ICD=['groupe','medaille','coche','calendrier','cible'];
+const pmKey=k=>k==='story_a'?'forme':'pmode';
+function lostFields(s,v){const F=E().FIELDS,cur=F[s.type+'_'+s.variant]||[],tk=(F[s.type+'_'+v]||[]).map(f=>f[0]);return cur.filter(([k])=>{if(tk.includes(k))return false;if(k==='ligne1'&&tk.includes('titre'))return false;const val=k==='photo'?s.c.img:s.c[k];return !!String(val||'').trim();}).map(f=>f[1].replace(/\s*\(.*\)$/,''));}
+function blankSlide(t,v){const s=mkSlide(t,v);if(t!=='fin')Object.keys(s.c).forEach(k=>{if(!['imgPos','label','forme'].includes(k))s.c[k]='';});s.asked=[];return s;}
+function gwFields(s,all){const a=(E().FIELDS[s.type+'_'+s.variant]||[]).filter(f=>f[0]!=='label'&&(all||!(s.asked||[]).includes(f[0]))).map(f=>f[0]);const pi=a.indexOf('photo');if(pi>0){a.splice(pi,1);a.unshift('photo');}const ki=a.indexOf('kicker');if(ki>=0){const an=['titre','citation','chiffre'].find(x=>a.includes(x));if(an){a.splice(ki,1);a.splice(a.indexOf(an)+1,0,'kicker');}}return a;}
+function gwVariant(s,v){const c=Object.assign(blankSlide(s.type,v).c,s.c);const fk=(E().FIELDS[s.type+'_'+v]||[]).map(x=>x[0]);if(!fk.includes('ligne1')&&c.ligne1){c.titre=(c.ligne1+' '+(c.titre||'')).trim();c.ligne1='';}s.c=c;s.variant=v;}
+const lc1=s=>s?s.charAt(0).toLowerCase()+s.slice(1):'';
+function legendes(sl,svc,net){const c=sl.c||{},t=sl.type,T=((c.ligne1?c.ligne1+' ':'')+(c.titre||'')).trim(),S=c.sous||'',L=linesOf(c.items),D=linesOf(c.dates).map(x=>x.replace(/\s*\|\s*/,' · '));
+ const tags=(net==='Instagram'?TAGS_BASE.concat(TAGS_SVC[svc]||[]):TAGS_BASE.slice(0,2).concat((TAGS_SVC[svc]||[]).slice(0,2))).join(' ');
+ const j=a=>a.filter(x=>x&&String(x).trim()).join('\n\n')+'\n\n'+tags;const ar=a=>a.map(x=>'→ '+x).join('\n');let A,B;
+ if(t==='forum'){A=['Annonce de l’événement',j([T+(S?' '+lc1(S):'')+(c.label?' '+lc1(c.label):''),ar(D),c.cta||'Venez nous rencontrer sur notre stand.'])];B=['Accroche invitation',j(['Rendez-vous '+(D[0]?lc1(D[0]):'très bientôt')+' !',T+(S?' '+lc1(S):'')+'.','Nos conseillers répondront à toutes vos questions sur nos formations et dispositifs.',D.length>1?ar(D.slice(1)):''])];}
+ else if(t==='story'){A=['Témoignage',j([c.citation,(c.auteur||'')+(c.role?', '+lc1(c.role):'')+(c.auteur?', nous raconte son parcours.':''),c.cta||'Vous aussi, vous avez un projet ? Contactez-nous.'])];B=['Accroche question',j(['Et si c’était vous ?',c.auteur?c.auteur+' a franchi le pas'+(c.role?' : '+lc1(c.role):'')+'.':'',c.citation,'Découvrez son témoignage en commentaire.'])];}
+ else if(t==='offre'){A=['Offre de service',j([T,L.length?ar(L):S,c.cta||'Contactez-nous pour en savoir plus.'])];B=['Besoin puis réponse',j([c.kicker?c.kicker+' : '+lc1(T):T,'Ce que nous vous proposons :',ar(L.length?L:[S]),c.cta||'Plus d’informations en commentaire.'])];}
+ else if(t==='peda'){A=['Pédagogique',j([T,c.sous||L.map((x,i)=>(i+1)+'. '+x).join('\n'),'Une question ? Posez-la en commentaire.'])];B=['Le saviez-vous ?',j(['Le saviez-vous ?',lc1(T)?T:'',c.sous?c.sous:L.length?L.length+' étapes à retenir :\n'+L.map((x,i)=>(i+1)+'. '+x).join('\n'):'','Enregistrez cette publication pour la retrouver.'])];}
+ else{const head=c.chiffre?c.chiffre+' '+(c.titre||''):T;A=['Annonce directe',j([head,S,c.info?'→ '+c.info:'',c.cta||'Plus d’informations en commentaire.'])];B=['Accroche + contexte',j([(c.kicker?c.kicker.toUpperCase()+' | ':'')+head,S,'Pour toute question, contactez-nous en message privé.'])];}
+ return [A,B,['Version courte',j([T||c.citation,c.cta])]];}
+function textToSlides(txt){let ps=String(txt||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);if(ps.length<2)ps=String(txt||'').split('\n').map(x=>x.trim()).filter(Boolean);ps=ps.slice(0,9);if(!ps.length)return null;
+ const head=p=>{const ls=p.split('\n').map(x=>x.trim()).filter(Boolean);if(ls.length>1)return [ls[0],ls.slice(1).join('\n')];const m=p.match(/^(.{8,110}?[.!?:])\s+([\s\S]+)$/);return m?[m[1].replace(/[.:]$/,''),m[2]]:[p,''];};
+ const out=[];ps.forEach((p,i)=>{const ls=p.split('\n').map(x=>x.trim()).filter(Boolean);const bul=ls.filter(x=>/^([-•*]|\d+[.)])\s+/.test(x));
+  if(i>0&&bul.length>=2){const sl=mkSlide('peda','b');const ti=ls.find(x=>!bul.includes(x));Object.assign(sl.c,{kicker:'',titre:ti||'Les points clés',items:bul.map(x=>x.replace(/^([-•*]|\d+[.)])\s+/,'')).slice(0,6).join('\n'),cta:''});out.push(sl);return;}
+  const [t,s]=head(p);if(i===0){const sl=mkSlide('annonce','a');Object.assign(sl.c,{kicker:'',titre:t,sous:s.slice(0,150),info:'',cta:'Faites défiler →'});out.push(sl);}else{const sl=mkSlide('contenu','a');Object.assign(sl.c,{kicker:'',titre:t,sous:s.slice(0,280)});out.push(sl);}});
+ out.push(mkSlide('fin','a'));return out;}
+const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function mkSlide(type,variant){return {id:uid('s'),type,variant,c:Object.assign({imgPos:50},clone(E().DEF[type+'_'+variant]||{})),layers:null};}
+function mkDoc(net){const p=clone(E().PRESETS.charte);delete p.l;const st=Object.assign({palette:'charte',fontTitle:'Marianne',fontText:'Marianne',wTitle:800,scale:1,align:'left',logoPos:'bas-centre',logoScale:1,pager:true,service:net==='LinkedIn'?'CFA-A':'DAVA',kickerUpper:true,quoteItalic:false,deco:'aucun'},p);return {format:net==='LinkedIn'?'1080x1139':'1080x1350',W:1080,H:1080,mode:'normal',cur:0,style:st,slides:[net==='LinkedIn'?mkSlide('forum','a'):mkSlide('story','a')],legende:'',exportScale:1,exportFmt:'png'};}
+const toHex=v=>{v=String(v||'#000000');if(/^#[0-9a-f]{6}$/i.test(v))return v;if(/^#[0-9a-f]{3}$/i.test(v))return '#'+v.slice(1).split('').map(x=>x+x).join('');return '#000000';};
+function loadScript(url,glob){return new Promise((res,rej)=>{if(window[glob])return res(window[glob]);const s=document.createElement('script');s.src=url;s.onload=()=>res(window[glob]);s.onerror=rej;document.head.appendChild(s);});}
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},800);}
+
+class Component extends DCLogic {
+  state={ready:false,net:this.props.reseau||'LinkedIn',docs:null,imgs:{},sel:null,thumbs:[],toast:'',addOpen:false,gw:{ph:this.props.reseau?'mode':'net'},gwPrev:'',multi:[],edit:null,feed:false,feedSrc:'',lib:{photos:[],visuels:[]},libOpen:false,libTab:'photos',galleryOpen:false,galSvc:'Tous',variants:null,carOpen:false,carText:'',step:0,legOpen:false};
+  cvRef=React.createRef();_ims={};_tints={};_loaded=0;
+  componentDidMount(){window.addEventListener('keydown',this.onKey);let n=0;const go=()=>{if(window.StudioEngine)return this.init();if(++n<200)this._w=setTimeout(go,50);};go();}
+  componentWillUnmount(){window.removeEventListener('keydown',this.onKey);clearTimeout(this._w);clearTimeout(this._tt);clearTimeout(this._st);clearTimeout(this._toastT);}
+  init(){let docs=null,imgs={};try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s&&s.v===1&&s.docs){docs=s.docs;imgs=s.imgs||{};}}catch(e){}
+    if(!docs||!docs.LinkedIn||!docs.Instagram)docs={LinkedIn:mkDoc('LinkedIn'),Instagram:mkDoc('Instagram')};
+    this._mctx=document.createElement('canvas').getContext('2d');
+    Object.values(E().ASSET).forEach(u=>this.img(u));
+    if(document.fonts){Promise.all(['300','400','500','700','800'].map(w=>document.fonts.load(w+' 40px Marianne'))).then(()=>{this._loaded++;this.forceUpdate();},()=>{});}
+    Object.values(docs).forEach(d=>{if(d.mode==='assistant')d.mode='normal';});
+    this.setState({ready:true,docs,imgs,lib:this.loadLib()});}
+  gwSet(patch,push){if(push!==false){this._gwH=this._gwH||[];this._gwH.push(clone(this.state.gw));if(this._gwH.length>80)this._gwH.shift();}this.setState(s=>({gw:Object.assign({},s.gw,patch)}));}
+  gwBack=()=>{const H=this._gwH||[];if(!H.length)return;this.setState({gw:H.pop()});};
+  gwMode(m){this._gwH=[];this.updDoc(d=>{d.mode=m;if(m==='expert')this.freeze(d,d.cur);});this.setState({gw:null,sel:null,multi:[]});}
+  addPhotoFile(file,cb){if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1800/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',0.86);const id=uid('i');this.setState(s=>({imgs:Object.assign({},s.imgs,{[id]:url})}),()=>{cb(id);this.libPush('photos',{id,url,date:today()},24);});};im.src=String(rd.result);};rd.readAsDataURL(file);}
+  gwPickType(t){const net=this.state.net,cur=this.state.docs[net];if(!(cur&&cur._guided&&this._gwDocId&&cur._gid===this._gwDocId&&cur.slides[0]&&cur.slides[0].type===t)){this._gwDocId=uid('g');const d=mkDoc(net);d._guided=true;d._gid=this._gwDocId;d.slides=[blankSlide(t,'a')];d.style.service='GIP FCIP';this.setState(s=>({docs:Object.assign({},s.docs,{[net]:d})}));}this.gwSet({ph:'pages',type:t});}
+  gwPickPages(nn){nn=Math.max(1,Math.min(10,parseInt(nn)||1));this.updDoc(d=>{if(d.slides.length>nn)d.slides=d.slides.slice(0,nn);d.cur=0;},true);this.gwSet({nPages:nn,ph:'format'});}
+  gwPickFormat(k){const f=GW_FMT[this.state.net][k==='inconnu'?'portrait':k];this.updDoc(d=>{d.format=f;d.slides.forEach(s=>{s.layers=null;});},true);this.gwSet({fmt:k,ph:'service'});}
+  gwPickService(k){this.updDoc(d=>{d.svcInfo=k;d.style.service='GIP FCIP';},true);this.gwSet({ph:'style'});}
+  gwPickStyle(k){if(k){const q=clone(E().PRESETS[k]);delete q.l;this.updDoc(d=>{Object.assign(d.style,q,{palette:k});},true);}const s=this.doc().slides[0];const fl=gwFields(s,false);if(!fl.length){this.gwSet({styleUnknown:!k,styleSet:!!k},false);return this.gwLayout(0,false,!k);}this.gwSet({styleUnknown:!k,styleSet:!!k,ph:'field',pg:0,fi:0,fl,ret:false});}
+  gwFieldNext(skip){const gw=this.state.gw,d=this.doc(),pg=gw.pg,s=d.slides[pg],k=gw.fl[gw.fi];if(!s)return;const v=k==='photo'?s.c.img:s.c[k];if(!skip&&GW_REQ.includes(k)&&!String(v||'').trim())return this.notify('Ce champ est nécessaire pour continuer');
+    this.updDoc(x=>{const ss=x.slides[pg];if(skip){if(k==='photo')ss.c.img='';else ss.c[k]='';}ss.asked=(ss.asked||[]).filter(z=>z!==k).concat([k]);},true);
+    const key=s.type+'_'+s.variant,af={fi:gw.fi+1,fl:gw.fl,ret:gw.ret};
+    if(k==='photo'&&!skip&&s.c.img&&PMODES[key])return this.gwPm(pg,af);
+    if(k==='items'&&!skip&&ICON_KEYS.includes(key)&&linesOf(v).length)return this.gwSet({ph:'icons',isel:0,after:af});
+    this.gwResume(pg,af,s);}
+  gwResume(pg,af,s){if(af.fi<af.fl.length)return this.gwSet({ph:'field',pg,fi:af.fi,fl:af.fl,ret:af.ret});if(af.ret)return this.gwFinal(pg);if(pg===0&&!(s||this.doc().slides[pg]).layoutDone)return this.gwLayout(0,false);this.gwNextPage(pg);}
+  gwPm(pg,af){const doc=this.doc(),EN=E(),s=doc.slides[pg],key=s.type+'_'+s.variant,ms=PMODES[key]||[],pk=pmKey(key);const cur=s.c[pk]||ms[0];
+    const props=ms.map(m=>{const td=clone(doc),ss=clone(s);ss.c[pk]=m;ss.layers=null;td.slides=[ss];td.cur=0;let src='';try{src=this.renderSlide(td,0,320/EN.dims(td)[0]).toDataURL('image/jpeg',0.85);}catch(e){}return {m,src,label:PM_L[m]||m,lost:[]};});
+    this.gwSet({ph:'pmode',pg,props,pick:Math.max(0,ms.indexOf(cur)),after:af});}
+  gwApplyPm(){const gw=this.state.gw,o=(gw.props||[])[gw.pick];if(!o)return;const pg=gw.pg,s=this.doc().slides[pg],pk=pmKey(s.type+'_'+s.variant);this.updDoc(d=>{d.slides[pg].c[pk]=o.m;d.slides[pg].layers=null;});this.gwResume(pg,gw.after||{fi:0,fl:[],ret:true},s);}
+  gwNextPage(pg){const nP=this.state.gw.nPages||this.doc().slides.length;if(pg+1<nP)return this.gwSet({ph:'ptype',pg:pg+1,ret:false});this.gwFinal(0);}
+  gwLayout(pg,ret,su){const g=this.state.gw||{};this.gwSet({ph:'layout',pg,props:this.gwMakeProps(pg,su==null?g.styleUnknown:su),pick:-1,ret:!!ret});}
+  gwMakeProps(pg,su){const doc=this.doc(),EN=E(),s=doc.slides[pg],vs=EN.TYPES[s.type].v.map(v=>v[0]);const pick=a=>a[Math.floor(Math.random()*a.length)];const out=[];
+    if(pg>0)vs.forEach(v=>out.push({variant:v}));
+    else{const pals=Object.keys(EN.PRESETS).sort(()=>Math.random()-0.5),decos=DECOS.map(d=>d[0]),used=new Set();for(let i=0;i<4;i++){let o,g=0;do{o={variant:vs[i%vs.length],deco:pick(decos),align:Math.random()<0.3?'center':'left',pal:su?pals[i%pals.length]:doc.style.palette};g++;}while(used.has(o.variant+o.deco+o.align+o.pal)&&g<30);used.add(o.variant+o.deco+o.align+o.pal);out.push(o);}}
+    out.forEach(o=>{const td=clone(doc);if(o.pal&&EN.PRESETS[o.pal]){const q=clone(EN.PRESETS[o.pal]);delete q.l;Object.assign(td.style,q,{palette:o.pal});}if(o.deco)td.style.deco=o.deco;if(o.align)td.style.align=o.align;o.lost=o.variant!==s.variant?lostFields(s,o.variant):[];const ss=clone(s);ss.layers=null;if(ss.variant!==o.variant)gwVariant(ss,o.variant);td.slides=[ss];td.cur=0;try{o.src=this.renderSlide(td,0,320/EN.dims(td)[0]).toDataURL('image/jpeg',0.85);}catch(e){o.src='';}});return out;}
+  gwApplyLayout(){const gw=this.state.gw,o=(gw.props||[])[gw.pick];if(!o)return this.notify('Cliquez d’abord sur une proposition');if(o.lost&&o.lost.length&&!window.confirm('Avec cette mise en page, ces éléments ne seront plus affichés : '+o.lost.join(', ')+'. Continuer ?'))return;const pg=gw.pg,EN=E();
+    this.updDoc(d=>{if(o.pal&&EN.PRESETS[o.pal]){const q=clone(EN.PRESETS[o.pal]);delete q.l;Object.assign(d.style,q,{palette:o.pal});}if(o.deco)d.style.deco=o.deco;if(o.align)d.style.align=o.align;const s=d.slides[pg];if(s.variant!==o.variant)gwVariant(s,o.variant);s.layers=null;s.layoutDone=true;});
+    const s2=clone(this.doc().slides[pg]);if(s2.variant!==o.variant)gwVariant(s2,o.variant);const fl=gwFields(s2,false);
+    if(fl.length)return this.gwSet({ph:'field',fi:0,fl,styleUnknown:false});
+    if(s2.c.img&&PMODES[s2.type+'_'+s2.variant]&&o.variant!==this.doc().slides[pg].variant){this.gwSet({styleUnknown:false},false);return this.gwPm(pg,{fi:0,fl:[],ret:gw.ret});}this.gwSet({styleUnknown:false},false);if(gw.ret)return this.gwFinal(pg);this.gwNextPage(pg);}
+  gwPickPtype(t,v){const gw=this.state.gw,pg=gw.pg,cur=this.doc().slides[pg],same=!!cur&&cur.type===t&&cur.variant===v,ns=same?cur:blankSlide(t,v);
+    if(cur&&!same&&gw.ret){const filled=(E().FIELDS[cur.type+'_'+cur.variant]||[]).filter(([k])=>String((k==='photo'?cur.c.img:cur.c[k])||'').trim()).map(f=>f[1].replace(/\s*\(.*\)$/,''));if(filled.length&&!window.confirm('Le contenu actuel de la page ('+filled.join(', ')+') sera remplacé. Continuer ?'))return;}
+    if(!same)this.updDoc(d=>{if(pg<d.slides.length)d.slides[pg]=ns;else d.slides.push(ns);d.cur=Math.min(pg,d.slides.length-1);},true);
+    let fl=gwFields(ns,false);if(!fl.length)fl=gwFields(ns,true);this.gwSet({ph:'field',fi:0,fl});}
+  gwFinal(pg){const p=Math.max(0,pg||0);this.updDoc(d=>{d.cur=Math.min(p,d.slides.length-1);},true);this.gwSet({ph:'final',pg:p,ret:false});}
+  gwVals(){const gw=this.state.gw;if(!gw)return {showGuide:false,showStudio:true};const EN=E(),net=this.state.net,doc=this.doc(),n=doc?doc.slides.length:0,ph=gw.ph,pg=gw.pg||0,pv=Math.max(0,Math.min(pg,n-1)),s=doc&&doc.slides[pv],nP=gw.nPages||n||1;
+    const sel=a=>({bg:a?'#154194':'#fff',fg:a?'#fff':'#154194',bd:a?'#154194':'#E3E5F1'});
+    const opt=(label,on,o)=>{o=o||{};return Object.assign({label,onClick:on,hasSub:!!o.sub,sub:o.sub||'',hasBadge:!!o.badge,badge:o.badge||'',hasSw:!!o.sw,sw:o.sw||''},sel(!!o.on));};
+    let q='',hint='',opts=[],pct=0,step='',kind='',k='';
+    if(ph==='net'){q='Quelle publication souhaitez-vous faire ?';opts=['LinkedIn','Instagram'].map(x=>opt(x,()=>{this.setState({net:x});this.gwSet({ph:'mode'});}));pct=4;step='Démarrage';}
+    else if(ph==='mode'){q='Quel mode souhaitez-vous utiliser ?';opts=[opt('Guidé',()=>this.gwSet({ph:'type'}),{badge:'Recommandé',sub:'Les questions une par une'}),opt('Normal',()=>this.gwMode('normal'),{sub:'Tous les réglages sur une seule page'}),opt('Expert',()=>this.gwMode('expert'),{sub:'Calques, positions, polices et couleurs'})];pct=8;step='Démarrage · '+net;}
+    else if(ph==='type'){q='Quel type de publication souhaitez-vous ?';opts=GW_TYPES.map(([t,l])=>opt(l,()=>this.gwPickType(t),{on:gw.type===t}));pct=16;step='Type de publication';}
+    else if(ph==='pages'){q='Combien de pages souhaitez-vous créer ?';pct=26;step='Nombre de pages';}
+    else if(ph==='format'){q='Quel format souhaitez-vous utiliser ?';const F=GW_FMT[net];opts=[['paysage','Paysage'],['carre','Carré'],['portrait','Portrait'],['inconnu','Je ne sais pas']].map(([x,l])=>opt(l,()=>this.gwPickFormat(x),{sub:x==='inconnu'?'Le format portrait sera utilisé':F[x].replace('x',' × ')+' px',on:gw.fmt===x}));pct=36;step='Format';}
+    else if(ph==='service'){q='Pour quel service souhaitez-vous réaliser ce visuel ?';hint='Le visuel portera le logo du GIP FCIP.';opts=SERVICES.map(x=>opt(x,()=>this.gwPickService(x),{on:!!doc&&doc.svcInfo===x}));pct=46;step='Service';}
+    else if(ph==='style'){q='Quel style souhaitez-vous appliquer ?';opts=Object.keys(EN.PRESETS).map(x=>{const p=EN.PRESETS[x];return opt(p.l,()=>this.gwPickStyle(x),{sw:p.bgType==='grad'?'linear-gradient(180deg,'+p.bg1+','+p.bg2+')':p.bg1,on:!!gw.styleSet&&!!doc&&doc.style.palette===x});}).concat([opt('Je ne sais pas',()=>this.gwPickStyle(null),{sub:'Des couleurs vous seront proposées avec la mise en page',on:!!gw.styleUnknown})]);pct=56;step='Style';}
+    else if(ph==='field'&&s){k=gw.fl[gw.fi];const key=s.type+'_'+s.variant,QQ=(GW_QX[key]&&GW_QX[key][k])||GW_Q[k]||[k,''];q=QQ[0];hint=QQ[1];kind=((EN.FIELDS[key]||[]).find(f=>f[0]===k)||[k,k,'text'])[2];pct=56+40*((pv+gw.fi/Math.max(1,gw.fl.length))/nP);step='Page '+(pv+1)+' sur '+nP+' · question '+(gw.fi+1)+' sur '+gw.fl.length;}
+    else if(ph==='layout'){q='Quelle mise en page préférez-vous ?';hint=pg===0?'Cliquez sur une proposition puis sur Continuer. « Recommencer » en affiche d’autres.':'Cliquez sur une proposition puis sur Continuer.';pct=56+40*((pv+0.9)/nP);step='Page '+(pv+1)+' · mise en page';}
+    else if(ph==='ptype'){q='Que souhaitez-vous mettre sur la page '+(pg+1)+' ?';const cur=doc&&doc.slides[pg];opts=GW_PT.map(([x,l,t,v])=>opt(l,()=>this.gwPickPtype(t,v),{on:!!cur&&cur.type===t&&cur.variant===v}));pct=56+40*(pg/nP);step='Page '+(pg+1)+' sur '+nP;}
+    else if(ph==='pmode'){q='Comment souhaitez-vous placer la photo ?';hint='Cliquez sur une disposition puis sur Continuer.';pct=56+40*((pv+0.5)/nP);step='Page '+(pv+1)+' · photo';}
+    else if(ph==='icons'){q='Quelles icônes souhaitez-vous ?';hint='Choisissez un point, puis cliquez sur une icône. Vous pouvez aussi garder les icônes proposées.';pct=56+40*((pv+0.6)/nP);step='Page '+(pv+1)+' · icônes';}
+    else if(ph==='final'){q='Votre visuel est prêt';hint='Cliquez sur une page pour la modifier, puis téléchargez.';pct=100;step='Aperçu final';}
+    const isF=ph==='field'&&!!s,pgType=s?(pv===0&&gw.type?(GW_TYPES.find(x=>x[0]===s.type)||[0,''])[1]:((GW_PT.find(x=>x[2]===s.type&&x[3]===s.variant)||[0,(EN.TYPES[s.type]||{}).l])[1])):'';
+    const [W]=doc?EN.dims(doc):[1080];
+    return {showGuide:true,showStudio:false,gwQ:q,gwHint:hint,gwHasHint:!!hint,gwOpts:opts,gwHasOpts:opts.length>0,gwPct:Math.round(pct),gwStepLabel:step,
+      gwIsPages:ph==='pages',gwNInput:gw.nInput||(gw.nPages>1?String(gw.nPages):'2'),gwOnN:e=>this.gwSet({nInput:e.target.value},false),gwOnePage:()=>this.gwPickPages(1),gwPagesGo:()=>this.gwPickPages(gw.nInput||(gw.nPages>1?gw.nPages:2)),gwOneBtn:sel(gw.nPages===1),
+      gwIsText:isF&&kind==='text',gwIsArea:isF&&(kind==='area'||kind==='lines'),gwIsPhoto:isF&&kind==='photo',gwKey:'gw'+pv+k+(gw.ret?'r':''),gwVal:isF&&k!=='photo'?String(s.c[k]==null?'':s.c[k]):'',gwPh:isF?String((EN.DEF[s.type+'_'+s.variant]||{})[k]||'').replace(/\n/g,' · '):'',gwRows:kind==='lines'?5:3,
+      gwOnText:e=>{const v=e.target.value;this.updDoc(d=>{if(d.slides[pv])d.slides[pv].c[k]=v;},true);},gwEnter:e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey)){e.preventDefault();this.gwFieldNext(false);}},
+      gwHasPhoto:isF&&!!(s.c.img&&this.state.imgs[s.c.img]),gwPhotoSrc:isF&&s.c.img?this.state.imgs[s.c.img]||'':'',gwPhotoBtn:isF&&s.c.img?'Changer de photo':'Choisir une photo',gwOnPhoto:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';this.addPhotoFile(f,id=>this.updDoc(d=>{d.slides[pv].c.img=id;},true));},
+      gwIsLayout:ph==='layout'||ph==='pmode',gwProps:(gw.props||[]).map((p,i)=>({n:i+1,src:p.src,label:p.label||'Proposition '+(i+1),hasLost:!!(p.lost&&p.lost.length),lost:p.lost&&p.lost.length?'Non affiché : '+p.lost.join(', '):'',onClick:()=>this.gwSet({pick:i},false),bd:gw.pick===i?'#F39200':'#E3E5F1',sh:gw.pick===i?'0 8px 22px rgba(243,146,0,.3)':'none'})),
+      gwIsIcons:ph==='icons'&&!!s,gwIconItems:ph==='icons'&&s?linesOf(s.c.items).slice(0,6).map((t,i)=>({text:t,src:'assets/icones/'+(s.c['icon'+i]||ICD[i%ICD.length])+'.png',bg:i===(gw.isel||0)?'#FFF1DB':'#fff',bd:i===(gw.isel||0)?'#F39200':'#E3E5F1',onClick:()=>this.gwSet({isel:i},false)})):[],
+      gwIconGrid:ph==='icons'&&s?EN.ICONS.map(nm=>({name:nm,src:'assets/icones/'+nm+'.png',bg:(s.c['icon'+(gw.isel||0)]||ICD[(gw.isel||0)%ICD.length])===nm?'#F39200':'transparent',onClick:()=>{const i=gw.isel||0,nI=linesOf(s.c.items).slice(0,6).length;this.updDoc(d=>{d.slides[pv].c['icon'+i]=nm;d.slides[pv].layers=null;},true);this.gwSet({isel:Math.min(nI-1,i+1)},false);}})):[],
+      gwHasPhotoField:ph==='final'&&!!s&&(EN.FIELDS[s.type+'_'+s.variant]||[]).some(f=>f[2]==='photo'),gwPhotoFinLabel:s&&s.c.img?'Changer la photo':'Ajouter une photo',gwPhotoFinBg:s&&s.c.img?'#fff':'#F39200',gwPhotoFinFg:s&&s.c.img?'#154194':'#1E2432',gwPhotoFinBd:s&&s.c.img?'#C9D1EA':'#F39200',
+      gwOnPhotoFin:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';const had=!!(s&&s.c.img);this.addPhotoFile(f,id=>{this.updDoc(d=>{d.slides[pv].c.img=id;d.slides[pv].layers=null;const a=d.slides[pv].asked||[];if(!a.includes('photo'))d.slides[pv].asked=a.concat(['photo']);},true);if(!had&&PMODES[s.type+'_'+s.variant])setTimeout(()=>this.gwPm(pv,{fi:0,fl:[],ret:true}),80);else this.notify('Photo ajoutée');});},
+      gwCanPm:!!s&&!!s.c.img&&!!PMODES[s.type+'_'+s.variant],gwChangePm:()=>this.gwPm(pv,{fi:0,fl:[],ret:true}),gwCanIcons:!!s&&ICON_KEYS.includes(s.type+'_'+s.variant)&&linesOf(s.c.items).length>0,gwChangeIcons:()=>this.gwSet({ph:'icons',pg:pv,isel:0,after:{fi:0,fl:[],ret:true}}),
+      gwIsFinal:ph==='final',gwThumbs:(this.state.thumbs||[]).slice(0,n).map((src,i)=>({n:i+1,src,bd:i===pv?'#F39200':'#E3E5F1',onClick:()=>{this.updDoc(d=>{d.cur=i;},true);this.gwSet({pg:i},false);}})),
+      gwCanAdd:ph==='final'&&n<10,gwAddPage:()=>this.gwSet({ph:'ptype',pg:n,ret:true,nPages:n+1}),gwPgN:pv+1,gwPgType:pgType,
+      gwEditTexts:()=>this.gwSet({ph:'field',pg:pv,fi:0,fl:gwFields(s,true),ret:true}),gwCanLayout:!!s&&(pv===0||EN.TYPES[s.type].v.length>1),gwChangeLayout:()=>this.gwLayout(pv,true),
+      gwCanPtype:pv>0,gwChangePtype:()=>this.gwSet({ph:'ptype',pg:pv,ret:true}),gwCanDel:n>1,gwDelPage:()=>{if(!window.confirm('Supprimer la page '+(pv+1)+' ?'))return;this.updDoc(d=>{d.slides.splice(pv,1);d.cur=Math.max(0,pv-1);});this.gwSet({pg:Math.max(0,pv-1),nPages:n-1},false);},
+      gwStyleBtns:Object.keys(EN.PRESETS).map(x=>{const p=EN.PRESETS[x],a=!!doc&&doc.style.palette===x;return {label:p.l,sw:p.bgType==='grad'?'linear-gradient(180deg,'+p.bg1+','+p.bg2+')':p.bg1,ring:a?'0 0 0 2px #fff, 0 0 0 4px #154194':'none',fw:a?800:500,onClick:()=>this.updDoc(d=>{const q2=clone(p);delete q2.l;Object.assign(d.style,q2,{palette:x});})};}),
+      gwToNormal:()=>this.gwMode('normal'),gwToExpert:()=>this.gwMode('expert'),gwRestart:()=>{if(!window.confirm('Tout recommencer ? Le visuel en cours sera remplacé.'))return;this._gwH=[];this.setState({gw:{ph:'type'}});},
+      gwHasNav:['pages','field','layout','pmode','icons','type','format','service','style','ptype','mode'].includes(ph),gwCanBack:(this._gwH||[]).length>0,gwBack:this.gwBack,
+      gwCanSkip:isF&&!GW_REQ.includes(k),gwSkip:()=>this.gwFieldNext(true),gwCanRedo:ph==='layout'&&pg===0,gwRedo:()=>this.gwSet({props:this.gwMakeProps(0,gw.styleUnknown),pick:-1},false),
+      gwCanNext:isF||ph==='layout'||ph==='pmode'||ph==='icons',gwNext:()=>{if(ph==='layout')this.gwApplyLayout();else if(ph==='pmode')this.gwApplyPm();else if(ph==='icons')this.gwResume(pv,gw.after||{fi:0,fl:[],ret:true},s);else this.gwFieldNext(false);},gwNextBg:ph==='layout'&&gw.pick<0?'#9AA6C4':'#154194',
+      gwCanQuit:!['net','mode'].includes(ph),gwQuit:()=>this.gwMode('normal'),
+      gwShowPrev:['field','ptype','final','icons'].includes(ph)&&n>0&&!!this.state.gwPrev,gwPrev:this.state.gwPrev,gwPrevMax:Math.round(Math.min(400,520*W/(doc?EN.dims(doc)[1]:1080))),gwPrevLabel:'Aperçu · page '+(pv+1)+' sur '+n};}
+  loadLib(){try{const l=JSON.parse(localStorage.getItem(LIB)||'null');if(l&&l.photos&&l.visuels)return l;}catch(e){}return {photos:[],visuels:[]};}
+  saveLib(lib){try{localStorage.setItem(LIB,JSON.stringify(lib));return true;}catch(e){this.notify('Bibliothèque pleine : supprimez des éléments');return false;}}
+  libPush(kind,item,cap){const lib=clone(this.state.lib||{photos:[],visuels:[]});lib[kind]=[item].concat(lib[kind].filter(x=>x.id!==item.id)).slice(0,cap);if(!this.saveLib(lib))return false;this.setState({lib});return true;}
+  libDel(kind,id){const lib=clone(this.state.lib);lib[kind]=lib[kind].filter(x=>x.id!==id);this.saveLib(lib);this.setState({lib});}
+  goNet(net){if(net===this.state.net)return;if(this.props.reseau&&this.props.onNavigate)this.props.onNavigate(net);else this.setState({net});}
+  modelDoc(doc,m){const td=clone(doc);const q=clone(E().PRESETS[m.pal]);delete q.l;Object.assign(td.style,q,{palette:m.pal,service:m.svc,deco:m.deco||'aucun',align:m.align||'left'});const s=mkSlide(m.t,m.v);Object.assign(s.c,m.c||{});td.slides=[s];td.cur=0;return td;}
+  applyModel(m){this.setState({sel:null,multi:[]});this.updDoc(d=>{const q=clone(E().PRESETS[m.pal]);delete q.l;Object.assign(d.style,q,{palette:m.pal,service:m.svc,deco:m.deco||'aucun',align:m.align||'left'});const old=d.slides[d.cur];const s=mkSlide(m.t,m.v);Object.assign(s.c,m.c||{});if(old.c&&old.c.img)s.c.img=old.c.img;s.id=old.id;d.slides[d.cur]=s;if(d.mode==='expert')this.freeze(d,d.cur);});this.notify('Modèle « '+m.n+' » appliqué');}
+  variantDoc(doc,o){const td=clone(doc);const q=clone(E().PRESETS[o.pal]);delete q.l;Object.assign(td.style,q,{palette:o.pal,deco:o.deco,align:o.align});const s=clone(doc.slides[doc.cur]);s.layers=null;if(s.variant!==o.variant){s.variant=o.variant;s.c=mergeVariant(s.type,o.variant,s.c);}td.slides=[s];td.cur=0;return td;}
+  makeVariants(){const doc=this.doc();if(!doc)return;const EN=E(),sl=doc.slides[doc.cur],pals=Object.keys(EN.PRESETS),decos=DECOS.map(d=>d[0]),vs=EN.TYPES[sl.type].v.map(v=>v[0]);const pick=a=>a[Math.floor(Math.random()*a.length)];
+    const seen=new Set([doc.style.palette+'|'+(doc.style.deco||'aucun')+'|'+sl.variant]),out=[];let g=0;while(out.length<4&&g++<80){const o={pal:pick(pals),deco:pick(decos),variant:pick(vs),align:Math.random()<0.3?'center':'left'};const k=o.pal+'|'+o.deco+'|'+o.variant;if(seen.has(k)||out.some(x=>x.pal===o.pal&&out.length<3))continue;seen.add(k);out.push(o);}
+    out.forEach(o=>{try{const td=this.variantDoc(doc,o);o.src=this.renderSlide(td,0,220/EN.dims(td)[0]).toDataURL('image/jpeg',0.82);}catch(e){o.src='';}});this.setState({variants:out});}
+  applyVariant(o){this.updDoc(d=>{const q=clone(E().PRESETS[o.pal]);delete q.l;Object.assign(d.style,q,{palette:o.pal,deco:o.deco,align:o.align});const s=d.slides[d.cur];if(s.variant!==o.variant){s.variant=o.variant;s.c=mergeVariant(s.type,o.variant,s.c);s.layers=null;if(d.mode==='expert')this.freeze(d,d.cur);}});this.setState({variants:null});this.notify('Mise en forme appliquée');}
+  genCarousel(){const sl=textToSlides(this.state.carText);if(!sl)return this.notify('Collez d’abord un texte');const doc=this.doc();if(doc.slides.length>1&&!window.confirm('Remplacer les '+doc.slides.length+' diapositives actuelles ?'))return;this.setState({carOpen:false,sel:null,multi:[]});this.updDoc(d=>{d.slides=sl;d.cur=0;if(d.format==='1200x627'||d.format==='1080x1920')d.format='1080x1350';if(d.mode==='expert')this.freeze(d,0);});this.notify(sl.length+' diapositives créées');}
+  decline(target){const src=this.doc(),ot=this.state.docs[target];if(ot&&ot.slides.some(s=>s.layers||(s.c&&s.c.img))&&!window.confirm('Remplacer le visuel en cours sur '+target+' ?'))return;const d=clone(src);d.format=target==='Instagram'?'1080x1350':(d.slides.length>1?'1080x1350':'1080x1139');if(d.mode==='expert')d.mode='normal';d.slides.forEach(s=>{s.layers=null;});if(d.slides.length>10)d.slides=d.slides.slice(0,10);d.cur=0;
+    this.setState(s=>({docs:Object.assign({},s.docs,{[target]:d}),sel:null,multi:[],variants:null}),()=>{this.goNet(target);this.notify('Visuel décliné pour '+target+' : vérifiez la mise en page');});}
+  storyDl(){const doc=this.doc(),td=clone(doc);td.format='1080x1920';const s=clone(doc.slides[doc.cur]);s.layers=null;td.slides=[s];td.cur=0;this.renderSlide(td,0,1).toBlob(b=>{if(b){dl(b,'story-'+s.type+'.png');this.notify('Story téléchargée (1080 × 1920)');}},'image/png');}
+  usePhoto(p){const doc=this.doc(),s=doc.slides[doc.cur];const has=(E().FIELDS[s.type+'_'+s.variant]||[]).some(f=>f[2]==='photo');if(!has&&doc.mode!=='expert')return this.notify('Ce modèle n’a pas d’emplacement photo : choisissez Storytelling ou « Photo + offre »');
+    this.setState(st=>({imgs:Object.assign({},st.imgs,{[p.id]:p.url})}),()=>{if(has)this.updSlide(x=>{x.c.img=p.id;});else{const [W,H]=E().dims(doc);const id=uid('X');this.updDoc(d=>{this.freeze(d,d.cur);d.slides[d.cur].layers.push({id,type:'image',name:'Photo',src:'photo:'+p.id,x:Math.round(W*0.25),y:Math.round(H*0.25),w:Math.round(W*0.5),h:Math.round(H*0.35),fit:'cover',clip:'round',r:24,posX:50,posY:50,op:1,rot:0});});this.setState({sel:id,multi:[id]});}this.notify('Photo ajoutée');});}
+  saveVisual(){const doc=this.doc(),used=new Set();doc.slides.forEach(s=>{if(s.c&&s.c.img)used.add(s.c.img);(s.layers||[]).forEach(L=>{if(String(L.src||'').startsWith('photo:'))used.add(L.src.slice(6));});});const imgs={};used.forEach(id=>{if(this.state.imgs[id])imgs[id]=this.state.imgs[id];});
+    const [W]=E().dims(doc);let thumb='';try{thumb=this.renderSlide(doc,0,220/W).toDataURL('image/jpeg',0.8);}catch(e){}const f=doc.slides[0].c||{};
+    if(this.libPush('visuels',{id:uid('v'),date:today(),net:this.state.net,titre:((f.ligne1?f.ligne1+' ':'')+(f.titre||f.citation||'Visuel')).slice(0,90),thumb,doc:clone(doc),imgs},20))this.notify('Visuel enregistré dans la bibliothèque');}
+  openLibVis(v){if(!window.confirm('Ouvrir « '+v.titre+' » ? Le visuel '+v.net+' en cours sera remplacé.'))return;this.setState(s=>({imgs:Object.assign({},s.imgs,v.imgs||{}),docs:Object.assign({},s.docs,{[v.net]:clone(v.doc)}),sel:null,multi:[],libOpen:false}),()=>this.goNet(v.net));}
+  alignMulti(k){const ids=this.state.multi||[],B=this._boxes||{};const bx=ids.map(id=>B[id]).filter(Boolean);if(bx.length<2)return;const minX=Math.min(...bx.map(b=>b.x)),maxX=Math.max(...bx.map(b=>b.x+b.w)),minY=Math.min(...bx.map(b=>b.y)),maxY=Math.max(...bx.map(b=>b.y+b.h));
+    this.updDoc(d=>{this.freeze(d,d.cur);const Ls=d.slides[d.cur].layers;const it=ids.map(id=>({L:Ls.find(x=>x.id===id),b:B[id]})).filter(o=>o.L&&o.b);
+      if(k==='dh'||k==='dv'){const hz=k==='dh';it.sort((a,b)=>hz?a.b.x-b.b.x:a.b.y-b.b.y);const tot=it.reduce((s,o)=>s+(hz?o.b.w:o.b.h),0);const gap=((hz?maxX-minX:maxY-minY)-tot)/Math.max(1,it.length-1);let pos=hz?minX:minY;it.forEach(o=>{if(hz)o.L.x=Math.round(pos);else o.L.y=Math.round(pos);pos+=(hz?o.b.w:o.b.h)+gap;});return;}
+      it.forEach(({L,b})=>{if(k==='l')L.x=Math.round(minX);if(k==='r')L.x=Math.round(maxX-b.w);if(k==='ch')L.x=Math.round((minX+maxX)/2-b.w/2);if(k==='t')L.y=Math.round(minY);if(k==='b')L.y=Math.round(maxY-b.h);if(k==='cv')L.y=Math.round((minY+maxY)/2-b.h/2);});});}
+  onCvDbl=e=>{const doc=this.doc();if(!doc||this.state.feed)return;const p=this.toPt(e),B=this._boxes||{},Ls=this._layers||[];let hit=null;for(let i=Ls.length-1;i>=0;i--){const L=Ls[i],b=B[L.id];if(!b||L.hidden||L.type!=='text')continue;if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){hit=L;break;}}if(!hit)return;
+    const bound=hit.text==null&&!!hit.bind&&hit.bind[0]!=='#',frozen=!!doc.slides[doc.cur].layers;if(!bound&&!frozen)return;const b=B[hit.id],cv=this.cvRef.current,k=cv.clientWidth/E().dims(doc)[0],c=doc.slides[doc.cur].c||{};
+    this._cancelEdit=false;this._drag=null;this._crop=null;this.setState({edit:{id:hit.id+'-'+Date.now(),lid:hit.id,bind:bound?hit.bind:null,val:bound?getRaw(c,hit.bind):(hit.text||''),left:Math.round(cv.offsetLeft+b.x*k-6),top:Math.round(cv.offsetTop+b.y*k-6),w:Math.round(Math.max(170,b.w*k+12)),h:Math.round(Math.max(46,b.h*k+18)),fs:Math.max(12,Math.round(hit.size*k)),align:hit.align||'left'}});};
+  commitEdit(v){const ed=this.state.edit;if(!ed||this._cancelEdit){this._cancelEdit=false;return;}this.setState({edit:null});if(v==null||v===ed.val)return;if(ed.bind)this.updSlide(s=>{setBind(s.c,ed.bind,v);});else this.updDoc(d=>{const L=(d.slides[d.cur].layers||[]).find(x=>x.id===ed.lid);if(L)L.text=v;});}
+  componentDidUpdate(pp){if(pp.reseau!==this.props.reseau&&this.props.reseau&&this.props.reseau!==this.state.net)this.setState({net:this.props.reseau,sel:null});if(!this.state.ready)return;this.redraw();this.scheduleThumbs();this.scheduleSave();}
+  img(u){if(!u)return null;let im=this._ims[u];if(!im){im=new Image();im.onload=()=>{this._loaded++;this.redraw();this.scheduleThumbs();};im.src=u;this._ims[u]=im;}return im.complete&&im.naturalWidth?im:null;}
+  tint(u,c){const im=this.img(u);if(!im)return null;const k=u+'|'+c;if(!this._tints[k]){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,cv.width,cv.height);this._tints[k]=cv;}return this._tints[k];}
+  R(){return {imgs:this.state.imgs,img:u=>this.img(u),peek:u=>this.img(u),tint:(u,c)=>this.tint(u,c)};}
+  doc(){return this.state.docs&&this.state.docs[this.state.net];}
+  layersOf(doc,i){const s=doc.slides[i];return s.layers||E().genLayers(this._mctx,doc,s,i,doc.slides.length,this.R());}
+  renderSlide(doc,i,scale){const [W,H]=E().dims(doc);const cv=document.createElement('canvas');cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);const ctx=cv.getContext('2d');ctx.scale(scale,scale);E().drawLayers(ctx,doc,doc.slides[i],clone(this.layersOf(doc,i)),this.R(),{idx:i,n:doc.slides.length});return cv;}
+  redraw(){const doc=this.doc(),cv=this.cvRef.current;if(!doc||!cv||!E())return;const [W,H]=E().dims(doc);if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;const ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);
+    const layers=this.layersOf(doc,doc.cur);this._layers=layers;this._boxes=E().drawLayers(ctx,doc,doc.slides[doc.cur],layers,this.R(),{idx:doc.cur,n:doc.slides.length});
+    if(H/W>1.6){ctx.save();ctx.setLineDash([12,10]);ctx.strokeStyle='rgba(243,146,0,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,220);ctx.lineTo(W,220);ctx.moveTo(0,H-220);ctx.lineTo(W,H-220);ctx.stroke();ctx.restore();}
+    if(this._guides&&this._guides.length){const k=W/(cv.clientWidth||W);ctx.save();ctx.strokeStyle='#E5007E';ctx.lineWidth=1.5*k;this._guides.forEach(([t,v])=>{ctx.beginPath();if(t==='v'){ctx.moveTo(v,0);ctx.lineTo(v,H);}else{ctx.moveTo(0,v);ctx.lineTo(W,v);}ctx.stroke();});ctx.restore();}
+    const ms=this.state.multi||[];if(doc.mode==='expert'&&ms.length>1){const k=W/(cv.clientWidth||W);ctx.save();ctx.setLineDash([8*k,5*k]);ctx.strokeStyle='#E5007E';ctx.lineWidth=2*k;ms.forEach(id=>{const bb=this._boxes[id];if(bb)ctx.strokeRect(bb.x,bb.y,bb.w,bb.h);});ctx.restore();}
+    const b=doc.mode==='expert'&&ms.length<2&&this.state.sel&&this._boxes[this.state.sel];if(b){const k=W/(cv.clientWidth||W);ctx.save();ctx.setLineDash([8*k,5*k]);ctx.strokeStyle='#F39200';ctx.lineWidth=2*k;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);ctx.fillStyle='#F39200';ctx.fillRect(b.x+b.w-7*k,b.y+b.h-7*k,14*k,14*k);ctx.restore();}}
+  scheduleThumbs(){const doc=this.doc();if(!doc)return;const key=this.state.net+JSON.stringify(doc.slides)+JSON.stringify(doc.style)+doc.format+doc.W+doc.H+'|'+this._loaded+'|'+Object.keys(this.state.imgs).length+'|'+doc.cur+'|'+(this.state.feed?1:0)+'|'+(this.state.gw?this.state.gw.ph+(this.state.gw.pg||0):'');if(key===this._tk)return;this._tk=key;clearTimeout(this._tt);
+    this._tt=setTimeout(()=>{const d=this.doc();if(!d)return;const [W]=E().dims(d);const sc=110/W;const thumbs=d.slides.map((s,i)=>{try{return this.renderSlide(d,i,sc).toDataURL('image/jpeg',0.75);}catch(e){return '';}});let feedSrc='';if(this.state.feed){try{feedSrc=this.renderSlide(d,d.cur,Math.min(1,720/W)).toDataURL('image/jpeg',0.86);}catch(e){}}let gwPrev='';const g=this.state.gw;if(g&&d.slides.length){try{gwPrev=this.renderSlide(d,Math.min(g.pg||0,d.slides.length-1),Math.min(1,560/W)).toDataURL('image/jpeg',0.86);}catch(e){}}this.setState({thumbs,feedSrc,gwPrev});},this.state.gw?120:250);}
+  scheduleSave(){clearTimeout(this._st);this._st=setTimeout(()=>{const {docs,imgs}=this.state;try{localStorage.setItem(STORE,JSON.stringify({v:1,docs,imgs}));}catch(e){try{localStorage.setItem(STORE,JSON.stringify({v:1,docs,imgs:{}}));if(!this._qw){this._qw=true;this.notify('Photos trop volumineuses pour être conservées après rechargement');}}catch(e2){}}},500);}
+  notify(m){this.setState({toast:m});clearTimeout(this._toastT);this._toastT=setTimeout(()=>this.setState({toast:''}),2600);}
+  updDoc(fn,noHist){this.setState(s=>{const prev=s.docs[s.net];const d=clone(prev);fn(d);if(!noHist){const H=this._hist||(this._hist={});const k=s.net;(H[k]=H[k]||{u:[],r:[]});H[k].u.push(prev);if(H[k].u.length>60)H[k].u.shift();H[k].r=[];}return {docs:Object.assign({},s.docs,{[s.net]:d})};});}
+  undo=()=>{const H=this._hist&&this._hist[this.state.net];if(!H||!H.u.length)return this.notify('Rien à annuler');const prev=H.u.pop();H.r.push(this.state.docs[this.state.net]);this.setState(s=>({sel:null,docs:Object.assign({},s.docs,{[s.net]:prev})}));};
+  redo=()=>{const H=this._hist&&this._hist[this.state.net];if(!H||!H.r.length)return this.notify('Rien à rétablir');const nx=H.r.pop();H.u.push(this.state.docs[this.state.net]);this.setState(s=>({sel:null,docs:Object.assign({},s.docs,{[s.net]:nx})}));};
+  onKey=e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||!this.state.ready)return;const mod=e.metaKey||e.ctrlKey,k=e.key;
+    if(mod&&(k==='z'||k==='Z')){e.preventDefault();e.shiftKey?this.redo():this.undo();return;}if(mod&&(k==='y'||k==='Y')){e.preventDefault();this.redo();return;}
+    const doc=this.doc();if(!doc||doc.mode!=='expert'||!this.state.sel)return;const id=this.state.sel;const ids=(this.state.multi||[]).length>1?this.state.multi.slice():[id];
+    if(k==='Escape'){this.setState({sel:null,multi:[]});return;}
+    if(k==='Delete'||k==='Backspace'){e.preventDefault();this.updDoc(d=>{d.slides[d.cur].layers=(d.slides[d.cur].layers||[]).filter(x=>!ids.includes(x.id));});this.setState({sel:null,multi:[]});return;}
+    if(mod&&(k==='d'||k==='D')){e.preventDefault();this.dupLayer();return;}
+    const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];if(mv){e.preventDefault();this.updDoc(d=>{this.freeze(d,d.cur);d.slides[d.cur].layers.forEach(L=>{if(ids.includes(L.id)){L.x+=mv[0];L.y+=mv[1];}});});}};
+  dupLayer(){const nid=uid('X'),sel=this.state.sel;this.updDoc(d=>{this.freeze(d,d.cur);const a=d.slides[d.cur].layers;const i=a.findIndex(x=>x.id===sel);if(i<0)return;const cp=clone(a[i]);cp.id=nid;cp.x+=20;cp.y+=20;cp.name=(cp.name||'')+' (copie)';a.splice(i+1,0,cp);});this.setState({sel:nid});}
+  updSlide(fn){this.updDoc(d=>fn(d.slides[d.cur],d));}
+  freeze(d,i){const s=d.slides[i];if(!s.layers)s.layers=clone(E().genLayers(this._mctx,d,s,i,d.slides.length,this.R()));}
+  updLayer(fn,noHist){const id=this.state.sel;this.updDoc(d=>{this.freeze(d,d.cur);const L=d.slides[d.cur].layers.find(x=>x.id===id);if(L)fn(L,d);},noHist);}
+  toPt(e){const cv=this.cvRef.current,r=cv.getBoundingClientRect(),[W,H]=E().dims(this.doc());return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,k:W/r.width};}
+  onCvDown=e=>{const doc=this.doc();if(!doc||this.state.edit)return;const p=this.toPt(e),B=this._boxes||{};const Ls=this._layers||[];
+    if(doc.mode!=='expert'){const c=doc.slides[doc.cur].c||{};if(!c.img)return;let ph=null;for(let i=Ls.length-1;i>=0;i--){const L=Ls[i],b=B[L.id];if(L.type==='image'&&L.src==='@photo'&&b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){ph=L;break;}}if(!ph)return;this._crop={p,b:B[ph.id],ox:c.imgX==null?50:+c.imgX,oy:c.imgPos==null?50:+c.imgPos,first:true};try{e.target.setPointerCapture(e.pointerId);}catch(x){}return;}
+    const sb=this.state.sel&&B[this.state.sel];const multi=this.state.multi||[];
+    const sl=Ls.find(l=>l.id===this.state.sel);if(!e.shiftKey&&multi.length<2&&sb&&sl&&!sl.locked&&Math.abs(p.x-(sb.x+sb.w))<16*p.k&&Math.abs(p.y-(sb.y+sb.h))<16*p.k){this._drag={m:'r',p,o:Object.assign({},sl),id:sl.id};}
+    else{let hit=null;for(let i=Ls.length-1;i>=0;i--){const L=Ls[i],b=B[L.id];if(!b||L.hidden||L.locked)continue;if(p.x>=Math.min(b.x,b.x+b.w)&&p.x<=Math.max(b.x,b.x+b.w)&&p.y>=b.y&&p.y<=b.y+b.h){hit=L;break;}}
+      if(!hit){this.setState({sel:null,multi:[]});this._drag=null;return;}
+      if(e.shiftKey){const cur=multi.length?multi.slice():(this.state.sel?[this.state.sel]:[]);const ix=cur.indexOf(hit.id);if(ix>=0)cur.splice(ix,1);else cur.push(hit.id);this.setState({multi:cur,sel:cur.length?cur[cur.length-1]:null});this._drag=null;return;}
+      if(multi.length>1&&multi.includes(hit.id))this._drag={m:'g',p,os:Ls.filter(l=>multi.includes(l.id)).map(l=>({id:l.id,x:l.x,y:l.y}))};
+      else{this.setState({sel:hit.id,multi:[hit.id]});this._drag={m:'m',p,o:Object.assign({},hit),id:hit.id};}}
+    this._dragHist=false;try{e.target.setPointerCapture(e.pointerId);}catch(x){}};
+  onCvMove=e=>{const C=this._crop;if(C){const p=this.toPt(e),dx=p.x-C.p.x,dy=p.y-C.p.y;if(Math.abs(dx)+Math.abs(dy)<1)return;const doc=this.doc(),c=doc.slides[doc.cur].c||{},im=this.img(this.state.imgs[c.img]);if(!im)return;const iw=im.naturalWidth,ih=im.naturalHeight,b=C.b,sc=Math.max(b.w/iw,b.h/ih)*Math.max(1,+c.imgZoom||1),dw=iw*sc,dh=ih*sc;const cl=v=>Math.max(0,Math.min(100,Math.round(v)));const nx=dw>b.w+1?cl(C.ox+dx*100/(b.w-dw)):C.ox,ny=dh>b.h+1?cl(C.oy+dy*100/(b.h-dh)):C.oy;const first=C.first;C.first=false;this.updDoc(d=>{const s2=d.slides[d.cur].c;s2.imgX=nx;s2.imgPos=ny;},!first);return;}
+    const D=this._drag;if(!D)return;const p=this.toPt(e),dx=p.x-D.p.x,dy=p.y-D.p.y;if(Math.abs(dx)+Math.abs(dy)<1)return;
+    if(D.m==='g'){const fg=!this._dragHist;this._dragHist=true;this.updDoc(d=>{this.freeze(d,d.cur);d.slides[d.cur].layers.forEach(L=>{const o=D.os.find(q=>q.id===L.id);if(o){L.x=Math.round(o.x+dx);L.y=Math.round(o.y+dy);}});},!fg);return;}
+    const first=!this._dragHist;this._dragHist=true;const [W,H]=E().dims(this.doc());const b0=(this._boxes||{})[D.id]||{h:D.o.h||0};const bh=D.o.type==='text'?b0.h:D.o.h;const th=8*p.k;const G=[];
+    this.updDoc(d=>{this.freeze(d,d.cur);const L=d.slides[d.cur].layers.find(x=>x.id===D.id);if(!L)return;if(D.m==='m'){let nx=D.o.x+dx,ny=D.o.y+dy;if(!e.altKey){const mg=Math.min(W,H*1.25)/1080*80;
+      const sx=[[W/2-L.w/2,W/2],[mg,mg],[W-mg-L.w,W-mg]];for(const [v,g] of sx)if(Math.abs(nx-v)<th){nx=v;G.push(['v',g]);break;}
+      const sy=[[H/2-bh/2,H/2],[mg,mg],[H-mg-bh,H-mg]];for(const [v,g] of sy)if(Math.abs(ny-v)<th){ny=v;G.push(['h',g]);break;}}
+      L.x=Math.round(nx);L.y=Math.round(ny);}else{L.w=Math.max(10,Math.round(D.o.w+dx));if(L.type!=='text')L.h=e.shiftKey?Math.round(L.w*D.o.h/D.o.w):Math.max(10,Math.round(D.o.h+dy));}},!first);this._guides=G;};
+  onCvUp=()=>{this._drag=null;this._crop=null;this._guides=null;this.redraw();};
+
+  renderVals(){
+    const st0=this.state;if(!st0.ready||!st0.docs||!E())return {ready:false,showGuide:false,showStudio:false,showNetToggle:false,netBtns:[],modeBtns:[],formatBtns:[],docSummary:'Chargement…',isNormal:false,isExpert:false,thumbs:[],fields:[],typeCards:[],extraTypes:[],variantBtns:[],paletteBtns:[],alignBtns:[],tagBtns:[],tips:[],layerRows:[],addBtns:[],cvRef:this.cvRef,st:{},prevMaxW:600};
+    const EN=E(),net=st0.net,doc=this.doc(),st=doc.style,slide=doc.slides[doc.cur],c=slide.c||{},[W,H]=EN.dims(doc),isExp=doc.mode==='expert',n=doc.slides.length;
+    const btn=(a)=>({bg:a?'#154194':'#fff',fg:a?'#fff':'#1E2432',bd:a?'#154194':'#CDD1E0'});
+    const seg=(a)=>({bg:a?'#154194':'transparent',fg:a?'#fff':'#3A3F4B'});
+    const netBtns=['LinkedIn','Instagram'].map(k=>Object.assign({label:k,onClick:()=>this.setState({net:k,sel:null,addOpen:false})},seg(k===net)));
+    const modeBtns=[['guide','Mode guidé'],['normal','Mode normal'],['expert','Mode expert']].map(([k,l])=>Object.assign({label:l,onClick:()=>{if(k==='guide'){this._gwH=[];this.setState({sel:null,multi:[],edit:null,gw:{ph:'final',pg:doc.cur,nPages:doc.slides.length}});return;}this.setState({sel:null,multi:[],edit:null});this.updDoc(d=>{d.mode=k;if(k==='expert')this.freeze(d,d.cur);});}},seg(doc.mode===k)));
+    const fmts=FORMATS[net].slice();if(doc.format==='perso')fmts.push(['perso','Personnalisé']);
+    const formatBtns=fmts.map(([k,l])=>Object.assign({label:l,sub:k==='perso'?W+' × '+H:k.replace('x',' × '),onClick:()=>{if(doc.format===k)return;if(doc.slides.some(s=>s.layers)&&!window.confirm('Changer de format recalcule la mise en page : les retouches du mode expert seront perdues (annulable avec Ctrl+Z). Continuer ?'))return;this.updDoc(d=>{d.format=k;d.slides.forEach(s=>s.layers=null);if(d.mode==='expert')this.freeze(d,d.cur);});}},btn(doc.format===k)));
+    const tl=t=>(EN.TYPES[t]||{}).l||t;
+    const setType=(t,v)=>{this.setState({sel:null});this.updSlide((s,d)=>{const keep={img:s.c.img,imgPos:s.c.imgPos};s.type=t;s.variant=v||EN.TYPES[t].v[0][0];s.c=Object.assign({imgPos:50},clone(EN.DEF[s.type+'_'+s.variant]||{}),keep.img?keep:{});s.layers=null;if(d.mode==='expert')this.freeze(d,d.cur);});};
+    const typeCards=['annonce','forum','story','offre','peda'].map(k=>{const a=slide.type===k;return {label:EN.TYPES[k].l,desc:EN.TYPES[k].d,onClick:()=>setType(k),bg:a?'#154194':'#fff',bd:a?'#154194':'#E3E5F1',fg:a?'#fff':'#154194',sub:a?'#DCE4F5':'#5A5E67'};});
+    const extraTypes=['contenu','fin'].map(k=>Object.assign({label:EN.TYPES[k].l,onClick:()=>setType(k)},btn(slide.type===k)));
+    const variantBtns=EN.TYPES[slide.type].v.map(([k,l])=>Object.assign({label:l,onClick:()=>{if(slide.variant!==k)setType(slide.type,k);}},btn(slide.variant===k)));
+    const FL=EN.FIELDS[slide.type+'_'+slide.variant]||[];
+    const fields=FL.map(([k,l,kind])=>({k,label:l,isText:kind==='text',isArea:kind==='area'||kind==='lines',isPhoto:kind==='photo',rows:kind==='lines'?4:kind==='area'?3:1,val:c[k]==null?'':String(c[k])}));
+    const onField=e=>{const t=e.target,k=t.name,v=t.type==='range'?+t.value:t.value;this.updSlide(s=>{s.c[k]=v;});};
+    const addPhoto=(file,cb)=>{if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const mx=1800,sc=Math.min(1,mx/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',0.86);const id=uid('i');this.setState(s=>({imgs:Object.assign({},s.imgs,{[id]:url})}),()=>{cb(id);this.libPush('photos',{id,url,date:today()},24);});};im.src=String(rd.result);};rd.readAsDataURL(file);};
+    const onPhoto=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';addPhoto(f,id=>this.updSlide(s=>{s.c.img=id;}));};
+    const presetKeys=Object.keys(EN.PRESETS);
+    const paletteBtns=presetKeys.map(k=>{const p=EN.PRESETS[k],a=st.palette===k;return {label:p.l,sw:p.bgType==='grad'?'linear-gradient(180deg,'+p.bg1+','+p.bg2+')':p.bg1,swBd:k==='blanc'||k==='alt'?'#CDD1E0':p.bg1,ac:p.accent,ring:a?'0 0 0 2px #fff, 0 0 0 4px #154194':'none',fw:a?800:500,onClick:()=>this.updDoc(d=>{const q=clone(p);delete q.l;Object.assign(d.style,q,{palette:k});})};});
+    const onStyle=e=>{const t=e.target,k=t.name;let v=t.type==='checkbox'?t.checked:t.type==='range'||k==='wTitle'?+t.value:t.value;this.updDoc(d=>{d.style[k]=v;});};
+    const onStyleColor=e=>{const k=e.target.name,v=e.target.value;this.updDoc(d=>{d.style[k]=v;d.style.palette='perso';});};
+    const alignBtns=[['left','Gauche'],['center','Centré']].map(([k,l])=>Object.assign({label:l,onClick:()=>this.updDoc(d=>{d.style.align=k;})},btn(st.align===k)));
+    const formeBtns=[['cercle','Cercle'],['arrondi','Arrondi']].map(([k,l])=>Object.assign({label:l,onClick:()=>this.updSlide(s=>{s.c.forme=k;s.layers=null;})},btn((c.forme||'cercle')===k)));
+
+    // Expert
+    const layers=slide.layers||[];const L=layers.find(x=>x.id===st0.sel)||null;
+    const KIND={text:'Texte',rect:'Forme',ellipse:'Cercle',image:'Image',deco:'Décor'};
+    const mv=(id,dir)=>this.updDoc(d=>{this.freeze(d,d.cur);const a=d.slides[d.cur].layers;const i=a.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;});
+    const layerRows=layers.map((x,i)=>({id:x.id,name:x.name||KIND[x.type],kind:KIND[x.type],bg:x.id===st0.sel?'#FFF1DB':'#fff',fw:x.id===st0.sel?800:500,op:x.hidden?0.45:1,eye:x.hidden?'Afficher':'Masquer',lock:x.locked?'Déverr.':'Verr.',onClick:()=>this.setState({sel:x.id,multi:[x.id]}),onEye:()=>this.updDoc(d=>{const y=d.slides[d.cur].layers.find(z=>z.id===x.id);y.hidden=!y.hidden;}),onLock:()=>this.updDoc(d=>{const y=d.slides[d.cur].layers.find(z=>z.id===x.id);y.locked=!y.locked;}),onUp:()=>mv(x.id,1),onDown:()=>mv(x.id,-1)})).reverse();
+    const u=Math.min(W,H*1.25)/1080;
+    const addLayer=o=>{const id=uid('X');this.updDoc(d=>{this.freeze(d,d.cur);d.slides[d.cur].layers.push(Object.assign({id,op:1,rot:0},o));});this.setState({sel:id});};
+    const addBtns=[
+      {label:'Texte',onClick:()=>addLayer({type:'text',name:'Texte',text:'Nouveau texte',x:W*0.1,y:H*0.42,w:W*0.8,fam:'@title',wt:700,size:Math.round(60*u),lh:1.15,ls:0,align:'left',color:'@title',upper:false,it:false})},
+      {label:'Rectangle',onClick:()=>addLayer({type:'rect',name:'Rectangle',x:W*0.3,y:H*0.4,w:W*0.4,h:H*0.12,fill:'@accent',r:Math.round(12*u)})},
+      {label:'Cercle',onClick:()=>addLayer({type:'ellipse',name:'Cercle',x:W*0.4,y:H*0.4,w:Math.round(160*u),h:Math.round(160*u),fill:'@accent'})},
+      {label:'Photo',onClick:()=>addLayer({type:'image',name:'Photo',src:'@photo',x:W*0.25,y:H*0.25,w:W*0.5,h:H*0.35,fit:'cover',clip:'round',r:Math.round(24*u),posX:50,posY:50})},
+      {label:'Icône',onClick:()=>addLayer({type:'image',name:'Icône',src:'icon:coche',x:W*0.45,y:H*0.45,w:Math.round(110*u),h:Math.round(110*u),fit:'contain',clip:'rect',r:0,posX:50,posY:50,tint:'@title'})},
+      {label:'Logo',onClick:()=>addLayer({type:'image',name:'Logo du service',src:'@logo',x:W*0.35,y:H*0.45,w:Math.round(260*u),h:Math.round(150*u),fit:'contain',clip:'rect',r:0,posX:50,posY:50})}];
+    const R1=v=>Math.round((+v||0)*10)/10;
+    const gf=(k,l,step)=>({k,label:l,v:L&&L[k]!=null?R1(L[k]):0,step:step||1});
+    const geoFields=L?[gf('x','X'),gf('y','Y'),gf('w','Largeur')].concat(L.type==='text'?[]:[gf('h','Hauteur')]).concat([gf('rot','Rotation °'),gf('op','Opacité',0.05)]):[];
+    const textFields=L&&L.type==='text'?[gf('size','Taille'),gf('lh','Interligne',0.05),gf('ls','Espacement',0.5)]:[];
+    const imgFields=L&&L.type==='image'?[gf('r','Arrondi'),gf('posX','Cadrage X'),gf('posY','Cadrage Y')]:[];
+    const shapeFields=L&&(L.type==='rect'||L.type==='ellipse')?(L.type==='rect'?[gf('r','Arrondi')]:[]).concat([gf('sw','Contour (px)'),gf('angle','Angle dégradé',5)]):[];
+    const onLayer=e=>{const t=e.target,k=t.name;let v=t.type==='checkbox'?t.checked:t.value;if(NUM.includes(k))v=parseFloat(v)||0;if(k==='op')v=Math.max(0,Math.min(1,v));this.updLayer(x=>{x[k]=v;if(k==='text'){}});};
+    const setL=(k,v)=>this.updLayer(x=>{x[k]=v;});
+    const lb=(arr,key)=>arr.map(([k,l])=>Object.assign({label:l,onClick:()=>setL(key,k)},btn(L&&L[key]===k)));
+    const colorProp=L?(L.type==='text'?'color':L.type==='image'?'tint':'fill'):'';
+    const curCol=L?L[colorProp]:'';
+    const tokenBtns=TOKENS.map(([k,l])=>({label:l,c:st[k.slice(1)],bd:curCol===k?'#154194':'#E3E5F1',fw:curCol===k?800:500,onClick:()=>setL(colorProp,k)})).concat(L&&L.fill==='@bg'?[]:[]);
+    if(L&&colorProp==='fill')tokenBtns.unshift({label:'Fond du visuel',c:st.bg1,bd:curCol==='@bg'?'#154194':'#E3E5F1',fw:curCol==='@bg'?800:500,onClick:()=>setL('fill','@bg')});
+    const photoIds=Object.keys(st0.imgs);
+    const srcOptions=[{v:'@photo',l:'Photo de la diapositive'}].concat(photoIds.map((id,i)=>({v:'photo:'+id,l:'Image importée '+(i+1)}))).concat([{v:'@logo',l:'Logo du service'},{v:'asset:rf',l:'Logo République française'},{v:'asset:logo-gip',l:'Logo GIP FCIP'},{v:'asset:logo-dava',l:'Logo DAVA'},{v:'asset:logo-dabm',l:'Logo DABM'},{v:'asset:logo-cafoc',l:'Logo CAFOC'},{v:'asset:logo-cfa',l:'Logo CFA'},{v:'asset:fond',l:'Motif de lignes'}]).concat(EN.ICONS.map(i=>({v:'icon:'+i,l:'Icône : '+i})));
+    const iconBtns=EN.ICONS.map(i=>({name:i,src:'assets/icones/'+i+'.png',bg:L&&L.src==='icon:'+i?'#F39200':'transparent',onClick:()=>setL('src','icon:'+i)}));
+    const selText=L&&L.type==='text'?EN.resolveText(L,c,{idx:doc.cur,n}):'';
+    const bindRoot=L&&L.bind?String(L.bind).split('.')[0]:'';
+
+    // Slides
+    const thumbs=doc.slides.map((s,i)=>({n:String(i+1),src:st0.thumbs[i]||'',bd:i===doc.cur?'#F39200':'#E3E5F1',onClick:()=>{this.setState({sel:null});this.updDoc(d=>{d.cur=i;if(d.mode==='expert')this.freeze(d,i);});}}));
+    const addSlideBtns=['annonce','forum','story','offre','peda','contenu','fin'].map(t=>({label:tl(t),onClick:()=>{this.setState({addOpen:false,sel:null});this.updDoc(d=>{d.slides.splice(d.cur+1,0,mkSlide(t,EN.TYPES[t].v[0][0]));d.cur++;if(d.mode==='expert')this.freeze(d,d.cur);if(d.slides.length===2&&net==='LinkedIn'&&d.format==='1200x627')d.format='1080x1350';});}}));
+    const moveSlide=dir=>this.updDoc(d=>{const i=d.cur,j=i+dir;if(j<0||j>=d.slides.length)return;const t=d.slides[i];d.slides[i]=d.slides[j];d.slides[j]=t;d.cur=j;});
+
+    // Exports
+    const fmt=doc.exportFmt||'png',scale=doc.exportScale||1;
+    const fname=i=>'visuel-'+net.toLowerCase()+'-'+(doc.slides[i].type)+'-'+(i+1)+'.'+(fmt==='jpg'?'jpg':'png');
+    const toBlob=cv=>new Promise(r=>cv.toBlob(r,fmt==='jpg'?'image/jpeg':'image/png',0.92));
+    const onExportCur=async()=>{const b=await toBlob(this.renderSlide(doc,doc.cur,scale));if(b){dl(b,fname(doc.cur));this.notify('Visuel téléchargé');}};
+    const onExportZip=async()=>{try{const JSZip=await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const z=new JSZip();for(let i=0;i<n;i++){z.file(fname(i),await toBlob(this.renderSlide(doc,i,scale)));}dl(await z.generateAsync({type:'blob'}),'carrousel-'+net.toLowerCase()+'.zip');this.notify(n+' diapositives téléchargées');}catch(e){this.notify('Export impossible (connexion requise)');}};
+    const onExportPdf=async()=>{try{const lib=await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');const P=new lib.jsPDF({orientation:W>H?'l':'p',unit:'px',format:[W,H],hotfixes:['px_scaling']});for(let i=0;i<n;i++){if(i)P.addPage([W,H],W>H?'l':'p');P.addImage(this.renderSlide(doc,i,Math.max(1,scale)).toDataURL('image/jpeg',0.92),'JPEG',0,0,W,H);}P.save('carrousel-linkedin.pdf');this.notify('PDF du carrousel téléchargé');}catch(e){this.notify('Export PDF impossible (connexion requise)');}};
+    const leg=doc.legende||'',legMax=net==='Instagram'?2200:1000,nTags=(leg.match(/#[\wÀ-ÿ]+/g)||[]).length;
+    const tagBtns=TAGS_BASE.concat(TAGS_SVC[st.service]||[]).map(t=>{const has=leg.includes(t);return {label:t,bg:has?'#154194':'#fff',fg:has?'#fff':'#154194',onClick:()=>{if(!has)this.updDoc(d=>{const l=(d.legende||'').replace(/\s+$/,'');d.legende=l+(l?(/#\S+$/.test(l)?' ':'\n\n'):'')+t;});}};});
+    const first=doc.slides[0].c||{};
+    const isAs=doc.mode==='assistant',step=Math.min(3,st0.step||0),goStep=i=>this.setState({step:i,feed:i===3?true:st0.feed,edit:null});
+    const reqs=Array.isArray(this.props.demandes)?this.props.demandes:[],req=reqs.find(r=>r.id===doc.reqId)||null;
+    const gal=this._gal&&this._gal.key===doc.format+st.fontTitle?this._gal.imgs:null;
+    if(st0.galleryOpen&&!gal&&!this._galT)this._galT=setTimeout(()=>{this._galT=null;const d=this.doc();if(!d)return;this._gal={key:d.format+d.style.fontTitle,imgs:MODELES.map(m=>{try{const td=this.modelDoc(d,m);return this.renderSlide(td,0,160/EN.dims(td)[0]).toDataURL('image/jpeg',0.8);}catch(e){return '';}})};this.forceUpdate();},30);
+    const galItems=MODELES.map((m,i)=>({n:m.n,svc:m.svc,src:gal?gal[i]:'',show:st0.galSvc==='Tous'||m.svc===st0.galSvc,onClick:()=>this.applyModel(m)})).filter(x=>x.show);
+    const galFilters=['Tous'].concat(SERVICES.filter(s=>MODELES.some(m=>m.svc===s))).map(s=>Object.assign({label:s,onClick:()=>this.setState({galSvc:s})},btn(st0.galSvc===s)));
+    const carSl=st0.carOpen?textToSlides(st0.carText):null;
+    const lib=st0.lib||{photos:[],visuels:[]};
+    const multi=(st0.multi||[]).filter(id=>layers.some(x=>x.id===id));
+    const other=net==='LinkedIn'?'Instagram':'LinkedIn';
+    const fTxt=leg||'Le texte de la publication apparaîtra ici.',fMax=net==='LinkedIn'?210:125;
+    const ed=st0.edit,feedOn=!!st0.feed;
+    return {
+      ...this.gwVals(),
+      ready:true,showNetToggle:!this.props.reseau,netBtns,modeBtns,formatBtns,isNormal:!isExp,isExpert:isExp,
+      isAssistant:isAs,wizSteps:STEPS.map((l,i)=>({n:i+1,label:l,onClick:()=>goStep(i),bg:i===step?'#154194':i<step?'#E3E9F7':'#fff',fg:i===step?'#fff':'#154194',bd:i<=step?'#154194':'#CDD1E0'})),wizHint:WIZ[step],canPrev:step>0,canNext:step<3,onPrev:()=>goStep(Math.max(0,step-1)),onNext:()=>goStep(Math.min(3,step+1)),
+      showTypeSec:!isAs||step===0,showContentSec:!isAs||step===1,showStyleSec:!isAs||step===2,showFinalSec:isAs&&step===3,finalChecks:(TIPS[slide.type]||[]).concat(['Relire l’orthographe, les dates et les lieux','Vérifier que le logo est celui du bon service']),
+      showReq:!isExp&&reqs.length>0&&(!isAs||step===0),reqOpts:reqs.map(r=>({v:r.id,l:r.id+' · '+r.objet})),reqKey:'rq'+(doc.reqId||'')+reqs.length,reqVal:doc.reqId||'',onReq:e=>{const v=e.target.value;this.updDoc(d=>{d.reqId=v;});},hasReq:!!req,req:req||{},reqMeta:req?[req.service,req.echeance?'échéance le '+fdate(req.echeance):'',req.statut].filter(Boolean).join(' · '):'',
+      onReqFill:()=>{if(!req)return;this.updDoc(d=>{if(SERVICES.includes(req.service))d.style.service=req.service;const s=d.slides[d.cur];const fk=(EN.FIELDS[s.type+'_'+s.variant]||[]).map(x=>x[0]);if(fk.includes('titre')&&req.objet)s.c.titre=req.objet;if(!d.legende&&req.description)d.legende=req.description;});this.notify('Visuel pré-rempli depuis la demande');},
+      hasReqOpen:!!this.props.onOpenRequest,onReqOpen:()=>{if(req&&this.props.onOpenRequest)this.props.onOpenRequest(req.id);},
+      galBtn:btn(st0.galleryOpen),carBtn:btn(st0.carOpen),onToggleGallery:()=>this.setState(s=>({galleryOpen:!s.galleryOpen,carOpen:false})),onToggleCar:()=>this.setState(s=>({carOpen:!s.carOpen,galleryOpen:false})),galleryOpen:!!st0.galleryOpen,galItems,galFilters,galRatio:W+' / '+H,
+      carOpen:!!st0.carOpen,carText:st0.carText,onCarText:e=>this.setState({carText:e.target.value}),carCount:carSl?carSl.length:0,onCarGen:()=>this.genCarousel(),
+      decoBtns:DECOS.map(([k,l])=>Object.assign({label:l,onClick:()=>this.updDoc(d=>{d.style.deco=k;})},btn((st.deco||'aucun')===k))),
+      imgX:c.imgX==null?50:c.imgX,imgZoom:c.imgZoom||1,
+      onVarier:()=>this.makeVariants(),hasVariants:!!st0.variants,variants:(st0.variants||[]).map(v=>({src:v.src,label:(EN.PRESETS[v.pal]||{}).l+' · '+(DECOS.find(x=>x[0]===v.deco)||['','Aucun'])[1].toLowerCase(),onClick:()=>this.applyVariant(v)})),onCloseVariants:()=>this.setState({variants:null}),
+      feedOn,feedBtn:btn(feedOn),onToggleFeed:()=>this.setState(s=>({feed:!s.feed,edit:null})),cvDisplay:feedOn?'none':'block',feedLI:net==='LinkedIn',feedIG:net==='Instagram',feedSrc:st0.feedSrc||'',feedText:fTxt.length>fMax?fTxt.slice(0,fMax).replace(/\s+\S*$/,''):fTxt,feedMore:fTxt.length>fMax,feedMulti:n>1,feedPager:(doc.cur+1)+' / '+n,feedDots:doc.slides.map((s,i)=>({c:i===doc.cur?'#154194':'#C7C7C7'})),
+      libOpen:!!st0.libOpen,libCount:lib.photos.length+lib.visuels.length,libBtn:btn(st0.libOpen),onToggleLib:()=>this.setState(s=>({libOpen:!s.libOpen})),libTabs:[['photos','Photos · '+lib.photos.length],['visuels','Visuels · '+lib.visuels.length]].map(([k,l])=>Object.assign({label:l,onClick:()=>this.setState({libTab:k})},btn(st0.libTab===k))),libPhotosTab:st0.libTab==='photos',libVisTab:st0.libTab==='visuels',
+      libPhotos:lib.photos.map(p=>({url:p.url,onUse:()=>this.usePhoto(p),onDel:()=>this.libDel('photos',p.id)})),libPhotosEmpty:!lib.photos.length,
+      libVis:lib.visuels.map(v=>({thumb:v.thumb,titre:v.titre,meta:v.net+' · '+fdate(v.date),onOpen:()=>this.openLibVis(v),onDel:()=>this.libDel('visuels',v.id)})),libVisEmpty:!lib.visuels.length,onSaveLib:()=>this.saveVisual(),
+      declineLabel:'Décliner pour '+other,onDecline:()=>this.decline(other),onStoryDl:()=>this.storyDl(),
+      legOpen:!!st0.legOpen,onToggleLeg:()=>this.setState(s=>({legOpen:!s.legOpen})),legSugg:st0.legOpen?legendes(doc.slides[0],doc.svcInfo||st.service,net).map(s=>({label:s[0],text:s[1],onUse:()=>{this.updDoc(d=>{d.legende=s[1];});this.setState({legOpen:false});this.notify('Légende insérée');}})):[],
+      hasMulti:multi.length>1,multiCount:multi.length,onClearMulti:()=>this.setState({multi:[],sel:null}),multiAlignBtns:[['l','Gauche'],['ch','Centre'],['r','Droite'],['t','Haut'],['cv','Milieu'],['b','Bas'],['dh','Répartir ↔'],['dv','Répartir ↕']].map(([k,l])=>({label:l,onClick:()=>this.alignMulti(k)})),
+      hasEdit:!!ed&&!feedOn,ed:ed||{},onEditBlur:e=>this.commitEdit(e.target.value),onEditKey:e=>{if(e.key==='Escape'){this._cancelEdit=true;this.setState({edit:null});}else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur();}},onCvDbl:this.onCvDbl,
+      docSummary:(n>1?'Carrousel · '+n+' diapositives':'Visuel simple')+' · '+net,
+      typeCards,extraTypes,variantBtns,fields,onField,onPhoto,hasPhoto:!!c.img,onPhotoRemove:()=>this.updSlide(s=>{s.c.img='';}),imgPos:c.imgPos==null?50:c.imgPos,showForme:slide.type==='story'&&slide.variant==='a',formeBtns,
+      isFrozen:!isExp&&!!slide.layers,onRegen:()=>{this.setState({sel:null});this.updDoc(d=>{d.slides[d.cur].layers=null;if(d.mode==='expert')this.freeze(d,d.cur);});},
+      st:Object.assign({},st,{scale:st.scale||1,logoScale:st.logoScale||1,angle:st.angle==null?180:st.angle}),scaleLabel:Math.round((st.scale||1)*100)+' %',paletteBtns,onStyle,onStyleColor,alignBtns,
+      layerRows,addBtns,hasSel:!!L&&multi.length<2,L:L||{},geoFields,textFields,imgFields,shapeFields,onLayer,
+      selIsText:!!L&&L.type==='text',selIsImage:!!L&&L.type==='image',selIsShape:!!L&&(L.type==='rect'||L.type==='ellipse'),selIsIcon:!!L&&L.type==='image'&&String(L.src).startsWith('icon:'),
+      selText,selBound:!!L&&L.text==null&&!!L.bind&&L.bind[0]!=='#',selBindLabel:BIND_LABEL[bindRoot]||bindRoot,
+      selFamKey:L?L.id+'f'+L.fam:'',selWtKey:L?L.id+'w'+L.wt:'',selSrcKey:L?L.id+'s'+L.src+photoIds.length:'',srcOptions,iconBtns,
+      alignLBtns:lb([['left','Gauche'],['center','Centre'],['right','Droite']],'align'),fitBtns:lb([['cover','Remplir'],['contain','Contenir']],'fit'),clipBtns:lb([['rect','Aucune'],['round','Arrondie'],['circle','Cercle']],'clip'),
+      selFill2:toHex(L&&L.fill2?EN.col(L.fill2,st):st.bg2),selStroke:toHex(L&&L.stroke?EN.col(L.stroke,st):'#FFFFFF'),
+      hasColorProp:!!L&&L.type!=='deco',colorPropKey:colorProp,colorPropLabel:colorProp==='color'?'Couleur du texte':colorProp==='tint'?'Teinte (icônes, logos monochromes)':'Couleur de remplissage',colorPropHex:toHex(curCol&&curCol!=='@bg'&&curCol!=='@overlay'?EN.col(curCol,st):st.bg1),tokenBtns,onNoTint:()=>setL('tint',''),
+      onDup:()=>this.dupLayer(),
+      onUndo:this.undo,onRedo:this.redo,canUndo:!!(this._hist&&this._hist[net]&&this._hist[net].u.length),
+      onCenterH:()=>this.updLayer(x=>{x.x=Math.round((W-x.w)/2);}),onCenterV:()=>this.updLayer(x=>{const bb=(this._boxes||{})[x.id];const hh=x.type==='text'?(bb?bb.h:x.h||0):x.h;x.y=Math.round((H-hh)/2);}),
+      onDel:()=>{this.updDoc(d=>{d.slides[d.cur].layers=d.slides[d.cur].layers.filter(x=>x.id!==st0.sel);});this.setState({sel:null});},
+      onLayerPhoto:e=>{const f=e.target.files&&e.target.files[0];e.target.value='';addPhoto(f,id=>setL('src','photo:'+id));},
+      docW:W,docH:H,onDocSize:e=>{const k=e.target.name,v=Math.max(100,Math.min(4000,parseInt(e.target.value)||0));this.updDoc(d=>{const [w0,h0]=EN.dims(d);d.W=k==='W'?v:w0;d.H=k==='H'?v:h0;d.format='perso';});},
+      colorKeys:COLOR_KEYS.map(([k,l])=>({k,label:l,v:toHex(st[k])})),
+      bgTypeBtns:[['grad','Dégradé'],['solid','Uni']].map(([k,l])=>Object.assign({label:l,onClick:()=>this.updDoc(d=>{d.style.bgType=k;})},btn(st.bgType===k))),
+      exportScaleBtns:[[1,'1×'],[2,'2×'],[3,'3×']].map(([k,l])=>Object.assign({label:l,onClick:()=>this.updDoc(d=>{d.exportScale=k;})},btn(scale===k))),
+      exportFmtBtns:[['png','PNG'],['jpg','JPG']].map(([k,l])=>Object.assign({label:l,onClick:()=>this.updDoc(d=>{d.exportFmt=k;})},btn(fmt===k))),
+      cvRef:this.cvRef,onCvDown:this.onCvDown,onCvMove:this.onCvMove,onCvUp:this.onCvUp,cvCursor:isExp?'crosshair':(c.img?'grab':'default'),
+      prevMaxW:Math.min(680,Math.round(620*W/H)),dimLabel:feedOn?'':W+' × '+H+' px · diapositive '+(doc.cur+1)+' / '+n+(H/W>1.6?' · pointillés : zones masquées par Instagram':'')+' · double-clic sur un texte pour le modifier',
+      thumbs,addOpen:st0.addOpen,onToggleAdd:()=>this.setState(s=>({addOpen:!s.addOpen})),addSlideBtns,
+      onSlideLeft:()=>moveSlide(-1),onSlideRight:()=>moveSlide(1),canDelSlide:n>1,
+      onSlideDup:()=>this.updDoc(d=>{const cp=clone(d.slides[d.cur]);cp.id=uid('s');d.slides.splice(d.cur+1,0,cp);d.cur++;}),
+      onSlideDel:()=>{this.setState({sel:null});this.updDoc(d=>{if(d.slides.length<2)return;d.slides.splice(d.cur,1);d.cur=Math.max(0,d.cur-1);});},
+      exportCurLabel:n>1?'Télécharger cette diapositive':'Télécharger le visuel',onExportCur,isCarousel:n>1,onExportZip,showPdf:n>1&&net==='LinkedIn',onExportPdf,
+      hasBook:!!this.props.onBook,onBook:()=>this.props.onBook&&this.props.onBook(net),
+      hasSave:!!this.props.onSave&&this.props.role!=='agent',onSave:()=>this.props.onSave&&this.props.onSave({reseau:net,service:st.service,titre:first.titre||first.citation||'Visuel',type:doc.slides[0].type,slides:n,story:H/W>1.6,reqId:doc.reqId||''}),
+      legende:leg,onLegende:e=>{const v=e.target.value;this.updDoc(d=>{d.legende=v;});},legCount:leg.length+' / '+legMax.toLocaleString('fr-FR')+' caractères · '+nTags+' hashtag(s)',legColor:leg.length>legMax?'#A12828':'#5A5E67',tagBtns,
+      onCopy:()=>{try{navigator.clipboard.writeText(leg).then(()=>this.notify('Texte copié'),()=>this.notify('Copie impossible'));}catch(e){this.notify('Copie impossible');}},
+      typeLabel:tl(slide.type),tips:TIPS[slide.type]||[],toast:st0.toast,hasToast:!!st0.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

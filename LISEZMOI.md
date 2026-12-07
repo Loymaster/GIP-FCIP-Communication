@@ -11,8 +11,11 @@ vague bleue, cartes à coins ronds.
 | Adresse | Rôle | Accès |
 | --- | --- | --- |
 | `/` | Accueil : entrées Utilisateur et Administrateur | public |
-| `/outils/` | Outils de communication : demande de production (en tête, à venir), Atelier mailing, visuels (à venir) | public |
+| `/outils/` | Outils de communication : demande de production (en tête), Atelier mailing, Studio réseaux sociaux, Atelier supports imprimés | public |
+| `/outils/demande/` | Formulaire de demande de production, enregistré dans Supabase | public |
 | `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
+| `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
+| `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Calendrier des demandes de production | administrateurs |
 
@@ -21,12 +24,16 @@ vague bleue, cartes à coins ronds.
 ```
 index.html                     accueil
 outils/index.html              entrée utilisateur
+outils/demande/index.html      formulaire de demande de production
 outils/mailing/index.html      Atelier mailing (fichier autonome ; polices du site)
+outils/reseaux/                Studio visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
+outils/supports/               Atelier supports imprimés (app.js, gabarits.js, generateur.js…)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
 assets/css/gip.css             charte et composants communs
 assets/css/calendrier.css      calendrier et volet de détail
 assets/js/config.js            adresse du projet Supabase et clé publiable
+assets/js/demande.js           envoi du formulaire de demande (client anonyme)
 assets/js/session.js           connexion, contrôle administrateur, lecture des demandes
 assets/js/calendrier.js        calendrier mensuel, filtres, fiche de demande
 assets/js/demo.js              données fictives du mode démonstration
@@ -45,8 +52,14 @@ supabase/migrations/           schéma de la base, dans l'ordre d'application
 ### Sécurité
 
 - RLS activée sur toutes les tables.
-- `demandes` : lecture réservée aux comptes inscrits dans `administrateurs` ;
-  aucune écriture depuis le site pour l'instant ; aucun accès anonyme.
+- `demandes` : lecture réservée aux comptes inscrits dans `administrateurs`.
+  Le public (rôle `anon`) peut seulement **déposer** une demande (migration 3) :
+  ni lecture, ni modification, ni suppression. Il ne renseigne que les champs du
+  formulaire ; référence (COM-AAAA-NNN), statut (« avis du responsable
+  attendu ») et dates sont fixés par la base. La règle de dépôt n'accepte que
+  les listes prévues (services, supports, diffusion), borne la longueur des
+  textes et l'échéance (d'aujourd'hui à deux ans). Un champ piège invisible
+  écarte les robots les plus simples ; il n'y a pas de captcha.
 - `administrateurs` : chaque compte ne lit que sa propre ligne ; ajout
   uniquement par SQL dans le tableau de bord Supabase.
 - La clé publiable (`sb_publishable_…`) figure dans `config.js` : elle est
@@ -97,3 +110,25 @@ adaptations pour le site : polices Marianne servies par le site (plus d'appel
 le navigateur. Hors de Claude, les mailings s'enregistrent dans le navigateur
 de chaque utilisateur (localStorage) : ils ne sont ni partagés ni sauvegardés
 sur un serveur.
+
+## Formulaire de demande
+
+Six rubriques : vous, votre demande, supports, diffusion, échéance,
+compléments. Champs obligatoires : nom, adresse, service, objet, au moins un
+support, échéance. La demande apparaît aussitôt dans le calendrier
+administrateur, à son échéance, en orange (avis du responsable attendu).
+Aucun mail n'est envoyé pour l'instant : ni accusé de réception au demandeur,
+ni alerte au service.
+
+## Studio visuels réseaux sociaux et Atelier supports imprimés
+
+- Studio : repris de l'artifact « Tableau de bord communication GIP FCIP »
+  (fichiers `StudioVisuels.dc.html`, `studio-engine.js`, `support.js`, icônes,
+  logos, polices). Adaptations : React 18.3.1 servi par le site (empreintes
+  identiques à celles attendues par `support.js`), bouton « ← Outils », choix
+  LinkedIn / Instagram au démarrage.
+- Supports imprimés : copie de l'outil v8.1 du dossier « Travail Claude »
+  (dossier d'origine inchangé). Adaptations : icône d'onglet et bouton « ← ».
+- Les deux outils enregistrent les travaux dans le navigateur de chaque
+  utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
+  sur un serveur.
