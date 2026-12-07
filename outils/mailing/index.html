@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier mailing GIP FCIP</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<style>
+/* Intégration au site : Marianne servie par le site (plus d'appel à Google Fonts). */
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+.retour-outils{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--trait);border-radius:8px;font-size:14px;font-weight:700;color:var(--bleu);text-decoration:none;background:var(--blanc)}
+.retour-outils:hover{border-color:var(--bleu);background:var(--fond)}
+:root{
+  /* Charte GIP FCIP, thème clair assumé. Idée : la feuille du mail au centre, on écrit dedans ; l'assistant tient la liste de ce qui manque. */
+  --bleu:#154194; --cyan:#5BC1DC; --orange:#F39200; --brume:#E3E5F1; --ardoise:#5A5E67;
+  --blanc:#FFFFFF; --encre:#1A2444; --fond:#F3F4FA; --alerte:#B3261E; --ok:#1E7B4C; --trait:#C9CEE2;
+  --f:"Marianne","Public Sans",Arial,Helvetica,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:var(--encre);font-family:var(--f);font-size:15px;line-height:1.45;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+
+.bande{height:6px;flex:none;background:linear-gradient(90deg,var(--bleu),var(--cyan))}
+.tete{flex:none;background:var(--blanc);border-bottom:1px solid var(--brume);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 20px}
+.marque{font-size:18px;font-weight:800;color:var(--bleu);letter-spacing:-.01em;line-height:1.1;margin:0}
+.marque::after{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--orange);margin-top:4px}
+.dossier{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0}
+#nom-mailing{flex:1 1 160px;min-width:0;max-width:360px;border:1px solid transparent;background:none;font-weight:700;font-size:16px;padding:6px 8px;border-radius:8px;min-height:36px}
+#nom-mailing:hover{border-color:var(--trait)} #nom-mailing:focus{background:var(--blanc);border-color:var(--trait)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+#statut{font-size:12.5px;color:var(--ardoise)} #statut.err{color:var(--alerte);font-weight:700}
+
+.btn{border:1px solid var(--trait);background:var(--blanc);border-radius:8px;padding:7px 12px;font-weight:500;color:var(--bleu);line-height:1.2}
+.btn:hover:not(:disabled){background:var(--fond);border-color:var(--bleu)}
+.btn.primaire{background:var(--bleu);border-color:var(--bleu);color:var(--blanc);font-weight:700;padding:9px 16px}
+.btn.primaire:hover{background:#0F3276}
+.btn.danger{color:var(--alerte)} .btn.danger.confirme{background:var(--alerte);border-color:var(--alerte);color:var(--blanc)}
+.btn.mini{padding:4px 9px;font-size:13px;border-radius:6px}
+input[type=text],input[type=url],input[type=date],input[type=time],input[type=number],textarea{width:100%;border:1px solid var(--trait);border-radius:8px;background:var(--blanc);padding:8px 10px;min-height:38px}
+input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--trait);border-radius:8px;background:var(--blanc)}
+.segment{display:inline-flex;border:1px solid #B7BDD6;border-radius:999px;overflow:hidden;background:var(--blanc)}
+.segment button{border:0;background:none;padding:6px 13px;font-weight:700;color:var(--ardoise);font-size:13.5px}
+.segment button[aria-pressed=true]{background:var(--bleu);color:var(--blanc)}
+.segment.plein{display:flex;border-radius:8px} .segment.plein button{flex:1}
+#btn-points{display:none}
+.compte{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--orange);color:var(--encre);font-weight:800;font-size:12.5px;text-align:center}
+.compte.ok{background:var(--ok);color:var(--blanc)}
+
+.plan{flex:1;min-height:0;display:grid;grid-template-columns:1fr 330px}
+.scene{min-height:0;overflow-y:auto;background:var(--brume);padding:18px 20px 120px}
+.colonne{max-width:680px;margin:0 auto;display:grid;gap:14px}
+.bandeau{background:var(--encre);color:var(--blanc);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.boite{background:var(--blanc);border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 1px 2px rgba(26,36,68,.1)}
+.boite-rond{flex:none;width:38px;height:38px;border-radius:50%;background:var(--bleu);color:var(--blanc);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.boite-txt{min-width:0;flex:1;display:grid;gap:2px}
+.boite-leg{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ardoise)}
+#meta-objet{font-weight:700;font-size:16px} #meta-apercu{color:var(--ardoise);font-size:14px}
+.boite [contenteditable]{outline:none;border-radius:4px;padding:2px 4px;margin:0 -4px;cursor:text;overflow-wrap:anywhere}
+.feuille{margin:0 auto;background:#fff;width:100%;box-shadow:0 1px 2px rgba(26,36,68,.12),0 12px 32px -12px rgba(26,36,68,.28);border-radius:4px}
+.feuille.tel{max-width:375px}
+
+/* le mail : on n'y touche que par des repères data-… */
+.mail,.mail *{box-sizing:content-box}
+.mail .ui,.mail .ui *{box-sizing:border-box;font-family:var(--f)}
+[contenteditable]:hover{box-shadow:0 0 0 2px rgba(91,193,220,.4)}
+[contenteditable]:focus{box-shadow:0 0 0 2px var(--cyan);background:rgba(91,193,220,.07)}
+[data-vide]:empty::before{content:attr(data-vide);color:#8F96AD;font-weight:400;font-style:italic}
+.mail.edition [contenteditable]{outline:none;border-radius:4px;cursor:text;overflow-wrap:anywhere}
+.mail.edition [data-riche] a{color:var(--c-accent);text-decoration:underline}
+.mail.edition td.bloc{position:relative}
+.mail.edition td.bloc:hover{outline:1px dashed #B7BDD6;outline-offset:-1px}
+.mail.edition td.actif{outline:2px solid rgba(91,193,220,.75)!important;outline-offset:-2px}
+.mail.edition td.eclair{animation:eclair 1.1s ease-out}
+@keyframes eclair{0%{background:rgba(91,193,220,.28)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.mail.edition td.eclair{animation:none}}
+.mail.edition [data-seance]{cursor:pointer;border-radius:4px}
+.mail.edition [data-seance]:hover,.mail.edition [data-seance]:focus-visible{background:rgba(21,65,148,.09);box-shadow:0 0 0 4px rgba(21,65,148,.09)}
+.mail.edition [data-seance].afaire{outline:2px dashed var(--orange);outline-offset:3px}
+.mail.edition [data-bouton]{cursor:pointer}
+.mail.edition [data-bouton]:hover{filter:brightness(1.12)}
+.mail.edition td[data-zone=logos],.mail.edition [data-liens]{cursor:pointer}
+.mail.edition td[data-zone=logos]:hover,.mail.edition [data-liens]:hover{outline:1px dashed #B7BDD6;outline-offset:-1px}
+.mail.edition td[data-insere]{position:relative}
+.mail .plus{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #B7BDD6;background:var(--blanc);color:var(--bleu);font-size:17px;font-weight:700;line-height:1;opacity:.6;z-index:2}
+.mail .plus:hover,.mail .plus:focus-visible{opacity:1;background:var(--bleu);border-color:var(--bleu);color:var(--blanc);transform:translate(-50%,-50%) scale(1.15)}
+.mail .fantome{border:1.5px dashed #B7BDD6;background:none;border-radius:8px;padding:6px 12px;font-size:13.5px;font-weight:700;color:var(--bleu);line-height:1.3;margin-top:4px}
+.mail .fantome:hover{background:var(--fond);border-color:var(--bleu)}
+.mail .fantome.fort{border-style:solid;border-color:var(--bleu);padding:9px 16px}
+.mail .fin{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mail .pastille{text-align:center;margin-top:8px;font-size:13px;line-height:1.3}
+.mail .pastille button{border:1px solid var(--orange);background:#FFF3DD;color:#7A4A00;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+
+.barre{position:fixed;z-index:30;background:var(--encre);color:var(--blanc);border-radius:10px;padding:5px;display:flex;flex-wrap:wrap;align-items:center;gap:3px;box-shadow:0 6px 20px rgba(26,36,68,.35)}
+.barre .nom{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--cyan);padding:0 8px}
+.barre .sep{width:1px;height:20px;background:rgba(255,255,255,.25);margin:0 3px}
+.barre button{border:0;background:none;color:var(--blanc);border-radius:6px;min-width:30px;height:30px;padding:0 9px;font-size:13.5px}
+.barre button:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.barre button[aria-pressed=true],.barre button.fort{background:var(--cyan);color:var(--encre);font-weight:700}
+.barre button.danger{color:#FFB4AB}
+.barre input{width:300px;max-width:60vw;min-height:30px;height:30px;border:0;color:var(--encre)}
+
+.pop{position:fixed;z-index:40;width:330px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;background:var(--blanc);border:1px solid var(--trait);border-radius:12px;box-shadow:0 12px 36px rgba(26,36,68,.28)}
+.pop-tete{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--brume);color:var(--bleu)}
+.pop-corps{padding:12px;display:grid;gap:10px}
+.choix{display:grid;gap:1px;text-align:left;border:1px solid var(--brume);background:var(--blanc);border-radius:8px;padding:8px 10px}
+.choix:hover{border-color:var(--bleu);background:var(--fond)}
+.choix strong{color:var(--bleu)} .choix span{font-size:12.5px;color:var(--ardoise)}
+.courant{display:grid;font-size:12.5px;color:var(--ardoise)} .courant strong{font-size:15px;color:var(--encre)}
+.champ{display:grid;gap:4px;min-width:0}
+.champ>label,.legende{font-size:13px;font-weight:700}
+.aide{margin:0;font-size:12.5px;color:var(--ardoise)} .aide a{color:var(--bleu)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.puces,.rangee{display:flex;flex-wrap:wrap;gap:6px}
+.entre{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pile{display:grid;gap:8px}
+.coche{display:flex;gap:8px;align-items:center}
+
+.assistant{min-height:0;overflow-y:auto;background:var(--blanc);border-left:1px solid var(--brume);padding:16px;display:grid;gap:14px;align-content:start}
+.carte{border:1px solid var(--brume);border-radius:12px;padding:14px;display:grid;gap:8px}
+.carte h2{margin:0;font-size:15px;font-weight:800;color:var(--bleu)}
+.carte p{margin:0;font-size:13.5px;color:var(--ardoise)}
+.guide ol{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:g}
+.guide li{counter-increment:g;display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:13.5px}
+.guide li::before{content:counter(g);width:24px;height:24px;border-radius:50%;background:var(--brume);color:var(--bleu);font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.etat{border-left:5px solid var(--orange)} .etat.pret{border-left-color:var(--ok)}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.points button{width:100%;border:0;background:none;text-align:left;padding:6px 6px 6px 24px;border-radius:6px;position:relative;font-size:13.5px;color:var(--encre)}
+.points button::before{content:"";position:absolute;left:6px;top:11px;width:9px;height:9px;border-radius:50%;border:2px solid var(--orange)}
+.points button:hover{background:var(--fond);color:var(--bleu)}
+
+.voile{position:fixed;inset:0;background:rgba(26,36,68,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.voile.volet{justify-content:flex-end;padding:0}
+.tiroir{background:var(--fond);width:min(460px,100%);height:100%;display:flex;flex-direction:column}
+.tiroir-tete{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;background:var(--blanc);border-bottom:1px solid var(--brume)}
+.tiroir-tete h2{margin:0;font-size:16px;color:var(--bleu)}
+.volet-corps{flex:1;overflow-y:auto;padding:16px;display:grid;gap:14px;align-content:start}
+.reglage{background:var(--blanc);border:1px solid var(--brume);border-radius:12px;padding:14px;display:grid;gap:12px}
+.reglage h3{margin:0;font-size:15px;font-weight:800;color:var(--bleu)}
+.logo-ligne{border:1px solid var(--brume);border-radius:8px;padding:10px;display:grid;gap:8px;background:var(--fond)}
+.logo-vignette{min-height:54px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;color:var(--ardoise)}
+.logo-vignette img{max-height:54px;max-width:160px;background:var(--blanc);border:1px solid var(--brume);border-radius:4px}
+.couleurs{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.trouvaille{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--brume);padding-top:8px}
+.trouvaille code{flex:1 1 200px;overflow-wrap:anywhere;font-size:12px;color:var(--ardoise)}
+.fenetre{background:var(--blanc);border-radius:14px;width:min(640px,100%);max-height:100%;overflow-y:auto;display:grid;gap:14px;padding:20px}
+.fenetre h2{margin:0;font-size:19px;color:var(--bleu)}
+.etapes{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.etape{display:grid;grid-template-columns:30px 1fr;gap:12px}
+.num{width:30px;height:30px;border-radius:50%;background:var(--bleu);color:var(--blanc);font-weight:800;display:flex;align-items:center;justify-content:center}
+.etape-corps{display:grid;gap:6px;min-width:0;padding-top:3px}
+.objet{margin:0;padding:8px 10px;background:var(--fond);border-radius:8px;font-weight:700;overflow-wrap:anywhere}
+.secours summary{cursor:pointer;font-size:13px;color:var(--bleu)}
+.secours textarea{margin-top:6px;height:180px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--encre);color:var(--blanc);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast button{border:0;background:none;color:var(--cyan);font-weight:700;text-decoration:underline}
+
+@media (max-width:1080px){
+  .plan{grid-template-columns:1fr}
+  #btn-points{display:inline-block}
+  .assistant{display:none;position:fixed;right:0;top:0;bottom:0;width:min(340px,100%);z-index:45;box-shadow:-12px 0 36px rgba(26,36,68,.3)}
+  body.assistant-ouvert .assistant{display:grid}
+}
+@media (max-width:440px){.duo{grid-template-columns:1fr}.scene{padding:12px 10px 120px}}
+</style>
+</head>
+<body>
+<div class="bande" aria-hidden="true"></div>
+<header class="tete">
+  <a class="retour-outils" href="../index.html" title="Revenir aux outils de communication">← Outils</a>
+  <h1 class="marque">Atelier mailing</h1>
+  <div class="dossier">
+    <input type="text" id="nom-mailing" aria-label="Nom du mailing (les destinataires ne le voient pas)" title="Nom du mailing : pour vous y retrouver, les destinataires ne le voient pas" autocomplete="off">
+    <button class="btn" id="btn-mailings" type="button">Mes mailings</button>
+  </div>
+  <div class="actions">
+    <span id="statut" role="status">Chargement…</span>
+    <button class="btn" id="btn-annuler" type="button" title="Annuler la dernière modification (Ctrl + Z)">Annuler</button>
+    <span class="segment" role="group" aria-label="Affichage">
+      <button type="button" id="mode-edition" aria-pressed="true">Modifier</button>
+      <button type="button" id="mode-final" aria-pressed="false">Aperçu</button>
+    </span>
+    <button class="btn" id="btn-reglages" type="button">Logos et couleurs</button>
+    <button class="btn" id="btn-points" type="button">Assistant</button>
+    <button class="btn primaire" id="btn-envoi" type="button">Envoyer vers Brevo <span class="compte" id="compte-points"></span></button>
+  </div>
+</header>
+<main class="plan">
+  <section class="scene" id="scene" aria-label="Le mail">
+    <div class="colonne">
+      <div class="bandeau" id="bandeau-final" hidden><span>Le mail tel que le destinataire le verra.</span>
+        <span class="segment" role="group" aria-label="Écran du destinataire"><button type="button" id="mode-ordi" aria-pressed="true">Ordinateur</button><button type="button" id="mode-tel" aria-pressed="false">Téléphone</button></span>
+        <button class="btn mini" id="retour-edition" type="button">Revenir à la modification</button></div>
+      <div class="boite">
+        <div class="boite-rond" aria-hidden="true">GIP</div>
+        <div class="boite-txt">
+          <div class="boite-leg">Dans la boîte de réception du destinataire</div>
+          <div id="meta-objet" data-meta="objet" data-vide="Écrivez ici l'objet du mail"></div>
+          <div id="meta-apercu" data-meta="apercu" data-vide="Texte d'aperçu : la phrase qui suit l'objet (facultatif)"></div>
+        </div>
+      </div>
+      <div class="feuille" id="feuille"><div class="mail" id="mail"></div></div>
+    </div>
+  </section>
+  <aside class="assistant" aria-label="Assistant">
+    <section class="carte guide" id="guide">
+      <h2>Trois gestes suffisent</h2>
+      <ol>
+        <li><span>Cliquez dans le mail et écrivez, comme dans un traitement de texte.</span></li>
+        <li><span>Cliquez sur une date ou sur un bouton bleu pour les régler.</span></li>
+        <li><span>Terminez avec « Envoyer vers Brevo » : l'outil vous guide pas à pas.</span></li>
+      </ol>
+      <div><button class="btn mini" id="fermer-guide" type="button">J'ai compris</button></div>
+    </section>
+    <section class="carte etat" id="etat">
+      <h2 id="etat-titre"></h2>
+      <p id="etat-texte"></p>
+      <ul class="points" id="points"></ul>
+    </section>
+    <section class="carte">
+      <h2 id="aide-titre"></h2>
+      <p id="aide-texte"></p>
+    </section>
+  </aside>
+</main>
+<div class="barre" id="barre" role="toolbar" aria-label="Outils du bloc" hidden></div>
+<div id="calques"></div>
+<script>
+
+"use strict";
+/* ---------- utilitaires ---------- */
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escAttr = s => esc(s).replace(/"/g, "&quot;");
+function h(tag, attrs, kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (k === "text") el.textContent = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of [].concat(kids || [])) if (c != null && c !== false) el.append(c);
+  return el;
+}
+function urlPropre(u) {
+  u = String(u || "").trim();
+  if (!u) return "";
+  if (/^\{\{.*\}\}$/.test(u)) return u;                 // variable Brevo
+  if (/^(https?:|mailto:|tel:)/i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return "";        // autre protocole : refusé
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return "mailto:" + u;
+  return "https://" + u;
+}
+const couleurOk = (c, d) => /^#[0-9a-f]{6}$/i.test(c || "") ? c : d;
+
+/* ---------- texte enrichi : nettoyage ---------- */
+function serialiser(node) {
+  let out = "";
+  node.childNodes.forEach(n => {
+    if (n.nodeType === 3) { out += esc(n.nodeValue); return; }
+    if (n.nodeType !== 1) return;
+    const t = n.tagName;
+    if (t === "SCRIPT" || t === "STYLE") return;
+    if (t === "BR") { out += "<br>"; return; }
+    const inner = serialiser(n);
+    if (t === "B" || t === "STRONG") out += inner ? "<strong>" + inner + "</strong>" : "";
+    else if (t === "I" || t === "EM") out += inner ? "<em>" + inner + "</em>" : "";
+    else if (t === "U") out += inner ? "<u>" + inner + "</u>" : "";
+    else if (t === "A") { const href = urlPropre(n.getAttribute("href")); out += href && inner ? '<a href="' + escAttr(href) + '">' + inner + "</a>" : inner; }
+    else if (t === "DIV" || t === "P" || t === "LI") { if (out && !out.endsWith("<br>")) out += "<br>"; out += inner; }
+    else out += inner;
+  });
+  return out;
+}
+function nettoyer(html) { const t = document.createElement("template"); t.innerHTML = String(html || ""); return serialiser(t.content); }
+const texteBrut = html => { const t = document.createElement("template"); t.innerHTML = String(html || ""); return t.content.textContent.trim(); };
+
+/* ---------- modèle de données ---------- */
+const CHARTE = { titre: "#F39200", accent: "#154194", texte: "#333333" };
+const TYPES = { texte: "Texte", rubrique: "Titre de rubrique", formation: "Formation", bouton: "Bouton", separateur: "Trait de séparation" };
+const MODALITES = { presentiel: ["📍", "Présentiel"], distance: ["💻", "À distance"], hybride: ["📍💻", "Hybride"] };
+
+function nouveauBloc(type) {
+  const b = { id: uid(), type };
+  if (type === "texte") Object.assign(b, { html: "", style: "normal" });
+  if (type === "rubrique") Object.assign(b, { titre: "" });
+  if (type === "formation") Object.assign(b, { titre: "", publicVise: "", html: "", seances: [nouvelleSeance()], bouton: "Je m'inscris", code: "", lien: "" });
+  if (type === "bouton") Object.assign(b, { bouton: "", code: "", lien: "" });
+  return b;
+}
+const nouvelleSeance = () => ({ id: uid(), date: "", modalite: "presentiel", lieu: "", debut: "", fin: "" });
+
+function mailingModele() {
+  const t = nouveauBloc("texte");
+  t.html = "Cher(e)s collègues,<br><br>Découvrez ci-dessous les <strong>prochaines programmations du CAFOC.</strong><br><br><strong>À noter</strong> : deux formations initialement programmées en 2026 sont reportées en 2027 : « <strong>Pratiques d’évaluation à l’ère de l’IA</strong> » et « <strong>Devenir formateur et évaluateur CléA numérique</strong> ». Les nouvelles dates sont à découvrir plus bas.<br><br>Les inscriptions s’effectuent toujours depuis le portail « Mes Applications ».<br><br><em>Pour rappel, toute demande devra être validée en ligne par votre direction avant que votre inscription ne soit définitivement confirmée.</em>";
+  const r1 = nouveauBloc("rubrique"); r1.titre = "Formation à la une";
+  const f1 = nouveauBloc("formation");
+  Object.assign(f1, {
+    titre: "Pratiques d’évaluation à l’ère de l’IA",
+    publicVise: "À destination des formateurs et coordonnateurs impliqués dans les dispositifs d'évaluation.",
+    html: "<strong>L’IA est déjà dans les productions de vos apprenants. Et dans vos évaluations ?</strong> Cette formation vous permet de repérer les usages de l’IA acceptables, d’identifier les points de vigilance et d’adapter concrètement vos outils d’évaluation : consigne, grille de critères ou modalités d’évaluation.",
+    seances: [
+      { id: uid(), date: "2027-03-11", modalite: "presentiel", lieu: "", debut: "09:30", fin: "16:30" },
+      { id: uid(), date: "2027-05-18", modalite: "distance", lieu: "", debut: "10:30", fin: "12:00" }
+    ],
+    code: "HR3"
+  });
+  const s = nouveauBloc("separateur");
+  const f2 = nouveauBloc("formation");
+  f2.titre = "Devenir formateur et évaluateur CléA numérique";
+  return { id: uid(), titre: "Programmation CAFOC (exemple)", objet: "Les prochaines programmations du CAFOC", apercu: "Deux formations reportées en 2027 : découvrez les nouvelles dates.", blocs: [t, r1, f1, s, f2], majLe: "" };
+}
+function reglagesDefaut() {
+  return {
+    logos: [
+      { id: "logo-rf", alt: "République française", url: "", largeur: 130 },
+      { id: "logo-gip", alt: "GIP FCIP – Académie de Reims – Grand Est", url: "", largeur: 170 }
+    ],
+    couleurs: clone(CHARTE),
+    pied: { html: "CAFOC – GIP FCIP de l'académie de Reims", desinscription: true, texteDesinscription: "Se désinscrire", miroir: false }
+  };
+}
+function fusionReglages(r) {
+  const d = reglagesDefaut();
+  if (!r || typeof r !== "object") return d;
+  if (Array.isArray(r.logos)) d.logos = r.logos.slice(0, 5).map(l => ({ id: String(l.id || uid()).replace(/[^A-Za-z0-9_-]/g, "") || uid(), alt: String(l.alt || ""), url: String(l.url || ""), largeur: Math.min(560, Math.max(40, +l.largeur || 140)) }));
+  if (r.couleurs) for (const k in d.couleurs) d.couleurs[k] = couleurOk(r.couleurs[k], d.couleurs[k]);
+  if (r.pied) d.pied = { html: String(r.pied.html || ""), desinscription: r.pied.desinscription !== false, texteDesinscription: String(r.pied.texteDesinscription || "Se désinscrire"), miroir: !!r.pied.miroir };
+  return d;
+}
+function mailingValide(m, id) {
+  const base = { id, titre: "", objet: "", apercu: "", blocs: [], majLe: "" };
+  if (!m || typeof m !== "object") return base;
+  base.titre = String(m.titre || "Sans nom"); base.objet = String(m.objet || ""); base.apercu = String(m.apercu || ""); base.majLe = String(m.majLe || "");
+  base.blocs = (Array.isArray(m.blocs) ? m.blocs : []).filter(b => b && TYPES[b.type]).map(b => {
+    const n = Object.assign(nouveauBloc(b.type), b); n.id = String(b.id || uid());
+    if (n.type === "formation") n.seances = (Array.isArray(b.seances) ? b.seances : []).map(s => Object.assign(nouvelleSeance(), s));
+    return n;
+  });
+  return base;
+}
+
+/* ---------- dates et horaires ---------- */
+function dateLongue(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  if (!m) return "";
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if (isNaN(d)) return "";
+  const jour = d.toLocaleDateString("fr-FR", { weekday: "long" });
+  const mois = d.toLocaleDateString("fr-FR", { month: "long" });
+  const n = d.getDate() === 1 ? "1er" : String(d.getDate());
+  return jour.charAt(0).toUpperCase() + jour.slice(1) + " " + n + " " + mois + " " + d.getFullYear();
+}
+const heure = t => /^\d{2}:\d{2}$/.test(t || "") ? t.replace(":", "h") : "";
+
+/* ---------- génération du mail ----------
+   mode "export"  : le code envoyé à Brevo
+   mode "final"   : le même, avec les images d'aperçu des logos
+   mode "edition" : le même, avec des repères (data-…) pour écrire directement dedans */
+function mailingVierge() {
+  const t = nouveauBloc("texte"); t.html = "Cher(e)s collègues,<br><br>";
+  const r = nouveauBloc("rubrique"); r.titre = "Formation à la une";
+  return { id: uid(), titre: "Nouveau mailing", objet: "", apercu: "", blocs: [t, r, nouveauBloc("formation")], majLe: "" };
+}
+function genererMail(m, R, apercus, mode) {
+  const ed = mode === "edition", vis = mode !== "export";
+  const A = s => ed ? " " + s : "";
+  const C = { titre: couleurOk(R.couleurs.titre, CHARTE.titre), accent: couleurOk(R.couleurs.accent, CHARTE.accent), texte: couleurOk(R.couleurs.texte, CHARTE.texte) };
+  const F = "font-family:Arial,Helvetica,sans-serif;";
+  const brut = s => esc(String(s == null ? "" : s).replace(/\s+/g, " ").trim());
+  const riche = html => nettoyer(html).replace(/(<br>\s*)+$/, "").replace(/<a href=/g, '<a target="_blank" style="color:' + C.accent + ';text-decoration:underline;" href=');
+  const ligne = (repere, inner, haut, bas, extra) => "<tr><td class=\"mg-pad\"" + A(repere) + (extra || "") + ' style="padding:' + haut + "px 32px " + bas + "px 32px;" + F + '">' + inner + "</td></tr>\n";
+  const bouton = b => {
+    const href = urlPropre(b.lien);
+    const lib = brut(b.bouton || "Je m'inscris") + (String(b.code || "").trim() ? '<br><span style="font-size:14px;">' + brut(b.code) + "</span>" : "");
+    return '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"' + A("data-bouton") + ' style="margin:0 auto;"><tr><td align="center" bgcolor="' + C.accent + '" style="background-color:' + C.accent + ';border-radius:8px;">'
+      + "<a" + (href && !ed ? ' href="' + escAttr(href) + '" target="_blank"' : "") + ' style="display:inline-block;padding:13px 34px;' + F + 'font-size:16px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;text-align:center;">' + lib + "</a></td></tr></table>";
+  };
+  let rows = "";
+
+  const logos = R.logos.map(l => {
+    const w = Math.round(l.largeur), ap = apercus[l.id];
+    const img = src => '<img src="' + escAttr(src) + '" alt="' + escAttr(l.alt) + '" width="' + w + '" style="display:block;border:0;width:' + w + 'px;max-width:100%;height:auto;">';
+    if (vis && ap && /^data:image\//.test(ap)) return img(ap);
+    if (vis) return '<div style="width:' + w + "px;max-width:100%;height:64px;border:2px dashed #B7BDD6;border-radius:6px;" + F + 'font-size:12px;line-height:1.3;color:#5A5E67;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;box-sizing:border-box;">' + esc(l.alt || "Logo") + "</div>";
+    const src = urlPropre(l.url);
+    return /^https?:/i.test(src) ? img(src) : "";
+  }).filter(Boolean);
+  if (logos.length || ed) rows += ligne('data-zone="logos"', logos.length ? '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>' + logos.map(i => '<td valign="middle" style="padding:0 14px;">' + i + "</td>").join("") + "</tr></table>" : "", 26, 18, ' align="center"');
+
+  m.blocs.forEach((b, i) => {
+    const suivant = m.blocs[i + 1];
+    const rep = 'data-bid="' + escAttr(b.id) + '"';
+    if (ed) rows += '<tr><td data-insere="' + i + '" style="padding:0;height:0;font-size:0;line-height:0;"></td></tr>\n';
+    if (b.type === "texte") {
+      const corps = "<div" + A('data-champ="html" data-riche data-vide="Écrivez votre texte ici"') + ' style="font-size:16px;line-height:1.6;color:' + C.texte + ';">' + riche(b.html) + "</div>";
+      rows += ligne(rep, b.style === "encadre"
+        ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#E3E5F1" style="background-color:#E3E5F1;border-left:4px solid ' + C.titre + ";padding:16px 20px;" + F + '">' + corps + "</td></tr></table>"
+        : corps, 12, 12);
+    } else if (b.type === "rubrique") {
+      rows += ligne(rep, "<h2" + A('data-champ="titre" data-vide="Titre de rubrique"') + ' style="margin:0;' + F + "font-size:26px;line-height:1.25;font-weight:bold;color:" + C.titre + ';text-align:center;">' + brut(b.titre) + "</h2>", 24, suivant && suivant.type === "formation" ? 4 : 12);
+    } else if (b.type === "formation") {
+      let x = "";
+      if (brut(b.titre) || ed) x += "<h3" + A('data-champ="titre" data-vide="Intitulé de la formation"') + ' style="margin:0 0 14px 0;' + F + "font-size:24px;line-height:1.25;font-weight:bold;color:" + C.titre + ';text-align:center;">' + brut(b.titre) + "</h3>";
+      if (brut(b.publicVise) || ed) x += "<p" + A('data-champ="publicVise" data-vide="Public visé : « À destination de… » (facultatif)"') + ' style="margin:0 0 14px 0;font-size:16px;line-height:1.4;font-style:italic;color:' + C.texte + ';">' + brut(b.publicVise) + "</p>";
+      if (texteBrut(b.html) || ed) x += "<div" + A('data-champ="html" data-riche data-vide="Présentation de la formation, en deux ou trois phrases"') + ' style="margin:0 0 14px 0;font-size:16px;line-height:1.45;color:' + C.texte + ';">' + riche(b.html) + "</div>";
+      (b.seances || []).forEach(s => {
+        const mod = MODALITES[s.modalite] || MODALITES.presentiel;
+        const parts = ["📅 <strong>" + esc(dateLongue(s.date) || "Date à préciser") + "</strong>", mod[0] + " " + esc(mod[1]) + (brut(s.lieu) ? " – " + brut(s.lieu) : "")];
+        const hd = heure(s.debut), hf = heure(s.fin);
+        if (hd || hf) parts.push("⏱️ " + [hd, hf].filter(Boolean).join(" - "));
+        x += "<p" + A('data-seance="' + escAttr(s.id) + '"') + ' style="margin:0 0 6px 0;font-size:16px;line-height:1.5;color:' + C.accent + ';">' + parts.join(" &nbsp;|&nbsp; ") + "</p>";
+      });
+      if (ed) x += '<div data-emplacement="date"></div>';
+      x += '<div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>' + bouton(b);
+      rows += ligne(rep, x, 16, 22);
+    } else if (b.type === "bouton") {
+      rows += ligne(rep, bouton(b), 14, 14);
+    } else if (b.type === "separateur") {
+      rows += ligne(rep, '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:2px solid #E3E5F1;font-size:0;line-height:0;height:1px;">&nbsp;</td></tr></table>', 14, 14);
+    }
+  });
+  if (ed) rows += '<tr><td data-fin="' + m.blocs.length + '" style="padding:10px 32px 22px 32px;"></td></tr>\n';
+
+  const P = R.pied;
+  let pied = "";
+  if (texteBrut(P.html) || ed) pied += "<div" + A('data-pied data-riche data-vide="Signature ou coordonnées (facultatif)"') + ' style="font-size:13px;line-height:1.5;color:#5A5E67;text-align:center;">' + riche(P.html) + "</div>";
+  const liens = [];
+  if (P.miroir) liens.push('<a' + (vis ? "" : ' href="{{ mirror }}"') + ' style="color:#5A5E67;text-decoration:underline;">Voir ce message dans le navigateur</a>');
+  if (P.desinscription) liens.push('<a' + (vis ? "" : ' href="{{ unsubscribe }}"') + ' style="color:#5A5E67;text-decoration:underline;">' + brut(P.texteDesinscription || "Se désinscrire") + "</a>");
+  if (liens.length) pied += "<div" + A("data-liens") + ' style="font-size:12px;line-height:1.5;color:#5A5E67;text-align:center;margin-top:8px;">' + liens.join(" &nbsp;·&nbsp; ") + "</div>";
+  if (pied) rows += ligne('data-zone="pied"', '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #E3E5F1;padding-top:18px;' + F + '">' + pied + "</td></tr></table>", 18, 30);
+
+  const corps = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;"><tr><td align="center">\n'
+    + '<table role="presentation" class="mg-wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background-color:#ffffff;">\n' + rows + "</table>\n</td></tr></table>";
+  if (vis) return corps;
+  const pre = String(m.apercu || "").trim() ? '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">' + brut(m.apercu) + "</div>\n" : "";
+  return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>' + brut(m.objet || m.titre) + "</title>\n"
+    + "<style>\nbody{margin:0;padding:0;}\nimg{border:0;}\n@media only screen and (max-width:620px){.mg-wrap{width:100% !important;}.mg-pad{padding-left:18px !important;padding-right:18px !important;}}\n</style>\n</head>\n"
+    + '<body style="margin:0;padding:0;background-color:#ffffff;">\n' + pre + corps + "\n</body>\n</html>\n";
+}
+
+function verifications(m, R) {
+  const v = [];
+  if (!String(m.objet).trim()) v.push({ msg: "Écrire l'objet du mail", vers: "@objet" });
+  R.logos.forEach((l, i) => { if (!/^https?:/i.test(urlPropre(l.url))) v.push({ msg: "Indiquer l'adresse en ligne du logo " + (i + 1) + (l.alt ? " (" + l.alt + ")" : ""), vers: "@logos" }); });
+  m.blocs.forEach(b => {
+    const t = String(b.titre || "").trim(); const nom = t ? "« " + (t.length > 38 ? t.slice(0, 36) + "…" : t) + " »" : "(sans intitulé)";
+    if (b.type === "formation") {
+      if (!t) v.push({ msg: "Donner un intitulé à la formation", vers: b.id, champ: "titre" });
+      const s = b.seances || [];
+      const sansDate = s.find(x => !dateLongue(x.date)), inverse = s.find(x => x.debut && x.fin && x.fin <= x.debut);
+      if (!s.length) v.push({ msg: "Ajouter une date à " + nom, vers: b.id });
+      else if (sansDate) v.push({ msg: "Préciser une date de " + nom, vers: b.id, seance: sansDate.id });
+      if (inverse) v.push({ msg: "Corriger un horaire de " + nom + " (la fin précède le début)", vers: b.id, seance: inverse.id });
+      if (!urlPropre(b.lien)) v.push({ msg: "Ajouter le lien d'inscription de " + nom, vers: b.id, bouton: true });
+    }
+    if (b.type === "bouton" && (!urlPropre(b.lien) || !String(b.bouton).trim())) v.push({ msg: "Compléter un bouton (texte ou lien manquant)", vers: b.id, bouton: true });
+    if (b.type === "rubrique" && !t) v.push({ msg: "Écrire un titre de rubrique", vers: b.id, champ: "titre" });
+    if (b.type === "texte" && !texteBrut(b.html)) v.push({ msg: "Remplir ou supprimer un texte vide", vers: b.id, champ: "html" });
+  });
+  return v;
+}
+/* ---------- stockage ---------- */
+const CLE = "atelier-mailing-gipfcip.v1";
+function lireLocal() { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } }
+function ecrireLocal(fn) { const d = lireLocal(); fn(d); localStorage.setItem(CLE, JSON.stringify(d)); }
+const store = {
+  async charger(db) {
+    if (db) {
+      const [r, ms, ap] = await Promise.all([db.doc("reglages/principal").get(), db.collection("mailings").get(), db.collection("apercus").get()]);
+      const apercus = {}; ap.docs.forEach(d => { const x = d.data(); if (x && typeof x.data === "string") apercus[d.id] = x.data; });
+      return { reglages: r.exists ? r.data() : null, mailings: ms.docs.map(d => mailingValide(d.data(), d.id)), apercus };
+    }
+    const d = lireLocal();
+    return { reglages: d.reglages || null, mailings: Object.keys(d.mailings || {}).map(id => mailingValide(d.mailings[id], id)), apercus: d.apercus || {} };
+  },
+  async mailing(m) { const { id, ...corps } = m; if (S.db) await S.db.collection("mailings").doc(id).set(corps); else ecrireLocal(d => { (d.mailings = d.mailings || {})[id] = corps; }); },
+  async supprimer(id) { if (S.db) await S.db.collection("mailings").doc(id).delete(); else ecrireLocal(d => { if (d.mailings) delete d.mailings[id]; }); },
+  async reglages(r) { if (S.db) await S.db.doc("reglages/principal").set(r); else ecrireLocal(d => { d.reglages = r; }); },
+  async apercu(id, data) {
+    if (S.db) { const ref = S.db.collection("apercus").doc(id); if (data) await ref.set({ data }); else await ref.delete(); }
+    else ecrireLocal(d => { d.apercus = d.apercus || {}; if (data) d.apercus[id] = data; else delete d.apercus[id]; });
+  }
+};
+
+/* ---------- état ---------- */
+const S = { db: null, dl: null, local: false, reglages: reglagesDefaut(), apercus: {}, liste: [], m: mailingModele(), existe: false, touche: false, mode: "edition", tel: false, actif: null };
+let pretOk; const pret = new Promise(r => pretOk = r);
+const mail = $("mail"), scene = $("scene"), barre = $("barre"), calques = $("calques");
+const blocPar = id => S.m.blocs.find(b => b.id === id);
+
+/* ---------- enregistrement ---------- */
+function statut(txt, err) { const s = $("statut"); s.textContent = txt; s.classList.toggle("err", !!err); }
+function messageErreur(e) {
+  const c = e && e.code;
+  if (c === "invalid_argument") return "Lecture seule : vos modifications ne sont pas enregistrées. Demandez un accès « Contributeur ».";
+  if (c === "quota_exceeded") return "Espace de stockage plein : supprimez d'anciens mailings.";
+  if (e && e.name === "QuotaExceededError") return "Stockage du navigateur plein : enregistrement impossible.";
+  return "Enregistrement impossible pour le moment. Copiez votre code par sécurité.";
+}
+const heureCourte = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const mentionOk = () => (S.local ? "Enregistré dans ce navigateur à " : "Enregistré à ") + heureCourte();
+
+let tSave = null, pSave = null, sale = false;
+function planSauvegarde() { sale = true; statut("Modifications en cours…"); clearTimeout(tSave); tSave = setTimeout(sauver, 1000); }
+function sauver() {
+  clearTimeout(tSave);
+  if (pSave) return pSave;
+  pSave = (async () => {
+    await pret;
+    let echec = false;
+    while (sale && !echec) {
+      sale = false;
+      S.m.majLe = new Date().toISOString();
+      const copie = clone(S.m);
+      statut("Enregistrement…");
+      try {
+        await store.mailing(copie);
+        S.existe = true;
+        const i = S.liste.findIndex(x => x.id === copie.id), entree = { id: copie.id, titre: copie.titre, majLe: copie.majLe };
+        if (i < 0) S.liste.push(entree); else S.liste[i] = entree;
+        try { localStorage.setItem(CLE + ".dernier", copie.id); } catch (e) {}
+        statut(mentionOk());
+      } catch (e) { echec = true; sale = true; statut(messageErreur(e), true); }
+    }
+    pSave = null;
+  })();
+  return pSave;
+}
+async function vider() { clearTimeout(tSave); if (pSave) await pSave; if (sale) await sauver(); }
+
+let tRegl = null, pRegl = Promise.resolve();
+function planReglages(redessiner) {
+  if (redessiner !== false) rendreMail();
+  majAssistant(); statut("Modifications en cours…");
+  clearTimeout(tRegl);
+  tRegl = setTimeout(() => {
+    const copie = clone(S.reglages);
+    pRegl = pRegl.then(() => pret).then(() => store.reglages(copie)).then(() => statut(mentionOk()), e => statut(messageErreur(e), true));
+  }, 1000);
+}
+
+/* ---------- annuler ---------- */
+const histo = [];
+function marquer() { histo.push(clone(S.m)); if (histo.length > 60) histo.shift(); majAnnuler(); }
+function majAnnuler() { $("btn-annuler").disabled = !histo.length; }
+function annuler() {
+  if (!histo.length) return;
+  const id = S.m.id; S.m = histo.pop(); S.m.id = id;
+  fermerPop(); rendreMeta(); rendreMail(); majAssistant(); majAnnuler(); S.touche = true; planSauvegarde();
+  toast("Dernière modification annulée.");
+}
+function changer(fn) { marquer(); fn(); S.touche = true; rendreMail(); majAssistant(); planSauvegarde(); }
+
+/* ---------- le mail, modifiable sur place ---------- */
+function rendreMeta() {
+  $("nom-mailing").value = S.m.titre || "";
+  $("meta-objet").textContent = S.m.objet || ""; $("meta-apercu").textContent = S.m.apercu || "";
+}
+function rendreMail() {
+  const haut = scene.scrollTop;
+  const C = S.reglages.couleurs;
+  mail.style.setProperty("--c-accent", couleurOk(C.accent, CHARTE.accent));
+  $("feuille").classList.toggle("tel", S.mode === "final" && S.tel);
+  mail.classList.toggle("edition", S.mode === "edition");
+  mail.innerHTML = genererMail(S.m, S.reglages, S.apercus, S.mode === "edition" ? "edition" : "final");
+  if (S.mode === "edition") hydrater();
+  scene.scrollTop = haut;
+  dernierRiche = null; majBarre(); placerPop();
+}
+function rendreEditable(el, riche) {
+  try { el.contentEditable = riche ? "true" : "plaintext-only"; } catch (e) { el.contentEditable = "true"; }
+  el.spellcheck = true; el.setAttribute("role", "textbox"); el.setAttribute("aria-label", el.getAttribute("data-vide") || "Texte");
+  if (riche) el.setAttribute("aria-multiline", "true");
+}
+function bouton(cls, texte, attrs) { return h("button", Object.assign({ class: cls, type: "button", text: texte }, attrs || {})); }
+function hydrater() {
+  mail.querySelectorAll("[data-champ],[data-pied]").forEach(el => rendreEditable(el, el.hasAttribute("data-riche")));
+  mail.querySelectorAll("td[data-bid]").forEach(td => {
+    const b = blocPar(td.getAttribute("data-bid")); if (!b) return;
+    td.classList.add("bloc"); if (S.actif === b.id) td.classList.add("actif");
+    if (b.type === "formation") {
+      (b.seances || []).forEach(s => { const p = td.querySelector('[data-seance="' + s.id + '"]'); if (p) { p.tabIndex = 0; p.setAttribute("role", "button"); p.title = "Cliquer pour modifier cette date"; if (!dateLongue(s.date)) p.classList.add("afaire"); } });
+      const e = td.querySelector("[data-emplacement]"); if (e) e.append(bouton("ui fantome", "+ Ajouter une date", { "data-act": "date" }));
+    }
+    const bt = td.querySelector("[data-bouton]");
+    if (bt) {
+      bt.tabIndex = 0; bt.setAttribute("role", "button"); bt.title = "Cliquer pour modifier le bouton et son lien";
+      if (!urlPropre(b.lien)) bt.after(h("div", { class: "ui pastille" }, bouton("ui", "Lien d'inscription à ajouter", { "data-act": "lien" })));
+    }
+    if (b.type === "separateur") td.title = "Trait de séparation";
+  });
+  mail.querySelectorAll("td[data-insere]").forEach(td => td.append(bouton("ui plus", "+", { "data-act": "inserer", title: "Ajouter un bloc ici", "aria-label": "Ajouter un bloc ici" })));
+  const fin = mail.querySelector("td[data-fin]");
+  if (fin) fin.append(h("div", { class: "ui fin" }, [bouton("ui fantome fort", "+ Ajouter une formation", { "data-act": "fin-formation" }), bouton("ui fantome", "+ Ajouter autre chose", { "data-act": "fin-autre" })]));
+  const zl = mail.querySelector('td[data-zone="logos"]'); if (zl) { zl.tabIndex = 0; zl.setAttribute("role", "button"); zl.title = "Cliquer pour régler les logos"; if (!S.reglages.logos.length) zl.append(bouton("ui fantome", "+ Ajouter un logo", {})); }
+  const zp = mail.querySelector("[data-liens]"); if (zp) { zp.tabIndex = 0; zp.setAttribute("role", "button"); zp.title = "Cliquer pour régler ces liens"; }
+  const tp = mail.querySelector('td[data-zone="pied"]'); if (tp && S.actif === "@pied") tp.classList.add("actif");
+}
+function activer(id) {
+  if (S.actif === id) { majBarre(); return; }
+  S.actif = id; modeLien = false;
+  mail.querySelectorAll("td.actif").forEach(t => t.classList.remove("actif"));
+  const td = tdActif(); if (td) td.classList.add("actif");
+  majBarre(); majAide();
+}
+function tdActif() {
+  if (!S.actif || S.mode !== "edition") return null;
+  return S.actif === "@pied" ? mail.querySelector('td[data-zone="pied"]') : mail.querySelector('td[data-bid="' + S.actif + '"]');
+}
+const champDe = n => n && n.closest ? n.closest("[data-champ],[data-pied],[data-meta]") : null;
+function lireChamp(el) {
+  const riche = el.hasAttribute("data-riche");
+  if (!el.textContent.trim() && el.innerHTML !== "") el.innerHTML = "";
+  const val = riche ? serialiser(el) : el.textContent.replace(/\s+/g, " ");
+  if (el.hasAttribute("data-pied")) { S.reglages.pied.html = val; planReglages(false); return; }
+  if (el.dataset.meta) S.m[el.dataset.meta] = val;
+  else { const td = el.closest("td[data-bid]"), b = td && blocPar(td.getAttribute("data-bid")); if (!b) return; b[el.dataset.champ] = val; }
+  S.touche = true; planSauvegarde(); majAssistant();
+}
+
+let avant = null, avantPousse = true;
+scene.addEventListener("focusin", e => {
+  const c = champDe(e.target);
+  if (c) { avant = clone(S.m); avantPousse = false; if (c.hasAttribute("data-riche")) dernierRiche = c; }
+  const td = e.target.closest && e.target.closest("td[data-bid]");
+  modeLien = false;
+  if (td) activer(td.getAttribute("data-bid")); else if (e.target.closest && e.target.closest('td[data-zone="pied"]')) activer("@pied");
+  majBarre();
+});
+scene.addEventListener("focusout", () => setTimeout(() => { if (!modeLien) majBarre(); }, 0));
+scene.addEventListener("input", e => {
+  const c = champDe(e.target); if (!c) return;
+  if (!avantPousse && avant && !c.hasAttribute("data-pied")) { histo.push(avant); avantPousse = true; majAnnuler(); }
+  lireChamp(c); placerBarre();
+});
+scene.addEventListener("beforeinput", e => { const c = champDe(e.target); if (c && !c.hasAttribute("data-riche") && /^format/.test(e.inputType || "")) e.preventDefault(); });
+scene.addEventListener("paste", e => {
+  const c = champDe(e.target); if (!c) return;
+  e.preventDefault();
+  let t = (e.clipboardData || window.clipboardData).getData("text/plain") || "";
+  if (!c.hasAttribute("data-riche")) t = t.replace(/\s+/g, " ");
+  document.execCommand("insertText", false, t);
+});
+scene.addEventListener("keydown", e => {
+  const c = champDe(e.target);
+  if (c && e.key === "Enter") {
+    e.preventDefault();
+    if (c.hasAttribute("data-riche")) { document.execCommand("insertLineBreak"); return; }
+    const tous = [...scene.querySelectorAll("[contenteditable]")], i = tous.indexOf(c);
+    if (tous[i + 1]) tous[i + 1].focus();
+    return;
+  }
+  if (!c && (e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("role") === "button" && e.target.tagName !== "BUTTON") { e.preventDefault(); e.target.click(); }
+});
+scene.addEventListener("click", e => {
+  if (S.mode !== "edition") return;
+  const t = e.target; if (!t.closest) return;
+  const td = t.closest("td[data-bid]"), id = td && td.getAttribute("data-bid"), b = id && blocPar(id);
+  const act = t.closest("[data-act]"), a = act && act.getAttribute("data-act");
+  if (a === "inserer") { const n = +act.parentNode.getAttribute("data-insere"); paletteBlocs(() => mail.querySelector('td[data-insere="' + n + '"] button'), n); return; }
+  if (a === "fin-formation") { ajouterBloc("formation", S.m.blocs.length); return; }
+  if (a === "fin-autre") { paletteBlocs(() => mail.querySelector('[data-act="fin-autre"]'), S.m.blocs.length); return; }
+  if (t.closest('td[data-zone="logos"]')) { ouvrirReglages("regl-logos"); return; }
+  if (t.closest("[data-liens]")) { ouvrirReglages("regl-pied"); return; }
+  if (!b) { if (!t.closest('td[data-zone="pied"]') && !t.closest(".boite")) activer(null); return; }
+  activer(id);
+  if (a === "date") { const s = nouvelleSeance(); const der = b.seances[b.seances.length - 1]; if (der) { s.modalite = der.modalite; s.lieu = der.lieu; } changer(() => b.seances.push(s)); popSeance(id, s.id, true); return; }
+  if (a === "lien" || t.closest("[data-bouton]")) { popBouton(id); return; }
+  const ps = t.closest("[data-seance]"); if (ps) popSeance(id, ps.getAttribute("data-seance"));
+});
+scene.addEventListener("scroll", () => { placerBarre(); placerPop(); }, { passive: true });
+addEventListener("resize", () => { placerBarre(); placerPop(); });
+
+/* ---------- barre du bloc actif ---------- */
+let dernierRiche = null, modeLien = false, plageLien = null;
+const garde = { onmousedown: e => e.preventDefault() };
+function outil(texte, titre, fn, extra) { return h("button", Object.assign({ type: "button", title: titre, "aria-label": titre, onclick: fn }, garde, extra || {}), texte); }
+function majBarre() {
+  const td = tdActif();
+  if (!td) { barre.hidden = true; return; }
+  const b = S.actif === "@pied" ? null : blocPar(S.actif);
+  const aRiche = !!td.querySelector("[data-riche]");
+  const dansRiche = dernierRiche && document.activeElement === dernierRiche;
+  barre.textContent = "";
+  if (modeLien) {
+    const url = h("input", { type: "url", id: "barre-url", placeholder: "Collez l'adresse du lien : https://…", "aria-label": "Adresse du lien" });
+    const lienActuel = plageLien && plageLien.startContainer.parentNode.closest && plageLien.startContainer.parentNode.closest("a");
+    if (lienActuel) url.value = lienActuel.getAttribute("href") || "";
+    const finir = poser => {
+      modeLien = false;
+      const champ = dernierRiche; if (!champ || !champ.isConnected) { majBarre(); return; }
+      champ.focus(); const sel = getSelection(); if (plageLien) { sel.removeAllRanges(); sel.addRange(plageLien); }
+      const href = urlPropre(url.value);
+      if (poser && href) {
+        if (sel.isCollapsed) { const a = h("a", { href, text: href }); sel.getRangeAt(0).insertNode(a); sel.collapse(a, 1); }
+        else document.execCommand("createLink", false, href);
+        lireChamp(champ);
+      }
+      majBarre();
+    };
+    url.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); finir(true); } if (e.key === "Escape") finir(false); });
+    barre.append(url, h("button", { type: "button", class: "fort", text: "Valider", onclick: () => finir(true) }), h("button", { type: "button", text: "Annuler", onclick: () => finir(false) }));
+    barre.hidden = false; placerBarre(); url.focus(); return;
+  }
+  barre.append(h("span", { class: "nom", text: b ? TYPES[b.type] : "Pied de mail" }));
+  if (aRiche) {
+    const fmt = (c) => () => { if (!dernierRiche) return; document.execCommand(c); lireChamp(dernierRiche); };
+    const off = dansRiche ? {} : { disabled: true };
+    barre.append(h("span", { class: "sep" }),
+      outil(h("strong", { text: "G" }), "Mettre en gras le texte sélectionné", fmt("bold"), off),
+      outil(h("em", { text: "I" }), "Mettre en italique le texte sélectionné", fmt("italic"), off),
+      outil("Lien", "Transformer le texte sélectionné en lien", () => { const sel = getSelection(); plageLien = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null; modeLien = true; majBarre(); }, off),
+      outil("Retirer le lien", "Retirer le lien du texte sélectionné", fmt("unlink"), off));
+  }
+  if (b) {
+    const i = S.m.blocs.indexOf(b);
+    if (b.type === "texte") barre.append(h("span", { class: "sep" }), outil("Encadré", "Afficher ce texte dans un encadré coloré", () => changer(() => { b.style = b.style === "encadre" ? "normal" : "encadre"; }), { "aria-pressed": b.style === "encadre" ? "true" : "false" }));
+    barre.append(h("span", { class: "sep" }),
+      outil("↑", "Monter ce bloc", () => deplacer(i, -1), i === 0 ? { disabled: true } : {}),
+      outil("↓", "Descendre ce bloc", () => deplacer(i, 1), i === S.m.blocs.length - 1 ? { disabled: true } : {}),
+      outil("Dupliquer", "Créer une copie de ce bloc juste en dessous", () => { const c = clone(b); c.id = uid(); (c.seances || []).forEach(s => s.id = uid()); changer(() => S.m.blocs.splice(i + 1, 0, c)); voir(c.id); }),
+      outil("Supprimer", "Supprimer ce bloc", () => { changer(() => S.m.blocs.splice(i, 1)); S.actif = null; majBarre(); majAide(); toast("Bloc « " + TYPES[b.type] + " » supprimé.", "Annuler", annuler); }, { class: "danger" }));
+  }
+  barre.hidden = false; placerBarre();
+}
+function placerBarre() {
+  const td = tdActif(); if (!td || barre.hidden) return;
+  const r = td.getBoundingClientRect(), sc = scene.getBoundingClientRect();
+  if (r.bottom < sc.top + 30 || r.top > sc.bottom - 10) { barre.style.visibility = "hidden"; return; }
+  barre.style.visibility = "visible";
+  barre.style.maxWidth = Math.max(260, Math.min(r.width, sc.width - 16)) + "px";
+  const hb = barre.offsetHeight;
+  barre.style.top = Math.max(sc.top + 6, r.top - hb - 4) + "px";
+  barre.style.left = Math.max(sc.left + 8, Math.min(r.left, innerWidth - barre.offsetWidth - 8)) + "px";
+}
+function deplacer(i, d) { const x = S.m.blocs[i]; changer(() => { S.m.blocs.splice(i, 1); S.m.blocs.splice(i + d, 0, x); }); voir(x.id); }
+function voir(id, champ) {
+  activer(id);
+  const td = tdActif(); if (!td) return;
+  td.scrollIntoView({ block: "center" });
+  td.classList.remove("eclair"); void td.offsetWidth; td.classList.add("eclair");
+  const f = champ ? td.querySelector('[data-champ="' + champ + '"]') : null; if (f) f.focus({ preventScroll: true });
+  placerBarre();
+}
+function ajouterBloc(type, index) {
+  const b = nouveauBloc(type);
+  changer(() => S.m.blocs.splice(index, 0, b));
+  fermerPop(); voir(b.id, b.type === "texte" ? "html" : (b.type === "separateur" || b.type === "bouton" ? null : "titre"));
+  if (type === "bouton") popBouton(b.id);
+}
+
+/* ---------- bulles ---------- */
+let pop = null;
+function fermerPop() { if (pop) { pop.el.remove(); pop = null; } }
+function ouvrirPop(ancre, titre, remplir) {
+  fermerPop();
+  const corps = h("div", { class: "pop-corps" });
+  const el = h("div", { class: "pop", role: "dialog", "aria-label": titre }, [
+    h("div", { class: "pop-tete" }, [h("strong", { text: titre }), h("button", { type: "button", class: "btn mini", text: "Terminé", onclick: fermerPop })]), corps]);
+  pop = { el, ancre, modifie: false };
+  remplir(corps); calques.append(el); placerPop();
+  const f = el.querySelector("[data-auto]") || el.querySelector("input,button.choix"); if (f) f.focus({ preventScroll: true });
+}
+function placerPop() {
+  if (!pop) return;
+  const a = pop.ancre(); if (!a || !a.isConnected) { fermerPop(); return; }
+  const r = a.getBoundingClientRect(), w = pop.el.offsetWidth, hh = pop.el.offsetHeight;
+  let top = r.bottom + 8; if (top + hh > innerHeight - 8) top = Math.max(8, r.top - hh - 8);
+  pop.el.style.top = top + "px";
+  pop.el.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + "px";
+}
+function changerPop(fn) { if (pop && !pop.modifie) { marquer(); pop.modifie = true; } fn(); S.touche = true; rendreMail(); majAssistant(); planSauvegarde(); }
+document.addEventListener("mousedown", e => { if (pop && !pop.el.contains(e.target)) { const a = pop.ancre(); if (!(a && a.contains(e.target))) fermerPop(); } }, true);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (pop) { fermerPop(); return; } const v = document.querySelector(".voile"); if (v) v.remove(); }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !champDe(e.target) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); annuler(); }
+});
+function champ(label, input, aide) { return h("div", { class: "champ" }, [h("label", { for: input.id, text: label }), input, aide ? h("p", { class: "aide", text: aide }) : null]); }
+function saisie(id, val, on, attrs) { const i = h("input", Object.assign({ type: "text", id, value: val == null ? "" : val, autocomplete: "off" }, attrs || {})); i.addEventListener("input", () => on(i.value)); return i; }
+
+const DESCR = { texte: "Un paragraphe libre : introduction, rappel, information.", rubrique: "Un grand titre pour annoncer une partie du mail.", formation: "Intitulé, public, présentation, dates et bouton d'inscription.", bouton: "Un bouton seul, vers la page de votre choix.", separateur: "Un trait fin entre deux parties." };
+function paletteBlocs(ancre, index) {
+  ouvrirPop(ancre, "Que voulez-vous ajouter ?", c => {
+    ["formation", "texte", "rubrique", "bouton", "separateur"].forEach(t => c.append(h("button", { type: "button", class: "choix", onclick: () => ajouterBloc(t, index) }, [h("strong", { text: TYPES[t] }), h("span", { text: DESCR[t] })])));
+  });
+}
+function popSeance(bid, sid, nouvelle) {
+  const b = blocPar(bid), s = b && b.seances.find(x => x.id === sid); if (!s) return;
+  ouvrirPop(() => mail.querySelector('[data-seance="' + sid + '"]'), nouvelle ? "Nouvelle date" : "Date et horaires", c => {
+    const p = "pop-" + sid + "-";
+    const date = saisie(p + "date", s.date, v => changerPop(() => { s.date = v; }), { type: "date", "data-auto": "" });
+    const seg = h("div", { class: "segment plein", role: "group", "aria-label": "Modalité" });
+    const majSeg = () => { seg.textContent = ""; Object.keys(MODALITES).forEach(k => seg.append(h("button", { type: "button", "aria-pressed": s.modalite === k ? "true" : "false", text: MODALITES[k][1], onclick: () => { changerPop(() => { s.modalite = k; }); majSeg(); } }))); };
+    majSeg();
+    const debut = saisie(p + "debut", s.debut, v => changerPop(() => { s.debut = v; }), { type: "time" });
+    const fin = saisie(p + "fin", s.fin, v => changerPop(() => { s.fin = v; }), { type: "time" });
+    c.append(champ("Jour", date, "Le jour de la semaine s'écrit tout seul."), h("div", { class: "champ" }, [h("span", { class: "legende", text: "Modalité" }), seg]), h("div", { class: "duo" }, [champ("Début", debut), champ("Fin", fin)]));
+    const vus = new Set(), paires = [];
+    S.m.blocs.forEach(x => (x.seances || []).forEach(y => { const k = y.debut + "|" + y.fin; if (y !== s && heure(y.debut) && heure(y.fin) && !vus.has(k)) { vus.add(k); paires.push(y); } }));
+    if (paires.length) c.append(h("div", { class: "champ" }, [h("span", { class: "legende", text: "Horaires déjà utilisés dans ce mail" }), h("div", { class: "puces" }, paires.slice(0, 4).map(y => h("button", { type: "button", class: "btn mini", text: heure(y.debut) + " – " + heure(y.fin), onclick: () => { debut.value = y.debut; fin.value = y.fin; changerPop(() => { s.debut = y.debut; s.fin = y.fin; }); } })))]));
+    c.append(champ("Lieu ou précision (facultatif)", saisie(p + "lieu", s.lieu, v => changerPop(() => { s.lieu = v; }), { placeholder: "ex. Reims, salle 2" })),
+      h("button", { type: "button", class: "btn mini danger", text: "Supprimer cette date", onclick: () => { changerPop(() => { b.seances = b.seances.filter(x => x !== s); }); fermerPop(); } }));
+  });
+}
+function popBouton(bid) {
+  const b = blocPar(bid); if (!b) return;
+  ouvrirPop(() => mail.querySelector('td[data-bid="' + bid + '"] [data-bouton]'), b.type === "formation" ? "Bouton d'inscription" : "Bouton", c => {
+    const p = "pop-" + bid + "-";
+    const test = h("a", { target: "_blank", rel: "noopener", text: "Ouvrir ce lien pour le vérifier" });
+    const majTest = () => { const u = urlPropre(b.lien); test.hidden = !/^https?:/i.test(u); if (u) test.href = u; };
+    majTest();
+    c.append(
+      champ("Lien d'inscription", saisie(p + "lien", b.lien, v => { changerPop(() => { b.lien = v.trim(); }); majTest(); }, { type: "url", placeholder: "Collez ici l'adresse : https://…", "data-auto": "" }), "L'adresse de la page ouverte quand le destinataire clique sur le bouton."),
+      h("p", { class: "aide" }, test),
+      h("div", { class: "duo" }, [
+        champ("Texte du bouton", saisie(p + "bouton", b.bouton, v => changerPop(() => { b.bouton = v; }), { placeholder: "Je m'inscris" })),
+        champ("Code affiché dessous", saisie(p + "code", b.code, v => changerPop(() => { b.code = v; }), { placeholder: "ex. HR3" }))
+      ]));
+  });
+}
+
+/* ---------- assistant ---------- */
+const AIDE = {
+  "": ["Comment modifier le mail", "Cliquez sur n'importe quel texte du mail et tapez. Le rond « + » entre deux parties ajoute un bloc à cet endroit."],
+  texte: ["Texte", "Tapez directement. Entrée va à la ligne. Pour mettre en gras ou créer un lien, sélectionnez les mots puis utilisez la barre au-dessus du bloc."],
+  rubrique: ["Titre de rubrique", "Un titre court suffit : « Formation à la une », « Les prochaines dates »…"],
+  formation: ["Formation", "Cliquez sur une date pour changer le jour, l'horaire ou la modalité. Cliquez sur le bouton bleu pour coller le lien d'inscription et le code."],
+  bouton: ["Bouton", "Cliquez sur le bouton pour changer son texte et son lien."],
+  separateur: ["Trait de séparation", "Il aère le mail entre deux formations. La barre au-dessus permet de le déplacer ou de le supprimer."],
+  "@pied": ["Pied de mail", "Votre signature. Elle est reprise dans tous les mailings."]
+};
+function majAide() {
+  const b = S.actif && S.actif !== "@pied" ? blocPar(S.actif) : null;
+  const a = AIDE[S.actif === "@pied" ? "@pied" : (b ? b.type : "")];
+  $("aide-titre").textContent = a[0]; $("aide-texte").textContent = a[1];
+}
+function majAssistant() {
+  const v = verifications(S.m, S.reglages), z = $("points");
+  z.textContent = "";
+  $("etat").className = "carte etat " + (v.length ? "encours" : "pret");
+  $("etat-titre").textContent = v.length ? (v.length > 1 ? "Encore " + v.length + " points à compléter" : "Encore 1 point à compléter") : "Le mail est complet";
+  $("etat-texte").textContent = v.length ? "Cliquez sur une ligne : l'outil vous emmène au bon endroit." : "Vous pouvez l'envoyer vers Brevo avec le bouton bleu en haut à droite.";
+  v.forEach(x => z.append(h("li", null, h("button", { type: "button", text: x.msg, onclick: () => resoudre(x) }))));
+  const n = $("compte-points"); n.textContent = v.length ? String(v.length) : "✓"; n.classList.toggle("ok", !v.length);
+}
+function resoudre(x) {
+  if (S.mode !== "edition") choisirMode("edition");
+  const v = document.querySelector(".voile"); if (v) v.remove();
+  if (x.vers === "@objet") { $("meta-objet").scrollIntoView({ block: "center" }); $("meta-objet").focus(); return; }
+  if (x.vers === "@logos") { ouvrirReglages("regl-logos"); return; }
+  voir(x.vers, x.champ);
+  if (x.bouton) popBouton(x.vers); else if (x.seance) popSeance(x.vers, x.seance);
+}
+
+/* ---------- réglages (volet) ---------- */
+function reduireImage(fichier) {
+  return new Promise((ok, ko) => {
+    const lect = new FileReader();
+    lect.onerror = () => ko(new Error("lecture"));
+    lect.onload = () => {
+      const img = new Image();
+      img.onerror = () => ko(new Error("image"));
+      img.onload = () => {
+        const k = Math.min(1, 440 / img.naturalWidth);
+        const c = h("canvas", { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) });
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        let d = c.toDataURL("image/png"); if (d.length > 180000) d = c.toDataURL("image/jpeg", 0.85);
+        d.length > 240000 ? ko(new Error("lourd")) : ok(d);
+      };
+      img.src = lect.result;
+    };
+    lect.readAsDataURL(fichier);
+  });
+}
+function ouvrirReglages(ancre) {
+  fermerPop();
+  let voile = document.querySelector(".voile.volet"); if (voile) voile.remove();
+  const P = h("div", { class: "volet-corps" });
+  voile = h("div", { class: "voile volet", onclick: e => { if (e.target === voile) voile.remove(); } }, h("aside", { class: "tiroir", role: "dialog", "aria-modal": "true", "aria-labelledby": "regl-titre" }, [
+    h("div", { class: "tiroir-tete" }, [h("h2", { id: "regl-titre", text: "Réglages communs à tous les mailings" }), h("button", { type: "button", class: "btn", text: "Fermer", onclick: () => voile.remove() })]), P]));
+  calques.append(voile);
+  const dessiner = () => {
+    const R = S.reglages; P.textContent = "";
+    const zLogos = h("div", { class: "pile" });
+    R.logos.forEach((l, i) => {
+      const p = "l-" + l.id + "-", ap = S.apercus[l.id];
+      const fichier = h("input", { type: "file", id: p + "fichier", accept: "image/*", hidden: true });
+      fichier.addEventListener("change", async () => {
+        const f = fichier.files[0]; if (!f) return;
+        try { const d = await reduireImage(f); S.apercus[l.id] = d; rendreMail(); dessiner(); await pret; await store.apercu(l.id, d); statut(mentionOk()); }
+        catch (e) { statut(e && e.message === "lourd" ? "Image trop lourde pour l'aperçu : choisissez-en une plus petite." : (e && e.code ? messageErreur(e) : "Cette image n'a pas pu être lue."), true); }
+      });
+      zLogos.append(h("div", { class: "logo-ligne" }, [
+        h("div", { class: "entre" }, [h("strong", { text: "Logo " + (i + 1) }), h("button", { class: "btn mini danger", type: "button", text: "Retirer", onclick: () => { R.logos.splice(i, 1); delete S.apercus[l.id]; pret.then(() => store.apercu(l.id, null)).catch(() => {}); planReglages(); dessiner(); } })]),
+        champ("Adresse de l'image en ligne", saisie(p + "url", l.url, v => { l.url = v.trim(); planReglages(); }, { type: "url", placeholder: "https://…" }), "Celle de la bibliothèque d'images de Brevo. Sans elle, le logo n'apparaît pas dans le mail envoyé."),
+        h("div", { class: "duo" }, [
+          champ("Description", saisie(p + "alt", l.alt, v => { l.alt = v; planReglages(); })),
+          champ("Largeur (pixels)", saisie(p + "larg", l.largeur, v => { l.largeur = Math.min(560, Math.max(40, +v || 140)); planReglages(); }, { type: "number", min: "40", max: "560", step: "5" }))
+        ]),
+        h("div", { class: "logo-vignette" }, [ap ? h("img", { src: ap, alt: "" }) : h("span", { text: "Pas encore d'image dans l'aperçu." }), h("button", { class: "btn mini", type: "button", text: ap ? "Changer l'image de l'aperçu" : "Choisir l'image pour l'aperçu", onclick: () => fichier.click() }), fichier])
+      ]));
+    });
+    if (R.logos.length < 5) zLogos.append(h("button", { class: "btn", type: "button", text: "+ Ajouter un logo", onclick: () => { R.logos.push({ id: "logo-" + uid(), alt: "", url: "", largeur: 140 }); planReglages(); dessiner(); } }));
+    const collage = h("textarea", { id: "regl-collage", rows: "3", placeholder: "Collez ici le code HTML d'un mail déjà envoyé avec Brevo" });
+    const trouv = h("div", { class: "pile" });
+    const chercher = () => {
+      trouv.textContent = "";
+      const doc = new DOMParser().parseFromString(collage.value, "text/html");
+      const vus = new Set(), imgs = [...doc.querySelectorAll("img")].filter(im => { const s = im.getAttribute("src") || ""; if (!/^https?:/i.test(s) || vus.has(s)) return false; vus.add(s); return true; }).slice(0, 12);
+      if (!imgs.length) { trouv.append(h("p", { class: "aide", text: "Aucune image en ligne trouvée dans ce code." })); return; }
+      imgs.forEach(im => {
+        const src = im.getAttribute("src");
+        trouv.append(h("div", { class: "trouvaille" }, [h("code", { text: (im.getAttribute("alt") ? im.getAttribute("alt") + " : " : "") + src })].concat(
+          R.logos.map((l, i) => h("button", { class: "btn mini", type: "button", text: "Utiliser pour le logo " + (i + 1), onclick: () => { l.url = src; if (!l.alt && im.getAttribute("alt")) l.alt = im.getAttribute("alt"); const w = +im.getAttribute("width"); if (w >= 40 && w <= 560) l.largeur = w; planReglages(); dessiner(); } })))));
+      });
+    };
+    P.append(h("section", { class: "reglage", id: "regl-logos" }, [h("h3", { text: "Logos en tête du mail" }), zLogos,
+      h("div", { class: "champ" }, [h("label", { for: "regl-collage", text: "Astuce : retrouver les adresses dans un ancien mail" }), collage, h("div", null, h("button", { class: "btn", type: "button", text: "Chercher les images", onclick: chercher })), trouv])]));
+    const coul = (cle, label) => { const i = h("input", { type: "color", id: "c-" + cle, value: couleurOk(R.couleurs[cle], CHARTE[cle]) }); i.addEventListener("input", () => { R.couleurs[cle] = i.value; planReglages(); }); return champ(label, i); };
+    P.append(h("section", { class: "reglage" }, [h("h3", { text: "Couleurs" }), h("div", { class: "couleurs" }, [coul("titre", "Titres"), coul("accent", "Boutons, dates, liens"), coul("texte", "Texte"),
+      h("button", { class: "btn", type: "button", text: "Couleurs de la charte", onclick: () => { R.couleurs = clone(CHARTE); planReglages(); dessiner(); } })])]));
+    const coche = (id, label, val, on) => { const c = h("input", { type: "checkbox", id }); c.checked = val; c.addEventListener("change", () => on(c.checked)); return h("label", { for: id, class: "coche" }, [c, label]); };
+    P.append(h("section", { class: "reglage", id: "regl-pied" }, [h("h3", { text: "Liens en bas du mail" }),
+      h("p", { class: "aide", text: "La signature se modifie directement dans le mail, tout en bas." }),
+      coche("pied-desinscription", "Lien de désinscription Brevo", R.pied.desinscription, v => { R.pied.desinscription = v; planReglages(); }),
+      champ("Texte de ce lien", saisie("pied-texte", R.pied.texteDesinscription, v => { R.pied.texteDesinscription = v; planReglages(); })),
+      coche("pied-miroir", "Lien « Voir ce message dans le navigateur »", R.pied.miroir, v => { R.pied.miroir = v; planReglages(); })]));
+  };
+  dessiner();
+  const cible = ancre && $(ancre); if (cible) cible.scrollIntoView({ block: "start" });
+}
+
+/* ---------- mes mailings ---------- */
+let cache = {};
+function ouvrir(m, existe) {
+  S.m = m; S.existe = existe; S.touche = false; S.actif = null; histo.length = 0; majAnnuler();
+  fermerPop(); rendreMeta(); rendreMail(); majAssistant(); majAide(); scene.scrollTop = 0;
+}
+function garderCourant() { if (S.existe || S.touche) cache[S.m.id] = clone(S.m); }
+async function creer(m) { await vider(); garderCourant(); ouvrir(m, false); S.touche = true; planSauvegarde(); $("nom-mailing").focus(); $("nom-mailing").select(); }
+function panneauMailings() {
+  ouvrirPop(() => $("btn-mailings"), "Mes mailings", c => {
+    const tri = S.liste.filter(x => x.id !== S.m.id).sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""));
+    c.append(h("div", { class: "courant" }, [h("span", { text: "Ouvert en ce moment" }), h("strong", { text: S.m.titre || "Sans nom" })]));
+    c.append(h("button", { type: "button", class: "choix", onclick: () => { const m = clone(S.m); m.id = uid(); m.titre = "Copie de " + (m.titre || "Sans nom"); m.blocs.forEach(b => { b.id = uid(); (b.seances || []).forEach(s => s.id = uid()); }); creer(m); } }, [h("strong", { text: "Repartir de ce mailing" }), h("span", { text: "Une copie à adapter : le plus rapide pour le mois suivant." })]));
+    c.append(h("button", { type: "button", class: "choix", onclick: () => creer(mailingVierge()) }, [h("strong", { text: "Nouveau mailing vierge" }), h("span", { text: "Les logos, un mot d'accueil et une formation à remplir." })]));
+    if (tri.length) c.append(h("span", { class: "legende", text: "Rouvrir un mailing" }));
+    tri.forEach(x => {
+      const d = x.majLe ? new Date(x.majLe) : null;
+      c.append(h("button", { type: "button", class: "choix", onclick: async () => { await vider(); const m = cache[x.id]; if (!m) return; delete cache[x.id]; garderCourant(); ouvrir(clone(m), true); } }, [h("strong", { text: x.titre || "Sans nom" }), h("span", { text: d && !isNaN(d) ? "Modifié le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "" })]));
+    });
+    let arme = false;
+    const suppr = h("button", { type: "button", class: "btn mini danger", text: "Supprimer le mailing ouvert", onclick: async () => {
+      if (!arme) { arme = true; suppr.textContent = "Confirmer la suppression définitive"; suppr.classList.add("confirme"); return; }
+      clearTimeout(tSave); sale = false; if (pSave) await pSave;
+      const id = S.m.id;
+      try { if (S.existe) await store.supprimer(id); } catch (err) { statut(messageErreur(err), true); return; }
+      S.liste = S.liste.filter(x => x.id !== id); delete cache[id];
+      const reste = S.liste.slice().sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""))[0];
+      if (reste && cache[reste.id]) { const m = cache[reste.id]; delete cache[reste.id]; ouvrir(clone(m), true); } else ouvrir(mailingVierge(), false);
+      statut("Mailing supprimé.");
+    } });
+    c.append(suppr);
+  });
+}
+$("btn-mailings").addEventListener("click", () => { if (pop && pop.ancre() === $("btn-mailings")) fermerPop(); else panneauMailings(); });
+$("nom-mailing").addEventListener("input", e => { S.m.titre = e.target.value; S.touche = true; planSauvegarde(); });
+$("btn-annuler").addEventListener("click", annuler);
+$("btn-reglages").addEventListener("click", () => ouvrirReglages());
+
+/* ---------- envoi vers Brevo ---------- */
+function codeComplet() { return genererMail(S.m, S.reglages, S.apercus, "export"); }
+function eclairBouton(b, txt) { const o = b.dataset.o || (b.dataset.o = b.textContent); b.textContent = txt; setTimeout(() => { b.textContent = o; }, 2000); }
+async function copier(texte, b) { try { await navigator.clipboard.writeText(texte); eclairBouton(b, "Copié ✓"); return true; } catch (e) { return false; } }
+function ouvrirEnvoi() {
+  fermerPop();
+  const v = verifications(S.m, S.reglages);
+  const fermer = () => voile.remove();
+  const zone = h("textarea", { id: "code-html", readonly: true, spellcheck: "false", "aria-label": "Code HTML du mail" }); zone.value = codeComplet();
+  const secours = h("details", { class: "secours" }, [h("summary", { text: "Voir le code" }), zone]);
+  const etape = (n, titre, kids) => h("li", { class: "etape" }, [h("span", { class: "num", text: String(n) }), h("div", { class: "etape-corps" }, [h("strong", { text: titre })].concat(kids))]);
+  const bObjet = bouton("btn", "Copier l'objet", { onclick: async () => { if (!(await copier(S.m.objet, bObjet))) toast("Copie refusée par le navigateur : sélectionnez l'objet à la main."); } });
+  const bCode = bouton("btn primaire", "Copier le code du mail", { onclick: async () => { if (!(await copier(zone.value, bCode))) { secours.open = true; zone.focus(); zone.select(); toast("Copie refusée par le navigateur : le code est sélectionné, faites Ctrl + C."); } } });
+  const actions = [bCode];
+  if (S.dl) actions.push(bouton("btn", "Télécharger le fichier .html", { onclick: async e => {
+    const nom = (S.m.titre || "mailing").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "mailing";
+    try { await S.dl.save({ filename: nom + ".html", data: codeComplet() }); eclairBouton(e.currentTarget, "Fichier enregistré ✓"); } catch (err) { if (!err || err.code !== "declined") toast("Téléchargement impossible ici : utilisez « Copier le code du mail »."); }
+  } }));
+  const voile = h("div", { class: "voile", onclick: e => { if (e.target === voile) fermer(); } }, h("div", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-labelledby": "envoi-titre" }, [
+    h("div", { class: "entre" }, [h("h2", { id: "envoi-titre", text: "Envoyer vers Brevo" }), bouton("btn", "Fermer", { onclick: fermer })]),
+    h("ol", { class: "etapes" }, [
+      etape(1, v.length ? (v.length > 1 ? v.length + " points restent à compléter" : "1 point reste à compléter") : "Le mail est complet",
+        v.length ? [h("ul", { class: "points" }, v.map(x => h("li", null, h("button", { type: "button", text: x.msg, onclick: () => resoudre(x) })))), h("p", { class: "aide", text: "Vous pouvez copier le code malgré tout." })] : [h("p", { class: "aide", text: "Aucun oubli détecté." })]),
+      etape(2, "Dans Brevo, créez la campagne et collez l'objet", [h("p", { class: "objet", text: S.m.objet || "(objet vide)" }), h("div", { class: "rangee" }, bObjet)]),
+      etape(3, "Collez le code dans l'éditeur HTML de Brevo", [h("p", { class: "aide", text: "À l'étape de conception du mail, choisissez l'éditeur de code HTML, effacez son contenu et collez." }), h("div", { class: "rangee" }, actions), secours]),
+      etape(4, "Envoyez-vous un test depuis Brevo avant l'envoi réel", [h("p", { class: "aide", text: "Vérifiez les logos et cliquez sur chaque bouton d'inscription." })])
+    ])
+  ]));
+  calques.append(voile); bCode.focus();
+}
+$("btn-envoi").addEventListener("click", ouvrirEnvoi);
+let tToast = null;
+function toast(msg, action, fn) {
+  document.querySelectorAll(".toast").forEach(t => t.remove()); clearTimeout(tToast);
+  const t = h("div", { class: "toast", role: "status" }, [h("span", { text: msg }), action ? h("button", { type: "button", text: action, onclick: () => { t.remove(); fn(); } }) : null]);
+  calques.append(t); tToast = setTimeout(() => t.remove(), 7000);
+}
+
+/* ---------- modes ---------- */
+function choisirMode(mode, tel) {
+  S.mode = mode; if (tel != null) S.tel = tel;
+  $("mode-edition").setAttribute("aria-pressed", mode === "edition");
+  $("mode-final").setAttribute("aria-pressed", mode === "final");
+  $("mode-ordi").setAttribute("aria-pressed", !S.tel);
+  $("mode-tel").setAttribute("aria-pressed", S.tel);
+  $("bandeau-final").hidden = mode === "edition";
+  fermerPop(); rendreMail();
+}
+$("mode-edition").addEventListener("click", () => choisirMode("edition"));
+$("mode-final").addEventListener("click", () => choisirMode("final"));
+$("mode-ordi").addEventListener("click", () => choisirMode("final", false));
+$("mode-tel").addEventListener("click", () => choisirMode("final", true));
+$("retour-edition").addEventListener("click", () => choisirMode("edition"));
+$("fermer-guide").addEventListener("click", () => { $("guide").hidden = true; try { localStorage.setItem(CLE + ".guide", "vu"); } catch (e) {} });
+$("btn-points").addEventListener("click", () => document.body.classList.toggle("assistant-ouvert"));
+
+/* ---------- démarrage ---------- */
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+const limite = (p, ms) => Promise.race([p, attendre(ms).then(() => { throw new Error("delai"); })]);
+async function demarrer() {
+  try { if (localStorage.getItem(CLE + ".guide") === "vu") $("guide").hidden = true; } catch (e) {}
+  rendreEditable($("meta-objet"), false); rendreEditable($("meta-apercu"), false);
+  rendreMeta(); rendreMail(); majAssistant(); majAide(); majAnnuler();
+  let db = null, dl = null;
+  try {
+    for (let i = 0; i < 10 && !(window.claude && window.claude.use); i++) await attendre(150);
+    if (window.claude && window.claude.use) [db, dl] = await Promise.all([window.claude.use("db"), window.claude.use("downloads")]);
+  } catch (e) {}
+  if (dl) S.dl = dl;
+  else S.dl = { save: async ({ filename, data }) => {
+    const url = URL.createObjectURL(new Blob([data], { type: "text/html;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } };
+  let donnees = null;
+  if (db) { try { donnees = await limite(store.charger(db), 10000); S.db = db; } catch (e) { donnees = null; } }
+  if (!donnees) { S.local = true; try { donnees = await store.charger(null); } catch (e) { donnees = { reglages: null, mailings: [], apercus: {} }; } }
+  const piedSaisi = S.reglages.pied.html !== reglagesDefaut().pied.html ? S.reglages.pied.html : null;
+  S.reglages = fusionReglages(donnees.reglages); if (piedSaisi != null) S.reglages.pied.html = piedSaisi;
+  S.apercus = donnees.apercus || {};
+  donnees.mailings.forEach(m => { cache[m.id] = m; });
+  S.liste = donnees.mailings.map(m => ({ id: m.id, titre: m.titre, majLe: m.majLe }));
+  const enSaisie = champDe(document.activeElement);
+  if (!S.touche && !enSaisie && S.liste.length) {
+    let dernier = null; try { dernier = localStorage.getItem(CLE + ".dernier"); } catch (e) {}
+    const cible = cache[dernier] ? dernier : S.liste.slice().sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""))[0].id;
+    const m = cache[cible]; delete cache[cible];
+    ouvrir(clone(m), true);
+  } else if (!enSaisie) { rendreMail(); majAssistant(); }
+  statut(S.local ? "Enregistrement dans ce navigateur uniquement." : (S.liste.length ? "Tout est enregistré." : "Exemple prêt à modifier."));
+  pretOk();
+}
+demarrer();
+</script>
+</body>
+</html>

@@ -11,7 +11,8 @@ vague bleue, cartes à coins ronds.
 | Adresse | Rôle | Accès |
 | --- | --- | --- |
 | `/` | Accueil : entrées Utilisateur et Administrateur | public |
-| `/outils/` | Outils de communication (en préparation) | public |
+| `/outils/` | Outils de communication : demande de production (en tête, à venir), Atelier mailing, visuels (à venir) | public |
+| `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Calendrier des demandes de production | administrateurs |
 
@@ -20,6 +21,7 @@ vague bleue, cartes à coins ronds.
 ```
 index.html                     accueil
 outils/index.html              entrée utilisateur
+outils/mailing/index.html      Atelier mailing (fichier autonome ; polices du site)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
 assets/css/gip.css             charte et composants communs
@@ -86,3 +88,12 @@ Identifiant `demo@gip-fcip.fr`, mot de passe `demonstration`.
 - Filtres (service, étapes) et mois affiché conservés le temps de la session.
 - Sous 760 px de large, la grille laisse place à une liste par jour.
 - Flèches ← → du clavier : mois précédent / suivant.
+
+## Atelier mailing
+
+Repris tel quel de l'artifact « Atelier mailing GIP FCIP », avec trois
+adaptations pour le site : polices Marianne servies par le site (plus d'appel
+à Google Fonts), bouton « ← Outils », et téléchargement du fichier .html par
+le navigateur. Hors de Claude, les mailings s'enregistrent dans le navigateur
+de chaque utilisateur (localStorage) : ils ne sont ni partagés ni sauvegardés
+sur un serveur.
