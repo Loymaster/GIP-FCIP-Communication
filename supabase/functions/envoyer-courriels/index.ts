@@ -43,14 +43,16 @@ function enHtml(sujet: string, corps: string): string {
 Deno.serve(async () => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const cleService = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const cleBrevo = Deno.env.get("BREVO_API_KEY");
-  const expediteur = Deno.env.get("EXPEDITEUR_EMAIL");
+  const cleBrevo = Deno.env.get("BREVO_API_KEY")?.trim();
+  const expediteur = Deno.env.get("EXPEDITEUR_EMAIL")?.trim();
   const nom = Deno.env.get("EXPEDITEUR_NOM") || "Service communication GIP FCIP";
   const reponseA = Deno.env.get("REPONSE_A");
   const sb = createClient(url, cleService, { auth: { persistSession: false } });
 
   if (!cleBrevo || !expediteur) {
-    return Response.json({ envoyes: 0, message: "Service d'envoi non configuré : les mails restent en file." });
+    const manquants = [!cleBrevo && "BREVO_API_KEY", !expediteur && "EXPEDITEUR_EMAIL"].filter(Boolean);
+    return Response.json({ envoyes: 0, manquants,
+      message: "Service d'envoi non configuré : les mails restent en file." });
   }
 
   const { data, error } = await sb.rpc("reserver_courriels", { p_limite: LOT });
