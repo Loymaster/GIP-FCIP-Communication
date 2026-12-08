@@ -147,3 +147,11 @@ ni alerte au service.
 - Clic (ou Entrée) sur une ligne : ouvre la fiche complète.
 - « Exporter (CSV) » : les lignes affichées, toutes les colonnes, séparateur
   point-virgule, encodage UTF-8 avec BOM (ouverture directe dans Excel).
+
+## Publication (GitHub Pages)
+
+Chaque envoi sur `main` déclenche « pages build and deployment » (onglet
+Actions). Si une publication reste bloquée « Queued » (panne GitHub du
+7 décembre 2026, par exemple), elle ne peut être ni annulée ni relancée :
+le commit suivant sur `main` lance une nouvelle publication, qui emporte
+tout le contenu de la branche.
