@@ -143,8 +143,9 @@ ni alerte au service.
   logos, polices). Adaptations : React 18.3.1 servi par le site (empreintes
   identiques à celles attendues par `support.js`), bouton « ← Outils », choix
   LinkedIn / Instagram au démarrage.
-- Supports imprimés : copie de l'outil v8.1 du dossier « Travail Claude »
-  (dossier d'origine inchangé). Adaptations : icône d'onglet et bouton « ← ».
+- Supports imprimés : reprise de l'outil v8.1 (adaptations : icône d'onglet et
+  bouton « ← »). Depuis le 8 décembre 2026, cette version en ligne est la
+  seule de référence ; l'ancien dossier « Travail Claude » est abandonné.
 - Supports imprimés, mode expert : barre de mise en forme pendant la saisie
   (double-clic dans un texte). Caractères : graisse, taille, gras, italique,
   souligné, barré, exposant, indice, couleur de la charte, mise en valeur,
@@ -153,8 +154,7 @@ ni alerte au service.
   retrait, espace avant / après, interligne, saut de colonne. Chaque ligne est
   un paragraphe ; ses réglages sont gardés dans une balise vide en tête de
   ligne (`<span data-p="l:rond;n:2;a:c"></span>`), que le générateur ignore.
-  Les passages mis en forme sont des `<span data-c|g|i|t|u|x|e>`. La copie du
-  Mac (« Travail Claude ») n'a pas ces évolutions.
+  Les passages mis en forme sont des `<span data-c|g|i|t|u|x|e>`.
 - Les deux outils enregistrent les travaux dans le navigateur de chaque
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.
