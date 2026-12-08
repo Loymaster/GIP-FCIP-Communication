@@ -184,30 +184,30 @@ export async function chargerSuivi(id) {
   return { journal: j.data || [], courriels: c.data || [] };
 }
 
-// ── Publications sur les réseaux sociaux ──
+// ── Calendrier des publications (table calendrier_publications) ──
 export async function chargerPublications(du, au) {
   if (DEMO) {
     const demo = await import("./demo.js");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
-  const { data, error } = await sb.from("publications_reseaux").select("id, jour, plateforme, service")
+  const { data, error } = await sb.from("calendrier_publications").select("id, jour, plateforme, categorie, importante")
     .gte("jour", du).lte("jour", au).order("jour");
   if (error) throw erreurAction(error);
   return data || [];
 }
 
-// Fixe le service d'une plateforme pour un jour ; service vide = libérer la plage.
-export async function reserverPublication(jour, plateforme, service) {
+// Fixe la plage d'une plateforme pour un jour ; catégorie vide = libérer la plage.
+export async function reserverPublication(jour, plateforme, categorie, importante) {
   if (DEMO) {
     const demo = await import("./demo.js");
-    return demo.reserverDemo(jour, plateforme, service);
+    return demo.reserverDemo(jour, plateforme, categorie, importante);
   }
   const sb = await supabase();
-  const { error: e1 } = await sb.from("publications_reseaux").delete().eq("jour", jour).eq("plateforme", plateforme);
+  const { error: e1 } = await sb.from("calendrier_publications").delete().eq("jour", jour).eq("plateforme", plateforme);
   if (e1) throw erreurAction(e1);
-  if (service) {
-    const { error: e2 } = await sb.from("publications_reseaux").insert({ jour, plateforme, service });
+  if (categorie) {
+    const { error: e2 } = await sb.from("calendrier_publications").insert({ jour, plateforme, categorie, importante: !!importante });
     if (e2) throw erreurAction(e2);
   }
 }

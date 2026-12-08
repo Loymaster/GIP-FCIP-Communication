@@ -225,11 +225,13 @@ body.attente main,body.attente .hero p{visibility:hidden}
 .plage{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:6px 12px;padding:12px;border:1px solid var(--gris-clair);border-radius:12px}
 .plage-nom{display:flex;align-items:center;gap:8px;font-weight:700}
 .plage select{height:42px;border:1px solid #CDD1E0;border-radius:10px;padding:0 10px;font:inherit;font-size:15px;background:#fff}
+.plage-imp{grid-column:2;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.plage-imp input{width:18px;height:18px;accent-color:#E30613}
+.plage-nom .pf{font-size:12px;line-height:20px;padding:0 10px}
 .plage-etat{grid-column:2;font-size:12.5px;color:var(--gris);min-height:1em}
 .plage-etat.ok{color:var(--vert);font-weight:700}
 .plage-etat.ko{color:var(--rouge);font-weight:700}
 @media (max-width:760px){
-  #pub-grille{display:none}
   .avis-grille{grid-template-columns:1fr}
   .grille-annee{grid-template-columns:1fr 1fr;gap:10px}
   .mini{padding:8px}
@@ -252,3 +254,61 @@ body.attente main,body.attente .hero p{visibility:hidden}
 .compte .bouton{white-space:nowrap}
 .compte .court{display:none}
 @media (max-width:520px){.entete .droite{gap:10px}.compte{gap:6px}.compte .bouton.petit{padding:0 10px;font-size:13px}.compte .long{display:none}.compte .court{display:inline}}
+
+/* ── Calendrier des publications par semestre (format du service communication) ── */
+.sem-entete{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.sem-entete h2{margin:0;font-size:24px;font-weight:800;color:#3D3D8F}
+.sem-entete .sem-sous{font-size:17px;font-weight:800;color:var(--orange)}
+.sem-barre{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sem-nav{display:flex;align-items:center;gap:10px}
+.sem-filtres{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sem-filtres select{height:40px;border:1px solid #C9D1EA;border-radius:10px;padding:0 34px 0 12px;font-size:14px;font-weight:600;color:var(--encre);background:#fff}
+.sem-pf{display:inline-flex;border:1px solid #C9D1EA;border-radius:10px;overflow:hidden}
+.sem-pf button{height:38px;padding:0 12px;border:0;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--bleu);cursor:pointer}
+.sem-pf button+button{border-left:1px solid #C9D1EA}
+.sem-pf button[aria-pressed="true"]{background:var(--bleu);color:#fff}
+.sem-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px}
+.sem-mois{min-width:0}
+.sem-titre{margin:0;background:#3D3D8F;color:#fff;text-align:center;font-size:21px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px}
+.sem-mois.orange .sem-titre{background:var(--orange)}
+.sem-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sem-table th{font-size:15px;font-weight:800;color:#3D3D8F;padding:5px 0 3px}
+.sem-table td{padding:0;height:42px;border-bottom:2px solid #fff}
+.sem-table td.col-me{border-left:2px solid #3D3D8F}
+.sem-table td.col-v{border-left:2px solid var(--orange)}
+.sem-mois:not(.orange) .sem-table td.col-v{border-left-color:#3D3D8F}
+.sem-case{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:42px;padding:2px 3px;border:0;background:#fff;color:var(--encre);font:inherit;font-size:16px;font-variant-numeric:tabular-nums}
+button.sem-case{cursor:pointer}
+button.sem-case:hover,button.sem-case:focus-visible{box-shadow:inset 0 0 0 2px var(--bleu);outline:none}
+.sem-case .num{min-width:1.3em;text-align:center}
+.sem-case.importante .num{color:#E30613;font-weight:800;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:2px}
+.sem-case.importante.fonce .num{color:#fff}
+.sem-case.auj{box-shadow:inset 0 0 0 2px var(--orange)}
+.sem-case.estompe{opacity:.22}
+.sem-case .num{line-height:1.1}
+.sem-case .pfs{display:flex;justify-content:center;gap:3px;width:100%}
+.sem-case.double .pfs{justify-content:space-around}
+.pf{display:inline-block;padding:0 4px;border-radius:999px;background:#fff;color:var(--pf);border:1px solid var(--pf);font-size:9px;font-weight:800;line-height:12px;letter-spacing:.01em;white-space:nowrap}
+.sem-legende{display:flex;flex-direction:column;gap:6px}
+.sem-leg-titre{font-size:14px;font-style:italic;color:var(--encre)}
+.sem-leg-cases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.sem-leg-case{display:flex;align-items:center;justify-content:center;min-height:52px;padding:4px 6px;text-align:center;font-size:18px;font-weight:800}
+.sem-leg-bas{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:10px}
+.sem-leg-imp{text-align:center;color:#E30613;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.sem-leg-rep{text-align:center;padding:4px 8px;font-size:15px}
+.sem-leg-pfs{display:flex;gap:6px}
+.sem-leg-pfs .pf{font-size:12px;line-height:18px;padding:0 9px}
+.sem-aide{margin:0}
+@media (max-width:1000px){
+  .sem-grille{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sem-mois.orange .sem-titre{background:#3D3D8F}
+  .sem-mois:nth-child(even) .sem-titre{background:var(--orange)}
+}
+@media (max-width:640px){
+  .sem-grille{grid-template-columns:1fr}
+  .sem-mois .sem-titre,.sem-mois.orange .sem-titre,.sem-mois:nth-child(even) .sem-titre{background:#3D3D8F}
+  .sem-mois:nth-child(even) .sem-titre{background:var(--orange)}
+  .sem-leg-cases{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sem-leg-case{font-size:15px;min-height:42px}
+  .sem-leg-bas{grid-template-columns:1fr}
+}

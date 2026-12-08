@@ -169,23 +169,32 @@ export function actionDemo(nom, a, role) {
 
 // ── Publications sur les réseaux sociaux (démonstration) ──
 let PUBLICATIONS = null;
+// Plages fictives au rythme du calendrier du service communication : lundi,
+// mercredi (republication) et vendredi sur LinkedIn, mercredi sur Instagram.
 export function publicationsDemo() {
   if (!PUBLICATIONS) {
-    const services = ["CAFOC", "CFA", "DAVA", "GIP FCIP", "DABM", "GRETA", "PEI", "PMSG"];
+    const tour = ["CFA-A", "PEI", "DAVA/DABM", "PMSG", "CAFOC"];
     PUBLICATIONS = [];
     let n = 0;
-    for (let k = -20; k <= 40; k++) {
+    for (let k = -120; k <= 200; k++) {
       const j = jour(k);
-      const js = new Date(j + "T12:00:00").getDay();
-      if (js === 1 || js === 4) PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "LinkedIn", service: services[n++ % services.length] });
-      if (js === 3) PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "Instagram", service: services[n++ % services.length] });
+      const d = new Date(j + "T12:00:00");
+      const js = d.getDay();
+      const premierLundi = js === 1 && d.getDate() <= 7;
+      if (js === 1 || js === 5) {
+        PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "LinkedIn",
+          categorie: premierLundi && d.getMonth() % 3 === 1 ? "GIP FCIP" : tour[n % tour.length], importante: premierLundi });
+        n++;
+      }
+      if (js === 3 && d.getDate() > 7) PUBLICATIONS.push({ id: "pub-r" + k, jour: j, plateforme: "LinkedIn", categorie: "Republication", importante: false });
+      if (js === 3 && d.getDate() % 14 < 7) PUBLICATIONS.push({ id: "pub-i" + k, jour: j, plateforme: "Instagram", categorie: tour[(k + 2) % tour.length < 0 ? 0 : (k + 2) % tour.length], importante: false });
     }
   }
   return PUBLICATIONS;
 }
-export function reserverDemo(j, plateforme, service) {
+export function reserverDemo(j, plateforme, categorie, importante) {
   const liste = publicationsDemo();
   const i = liste.findIndex(p => p.jour === j && p.plateforme === plateforme);
   if (i >= 0) liste.splice(i, 1);
-  if (service) liste.push({ id: "pub-" + Date.now(), jour: j, plateforme, service });
+  if (categorie) liste.push({ id: "pub-" + Date.now(), jour: j, plateforme, categorie, importante: !!importante });
 }

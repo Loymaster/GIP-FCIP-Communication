@@ -9,6 +9,10 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, reserverPublication,
   changerMotDePasse
 } from "./session.js";
+import {
+  rendreSemestre, rendreLegende as rendreLegendeSemestre, semestreDe, decalerSemestre, bornesSemestre, titreSemestre,
+  CATEGORIES, PLATEFORMES, fmtJourLong as fmtJourSem
+} from "./semestre.js";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -26,10 +30,6 @@ const AVIS = {
 };
 const ETAPES_VALIDEE = ["en_etude", "conception", "revision", "diffusion", "archivee"];
 const ORDRE_SERVICES = ["CAFOC", "DAVA", "DABM", "PMSG", "PEI", "CFA", "GRETA", "GIP FCIP"];
-const PLATEFORMES = {
-  LinkedIn:  { c: "#154194", f: "#E6ECF8" },
-  Instagram: { c: "#C2410C", f: "#FDF0DC" },
-};
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MAX_PAR_CASE = 3;
 const CLE_FILTRES = "gipfcip-com-filtres";
@@ -57,6 +57,8 @@ const etat = {
   admin: null,
   demandes: [],
   publications: [],
+  semestre: semestreDe(new Date()),
+  pubPlateforme: "",
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
   echelle: "mois",
   service: "",
@@ -213,9 +215,13 @@ function brancherCommandes() {
 
   $("pub-prec").addEventListener("click", () => changerPeriode(-1));
   $("pub-suiv").addEventListener("click", () => changerPeriode(1));
-  $("pub-aujourdhui").addEventListener("click", () => {
-    const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre();
-  });
+  $("pub-aujourdhui").addEventListener("click", () => { etat.semestre = semestreDe(new Date()); rendre(); });
+  for (const b of $("pub-pf").querySelectorAll("button"))
+    b.addEventListener("click", () => {
+      etat.pubPlateforme = b.dataset.pf;
+      for (const x of $("pub-pf").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+      rendre();
+    });
 
   $("volet-fermer").addEventListener("click", fermerVolet);
   $("volet").addEventListener("click", e => { if (e.target === $("volet")) fermerVolet(); });
@@ -233,6 +239,7 @@ function brancherCommandes() {
 function fermerVolet() { $("volet").close(); }
 
 function changerPeriode(delta) {
+  if (etat.vue === "publications") { etat.semestre = decalerSemestre(etat.semestre, delta); rendre(); return; }
   const annee = etat.vue === "calendrier" && etat.echelle === "annee";
   etat.mois = annee ? new Date(etat.mois.getFullYear() + delta, etat.mois.getMonth(), 1)
                     : new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1);
@@ -906,103 +913,67 @@ function exporterCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// ── Publications sur les réseaux sociaux ──
+// ── Calendrier des publications (semestre, format du service communication) ──
 async function rendrePublications() {
-  $("pub-titre").textContent = fmtMois.format(etat.mois);
-  const legende = $("pub-legende");
-  legende.replaceChildren(...Object.entries(PLATEFORMES).map(([p, def]) => {
-    const s = el("span", "pub-leg"); const pt = el("span", "pt"); pt.style.background = def.c;
-    s.append(pt, el("span", null, p)); return s;
-  }));
-  const debut = new Date(etat.mois.getFullYear(), etat.mois.getMonth(), -6);
-  const fin = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 7);
-  const demande = cle(etat.mois);
+  const sem = etat.semestre;
+  $("pub-titre").textContent = "Calendrier de publications" + (etat.pubPlateforme ? " - " + etat.pubPlateforme : "");
+  $("pub-sous").textContent = titreSemestre(sem);
+  rendreLegendeSemestre($("pub-legende"));
+  const { du, au } = bornesSemestre(sem);
   try {
-    etat.publications = await chargerPublications(cle(debut), cle(fin));
+    etat.publications = await chargerPublications(du, au);
     $("pub-erreur").hidden = true;
   } catch (e) {
     $("pub-erreur").textContent = "Les publications n'ont pas pu être lues : " + e.message;
     $("pub-erreur").hidden = false;
     etat.publications = [];
   }
-  if (demande !== cle(etat.mois) || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
-  const parJour = new Map();
-  for (const p of etat.publications) {
-    if (!parJour.has(p.jour)) parJour.set(p.jour, []);
-    parJour.get(p.jour).push(p);
-  }
-  const ordreP = Object.keys(PLATEFORMES);
-  for (const l of parJour.values()) l.sort((a, b) => ordreP.indexOf(a.plateforme) - ordreP.indexOf(b.plateforme));
-
-  grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
-    for (const p of parJour.get(k) || []) c.append(puceePublication(p));
-  }, {
-    ajout: (jour, k) => {
-      const b = el("button", "pub-ajout", "+");
-      b.type = "button";
-      b.title = "Réserver des plages le " + fmtJourLong.format(jour);
-      b.setAttribute("aria-label", b.title);
-      b.addEventListener("click", () => ouvrirPlagesJour(jour, k));
-      return b;
-    }
+  if (sem !== etat.semestre || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  rendreSemestre($("pub-grille"), sem, {
+    entrees: etat.publications, plateforme: etat.pubPlateforme, surClic: ouvrirPlagesJour
   });
-
-  const ol = $("pub-agenda");
-  ol.replaceChildren();
-  const jours = [...parJour.keys()].filter(k => k.slice(0, 7) === demande.slice(0, 7)).sort();
-  for (const k of jours) {
-    const li = el("li", "jour");
-    const t = el("button", "date pub-date", fmtJourLong.format(lireDate(k)));
-    t.type = "button";
-    t.addEventListener("click", () => ouvrirPlagesJour(lireDate(k), k));
-    li.append(t);
-    for (const p of parJour.get(k)) li.append(puceePublication(p));
-    ol.append(li);
-  }
-  $("pub-vide").hidden = jours.length > 0;
-}
-
-function puceePublication(p) {
-  const def = PLATEFORMES[p.plateforme] || PLATEFORMES.LinkedIn;
-  const b = el("button", "pub");
-  b.type = "button";
-  b.style.setProperty("--c", def.c); b.style.setProperty("--f", def.f);
-  b.append(el("span", "pub-service", p.service), el("span", "pub-plateforme", p.plateforme));
-  b.title = `${p.service} publie sur ${p.plateforme}`;
-  b.addEventListener("click", () => ouvrirPlagesJour(lireDate(p.jour), p.jour));
-  return b;
 }
 
 function ouvrirPlagesJour(jour, k) {
-  $("volet-ref").textContent = "Publications sur les réseaux sociaux";
+  $("volet-ref").textContent = "Calendrier des publications";
   const corps = $("volet-corps");
   corps.replaceChildren();
-  const h = el("h3", "jour-titre", fmtJourLong.format(jour)); h.id = "volet-titre";
-  corps.append(h, el("p", "aide", "Indiquez quel service publie ce jour-là sur chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
+  const h = el("h3", "jour-titre", fmtJourSem.format(jour)); h.id = "volet-titre";
+  corps.append(h, el("p", "aide", "Choisissez la plage de chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
   const liste = el("div", "plages");
   for (const plateforme of Object.keys(PLATEFORMES)) {
     const actuelle = etat.publications.find(p => p.jour === k && p.plateforme === plateforme);
-    const lab = el("label", "plage");
-    const pt = el("span", "pt"); pt.style.background = PLATEFORMES[plateforme].c;
-    const nom = el("span", "plage-nom"); nom.append(pt, el("span", null, plateforme));
+    const bloc = el("div", "plage");
+    const nom = el("span", "plage-nom");
+    const pf = el("span", "pf", plateforme); pf.style.setProperty("--pf", PLATEFORMES[plateforme].couleur);
+    nom.append(pf);
     const sel = el("select");
-    const vide = el("option", null, "Aucun service"); vide.value = ""; sel.append(vide);
-    for (const s of ORDRE_SERVICES) { const o = el("option", null, s); o.value = s; sel.append(o); }
-    sel.value = actuelle ? actuelle.service : "";
+    sel.setAttribute("aria-label", "Plage " + plateforme);
+    const vide = el("option", null, "Aucune publication"); vide.value = ""; sel.append(vide);
+    for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; sel.append(o); }
+    sel.value = actuelle ? actuelle.categorie : "";
+    const lab = el("label", "plage-imp");
+    const imp = el("input"); imp.type = "checkbox"; imp.checked = !!(actuelle && actuelle.importante);
+    lab.append(imp, el("span", null, "Publication importante"));
     const etatEnr = el("span", "plage-etat");
     etatEnr.setAttribute("aria-live", "polite");
-    sel.addEventListener("change", async () => {
-      sel.disabled = true; etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
+    const majImp = () => { imp.disabled = !sel.value; if (!sel.value) imp.checked = false; };
+    majImp();
+    const enregistrer = async () => {
+      majImp();
+      sel.disabled = imp.disabled = true; etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
       try {
-        await reserverPublication(k, plateforme, sel.value);
+        await reserverPublication(k, plateforme, sel.value, imp.checked);
         etatEnr.textContent = "Enregistré"; etatEnr.className = "plage-etat ok";
         await rendrePublications();
       } catch (e) {
         etatEnr.textContent = e.message; etatEnr.className = "plage-etat ko";
-      } finally { sel.disabled = false; }
-    });
-    lab.append(nom, sel, etatEnr);
-    liste.append(lab);
+      } finally { sel.disabled = false; majImp(); }
+    };
+    sel.addEventListener("change", enregistrer);
+    imp.addEventListener("change", enregistrer);
+    bloc.append(nom, sel, lab, etatEnr);
+    liste.append(bloc);
   }
   corps.append(liste);
   if (!$("volet").open) $("volet").showModal();
