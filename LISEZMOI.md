@@ -179,14 +179,19 @@ Toutes les écritures passent par `donner_avis`, `arbitrer` et `changer_statut`
 (fonctions SECURITY DEFINER qui vérifient le rôle de l'appelant ; le conseiller
 Supabase les signale, c'est voulu). Chaque étape est notée dans
 `demandes_journal`. Les mails sont préparés dans `courriels` et envoyés par la
-fonction Edge `envoyer-courriels` (service d'envoi à brancher).
+fonction Edge `envoyer-courriels` au moyen de l'API de Brevo : la base
+l'appelle à chaque nouveau mail (pg_net) et toutes les 5 minutes (pg_cron,
+tâche `envoyer-courriels`) pour les reprises ; 5 essais au plus par mail.
+Secrets à saisir dans Supabase (Edge Functions → Secrets) : `BREVO_API_KEY`,
+`EXPEDITEUR_EMAIL` (adresse validée dans Brevo), et au choix `EXPEDITEUR_NOM`,
+`REPONSE_A`. Sans ces secrets, les mails restent en file sans erreur.
 
 En démonstration, le bandeau permet d'essayer le rôle « Responsable » ou
 « Chargé » ; les actions restent en mémoire jusqu'au rechargement de la page.
 
 ## Publications sur les réseaux sociaux
 
-Table `publications_reseaux` : un jour, une plateforme (LinkedIn, Instagram,
-Facebook), un service. Une seule réservation par plateforme et par jour.
+Table `publications_reseaux` : un jour, une plateforme (LinkedIn ou Instagram ;
+le GIP n'utilise pas Facebook), un service. Une seule réservation par plateforme et par jour.
 Lecture publique ; ajout, modification et suppression par les administrateurs
 (onglet « Publications réseaux » du tableau de bord).

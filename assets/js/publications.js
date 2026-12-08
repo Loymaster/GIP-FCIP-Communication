@@ -8,7 +8,6 @@ const SERVICES = ["CAFOC", "DAVA", "DABM", "PMSG", "PEI", "CFA", "GRETA", "GIP F
 const PLATEFORMES = {
   LinkedIn:  { c: "#154194", f: "#E6ECF8" },
   Instagram: { c: "#C2410C", f: "#FDF0DC" },
-  Facebook:  { c: "#1F6E85", f: "#E3F4FA" }
 };
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const $ = id => document.getElementById(id);
