@@ -219,3 +219,7 @@ ajout, modification et suppression par les administrateurs (onglet
 « Publications réseaux » du tableau de bord). Le 2e semestre 2026 LinkedIn du
 calendrier PDF du service y a été saisi. L'ancienne table `publications_reseaux`
 (vide) n'est plus utilisée.
+
+GitHub Pages fait garder les fichiers 10 minutes par les navigateurs : après une
+modification de CSS ou de JS, changer le suffixe `?v=` des liens dans
+`admin/tableau-de-bord.html` et `outils/publications/index.html`.
