@@ -246,8 +246,11 @@ dialog .corps{padding:16px 18px;max-height:78vh;overflow:auto}
 .page .el{position:absolute}
 .page .el.texte{white-space:normal;overflow-wrap:break-word;display:flex;flex-direction:column}
 .page .el.texte .contenu{outline:none}
-.page .ligne-puce{position:relative;padding-left:1.6em}
-.page .ligne-puce+.ligne-puce{margin-top:.5em}
+.page .ligne-puce{position:relative;padding-left:var(--retrait,1.6em);break-inside:avoid}
+.page .ligne-puce+.ligne-puce{margin-top:var(--ecart-puce,.5em)}
+.page .marq{position:absolute;left:0;top:0;font-style:normal;font-weight:700}
+.page .para{margin:0}
+.page .para+.para{margin-top:var(--ecart-para,0)}
 .page .pico{position:absolute;left:0;top:.1em;width:1.1em;height:1.1em;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
 .page .el.image{overflow:hidden}
 .page .el.image img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
@@ -400,6 +403,6 @@ header button{padding:7px 9px}
 <script src="complements.js"></script>
 <script src="gabarits.js"></script>
 <script src="generateur.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=20261208c"></script>
 </body>
 </html>

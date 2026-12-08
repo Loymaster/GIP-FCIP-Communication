@@ -146,6 +146,8 @@
   /* ================= Données ================= */
   const nfc = (t) => String(t || '').normalize('NFC');
   const ICONES = A.icones.filter(i => i.couleur === 'nommee').map(i => Object.assign({}, i, { nom: nfc(i.nom) }));
+  const MARQUES_LISTE = { rond: '•', carre: '■', tiret: '–', fleche: '›' };
+  const typeListe = (e) => e.puceType || (e.puces ? 'picto' : '');
   const icone = (nom) => ICONES.find(i => i.nom === nfc(nom)) || ICONES.find(i => i.nom === 'Etoile') || ICONES[0];
   const ORIG = window.ORIGINAUX || { formes: {}, medias: [] };
   const FORMES = ORIG.formes || {}, MEDIAS = ORIG.medias || [];
@@ -338,10 +340,20 @@
         const c = el('div', { class: 'contenu', html: e.html || '' });
         if (e.equilibre) c.style.textWrap = 'balance';
         if (e.colonnes > 1) { c.style.columnCount = e.colonnes; c.style.columnGap = (e.gouttiere || 5) + 'mm'; }
-        if (e.puces) {
-          // une ligne du texte = un point précédé d'un pictogramme
-          const ic = icone(e.puces), lignesP = (e.html || '').split(/<br\s*\/?>/i).filter(x => x.replace(/<[^>]*>/g, '').trim());
-          c.innerHTML = lignesP.map(x => `<div class="ligne-puce"><i class="pico" contenteditable="false" style="background-color:${hex(e.couleurPuce || e.accent)};-webkit-mask-image:url(${ic.src});mask-image:url(${ic.src})"></i>${x}</div>`).join('');
+        const typePuce = typeListe(e);
+        if (typePuce) {
+          // une ligne du texte = un point de liste, précédé d'une puce, d'un tiret, d'un numéro ou d'un pictogramme
+          const coulP = hex(e.couleurPuce || e.accent || e.couleur), lignesP = (e.html || '').split(/<br\s*\/?>/i).filter(x => x.replace(/<[^>]*>/g, '').trim());
+          const ic = typePuce === 'picto' ? icone(e.puces || 'Coche') : null;
+          const marque = (i) => ic ? `<i class="pico" contenteditable="false" style="background-color:${coulP};-webkit-mask-image:url(${ic.src});mask-image:url(${ic.src})"></i>`
+            : `<i class="marq" contenteditable="false" style="color:${coulP}">${typePuce === 'numero' ? (i + 1) + '.' : MARQUES_LISTE[typePuce]}</i>`;
+          c.innerHTML = lignesP.map((x, i) => `<div class="ligne-puce">${marque(i)}${x}</div>`).join('');
+          if (e.retrait != null) c.style.setProperty('--retrait', e.retrait + 'mm');
+          if (e.espaceLignes != null) c.style.setProperty('--ecart-puce', e.espaceLignes + 'mm');
+        } else if (e.espacePara > 0) {
+          // une ligne vide sépare deux paragraphes, espacés de e.espacePara mm
+          c.innerHTML = (e.html || '').split(/(?:<br\s*\/?>\s*){2,}/i).map(x => `<p class="para">${x}</p>`).join('');
+          c.style.setProperty('--ecart-para', e.espacePara + 'mm');
         }
         if (e.degrade) Object.assign(c.style, { backgroundImage: degradeCss(Array.isArray(e.degrade) ? { type: 'lineaire', angle: 90, arrets: [{ p: 0, c: e.degrade[0] }, { p: 1, c: e.degrade[1] }] } : e.degrade), webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
         c.querySelectorAll('span').forEach(sp => {
@@ -595,13 +607,46 @@
     c.setAttribute('contenteditable', 'true'); c.focus();
     const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     c.addEventListener('blur', terminerEdition, { once: true });
+    if (typeListe(e)) c.addEventListener('keydown', nouveauPoint);
+  }
+  // Liste : Entrée crée le point suivant (avec sa puce) au lieu d'un retour à la ligne sans puce.
+  function nouveauPoint(ev) {
+    if (ev.key !== 'Enter' || ev.shiftKey) return;
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0), depart = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const ligne = depart && depart.closest('.ligne-puce');
+    if (!ligne || !ev.currentTarget.contains(ligne)) return;
+    ev.preventDefault();
+    r.deleteContents();
+    const marque = ligne.querySelector('.marq, .pico');
+    const fin = document.createRange(); fin.setStart(r.startContainer, r.startOffset); fin.setEnd(ligne, ligne.childNodes.length);
+    if (marque && fin.comparePoint(marque, 0) >= 0 && r.startContainer === ligne && r.startOffset === 0) fin.setStartAfter(marque);
+    const reste = fin.extractContents();
+    const nouvelle = ligne.cloneNode(false);
+    if (marque) { const m = marque.cloneNode(true); if (m.classList.contains('marq') && /^\d+\.$/.test(m.textContent)) m.textContent = (parseInt(m.textContent, 10) + 1) + '.'; nouvelle.append(m); }
+    nouvelle.append(reste);
+    if (!nouvelle.textContent.replace(marque ? marque.textContent : '', '').trim() && !nouvelle.querySelector('br')) nouvelle.append(document.createElement('br'));
+    ligne.after(nouvelle);
+    const nr = document.createRange();
+    if (marque) nr.setStartAfter(nouvelle.firstChild); else nr.setStart(nouvelle, 0);
+    nr.collapse(true); s.removeAllRanges(); s.addRange(nr);
   }
   function nettoyerHtml(h) {
     const t = document.createElement('div'); t.innerHTML = h;
-    const puces = t.querySelectorAll('.ligne-puce').length > 0;
-    t.querySelectorAll('.pico').forEach(n => n.remove());
-    t.querySelectorAll('.ligne-puce').forEach(n => n.after(document.createElement('br')));
-    if (puces) { t.querySelectorAll('div').forEach(n => n.replaceWith(...n.childNodes)); while (t.lastChild && t.lastChild.nodeName === 'BR') t.lastChild.remove(); }
+    t.querySelectorAll('.pico, .marq').forEach(n => n.remove());
+    // Blocs créés à l'écriture (Entrée crée un <div> ou un <p>) ou au rendu (points de liste,
+    // paragraphes) : on les remplace par des retours à la ligne, du plus profond au premier,
+    // sinon les lignes se recollent en sortant du cadre.
+    [...t.querySelectorAll('div, p, li')].reverse().forEach(n => {
+      if (n.lastChild && n.lastChild.nodeName === 'BR') n.lastChild.remove();   // <br> final ou ligne vide (<div><br></div>) : simple marque de place
+      const avant = n.previousSibling;
+      const contenuAvant = avant && !(avant.nodeType === 3 && !avant.textContent.trim() && !avant.previousSibling);
+      if (contenuAvant) {
+        n.before(document.createElement('br'));
+        if (n.nodeName === 'P') n.before(document.createElement('br'));   // fin de paragraphe = ligne vide
+      }
+      n.replaceWith(...n.childNodes);
+    });
     t.querySelectorAll('*').forEach(n => {
       const tag = n.tagName.toLowerCase();
       if (!['b', 'strong', 'i', 'em', 'br', 'mark', 'span'].includes(tag)) { n.replaceWith(...n.childNodes); return; }
@@ -609,7 +654,9 @@
       [...n.attributes].forEach(a => { if (!(tag === 'span' && garde[a.name] && garde[a.name].test(a.value))) n.removeAttribute(a.name); });
       if (tag === 'span' && !n.attributes.length) n.replaceWith(...n.childNodes);
     });
-    return t.innerHTML.replace(/<div>/g, '<br>').replace(/&nbsp;/g, ' ');
+    let html = t.innerHTML.replace(/&nbsp;/g, ' ');
+    while (/<br>\s*$/.test(html) && !/^\s*<br>\s*$/.test(html)) html = html.replace(/<br>\s*$/, '');   // pas de ligne vide finale
+    return html;
   }
   function terminerEdition() {
     if (!etat.edition) return;
@@ -1029,6 +1076,33 @@
     return el('div', { class: 'champ' }, el('span', { class: 'note' }, lib), d);
   }
   const modif = (fn) => (v) => { memoriser(); fn(v); toutRendre(); };
+
+  // Mode expert : listes (puces, tirets, numéros, pictogrammes), colonnes, espacements, ajustement automatique.
+  function reglagesParagraphes(e) {
+    const tp = typeListe(e), em = e.taille * 0.3528;   // 1 em en mm
+    const auto = !!(e.pile || e.auto);
+    return el('div', { class: 'champ cadre-degrade' },
+      el('span', { class: 'note' }, 'Paragraphes, listes et colonnes'),
+      el('div', { class: 'ligne' },
+        champSelect('Liste', { '': 'Aucune', rond: '• Puce ronde', carre: '■ Puce carrée', tiret: '– Tiret', fleche: '› Flèche', numero: '1. Numérotée', picto: 'Pictogramme' }, tp,
+          modif(v => { if (!v) { delete e.puceType; delete e.puces; } else if (v === 'picto') { e.puceType = 'picto'; e.puces = e.puces || 'Coche'; } else { e.puceType = v; delete e.puces; } })),
+        champNombre('Colonnes', e.colonnes || 1, modif(v => { e.colonnes = Math.max(1, Math.min(4, Math.round(v))); }), 1, 1, 4)),
+      (e.colonnes || 1) > 1 ? champNombre('Espace entre colonnes (mm)', e.gouttiere || 5, modif(v => e.gouttiere = Math.max(0, v)), 0.5, 0, 100) : null,
+      tp ? el('div', { class: 'ligne' },
+        champNombre('Retrait (mm)', e.retrait ?? Math.round(em * 1.6 * 10) / 10, modif(v => e.retrait = Math.max(0, v)), 0.5, 0, 100),
+        champNombre('Espace entre points (mm)', e.espaceLignes ?? Math.round(em * 0.5 * 10) / 10, modif(v => e.espaceLignes = Math.max(0, v)), 0.5, 0, 100)) : null,
+      tp === 'picto' ? el('button', { class: 'btn', style: { marginBottom: '8px' }, onclick: () => choisirIcone(e, 'puces') }, 'Pictogramme : ' + (e.puces || 'Coche') + '…') : null,
+      tp ? champCouleur('Couleur des puces', e.couleurPuce || e.accent, modif(v => e.couleurPuce = v)) : null,
+      tp ? null : champNombre('Espace entre paragraphes (mm)', e.espacePara || 0, modif(v => e.espacePara = Math.max(0, v)), 0.5, 0, 100),
+      champCase('Ajustement automatique de la taille et de la position', auto, modif(v => {
+        if (v) { e.auto = true; e.tailleBase = e.taille; ajusterTextes(etat.doc, (x) => x === e); }
+        else { delete e.pile; e.auto = false; e.grandir = 1; e.touche = true; }
+      })),
+      el('p', { class: 'note' }, tp
+        ? 'Chaque ligne devient un point de la liste : Entrée pour passer au point suivant. Avec plusieurs colonnes, les points se répartissent de colonne en colonne.'
+        : 'Entrée : retour à la ligne. Une ligne vide sépare deux paragraphes' + (e.espacePara > 0 ? ' (Maj + Entrée : retour à la ligne dans le même paragraphe).' : '.') ),
+      auto ? el('p', { class: 'note' }, 'Ajustement automatique actif : l’outil peut changer la taille et la place de ce texte. Décochez pour garder exactement votre mise en page.') : null);
+  }
   function champCouleurCompacte(val, cb) {
     const opts = Object.fromEntries(Object.entries(COULEURS).map(([k, c]) => [k, k + (c.etat ? ' (État)' : '')]));
     if (val && !COULEURS[val]) opts[val] = val + ' (relevée)';
@@ -1128,6 +1202,7 @@
         el('button', { class: 'btn', style: { marginBottom: '8px' }, onmousedown: (ev) => ev.preventDefault(), onclick: mettreEnAccent }, 'Mettre la sélection en valeur'),
         champCouleur('Fond (cartouche)', e.fond, modif(v => e.fond = v), true),
         e.fond ? el('div', { class: 'ligne' }, champNombre('Arrondi (mm)', e.arrondi || 0, modif(v => e.arrondi = v), 0.5, 0), champNombre('Marge interne', e.marge || 0, modif(v => e.marge = v), 0.5, 0)) : null);
+      ajouterA(z, reglagesParagraphes(e));
     }
     if (e.type === 'forme') {
       ajouterA(z, champSelect('Forme', Object.assign({ rect: 'Rectangle', ellipse: 'Ellipse / cercle' }, Object.fromEntries(Object.entries(VAGUES).map(([k, v]) => [k, v.nom])), { courbe: 'Courbe d’angle', arche: 'Arche' }, Object.fromEntries(Object.entries(FORMES_PLUS).map(([k, v]) => [k, v.nom]))), e.forme, modif(v => e.forme = v)),
@@ -1206,14 +1281,14 @@
   $('#fenetre-fermer').onclick = () => fen.close();
   fen.addEventListener('close', () => fen.classList.remove('grand'));
 
-  function choisirIcone(e) {
+  function choisirIcone(e, cle = 'icone') {
     const rech = el('input', { type: 'text', placeholder: 'Rechercher (ex. diplômé, mail, loupe)…' });
     const grille = el('div', { class: 'grille-choix' });
     const remplir = () => {
       const q = rech.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
       grille.innerHTML = '';
       ICONES.filter(i => i.nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)).forEach(i => grille.append(
-        el('button', { onclick: () => { memoriser(); e.icone = i.nom; fen.close(); toutRendre(); } },
+        el('button', { onclick: () => { memoriser(); e[cle] = i.nom; fen.close(); toutRendre(); } },
           el('div', { class: 'apercu-icone', style: { webkitMaskImage: `url(${i.src})`, maskImage: `url(${i.src})` } }), i.nom)));
     };
     rech.addEventListener('input', remplir); remplir();
