@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendrier des publications · GIP FCIP de l'académie de Reims</title>
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/css/gip.css?v=20261208b">
-<link rel="stylesheet" href="../../assets/css/calendrier.css?v=20261208b">
+<link rel="stylesheet" href="../../assets/css/gip.css?v=20261208e">
+<link rel="stylesheet" href="../../assets/css/calendrier.css?v=20261208e">
 <style>
   .pub{cursor:default}
   .pub:hover{box-shadow:none}
@@ -43,12 +43,16 @@
     <section class="calendrier" aria-label="Calendrier des publications">
       <div class="barre">
         <div class="nav-mois">
-          <button class="rond" id="prec" type="button" aria-label="Mois précédent">‹</button>
+          <button class="rond" id="prec" type="button" aria-label="Période précédente">‹</button>
           <h2 id="titre" aria-live="polite"></h2>
-          <button class="rond" id="suiv" type="button" aria-label="Mois suivant">›</button>
+          <button class="rond" id="suiv" type="button" aria-label="Période suivante">›</button>
           <button class="bouton secondaire petit" id="auj" type="button">Aujourd'hui</button>
         </div>
         <div class="filtres">
+          <div class="echelle-pub" role="group" aria-label="Période affichée">
+            <button type="button" id="echelle-mois" aria-pressed="true">Mois</button>
+            <button type="button" id="echelle-semestre" aria-pressed="false">Semestre</button>
+          </div>
           <label class="sr" for="service">Mettre en avant un service</label>
           <select id="service"><option value="">Tous les services</option></select>
         </div>
@@ -56,6 +60,7 @@
       <div class="pub-legende" id="legende"></div>
       <div class="alerte erreur" id="erreur" role="alert" hidden></div>
       <div class="grille-cal trois" id="grille" role="grid" aria-labelledby="titre"></div>
+      <div class="sm-grille-sem" id="semestre" hidden></div>
       <ol class="agenda" id="agenda" aria-label="Publications du mois"></ol>
       <p class="vide" id="vide" hidden>Aucune plage réservée ce mois-ci.</p>
     </section>
@@ -69,7 +74,7 @@
   </div>
 </footer>
 
-<script type="module" src="../../assets/js/publications.js?v=20261208b"></script>
+<script type="module" src="../../assets/js/publications.js?v=20261208e"></script>
 <script src="../../assets/js/lien-admin.js" data-tableau-de-bord="../../admin/tableau-de-bord.html"></script>
 </body>
 </html>

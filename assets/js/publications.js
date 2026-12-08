@@ -2,7 +2,7 @@
 // Lecture anonyme de public.calendrier_publications, autorisée par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
-import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende } from "./publications-commun.js";
+import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre } from "./publications-commun.js?v=20261208e";
 
 const DEMO = !SUPABASE_URL;
 const NOMS_JOURS = { 1: "Lundi", 3: "Mercredi", 5: "Vendredi" };
@@ -14,12 +14,12 @@ const lireDate = s => { const [a, m, j] = s.split("-").map(Number); return new D
 const fmtMois = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const fmtJourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-const etat = { mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), service: "" };
+const etat = { mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), service: "", echelle: "mois" };
 
 let client = null;
 async function lire(du, au) {
   if (DEMO) {
-    const { publicationsDemo } = await import("./demo.js");
+    const { publicationsDemo } = await import("./demo.js?v=20261208e");
     return publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   if (!client) {
@@ -28,7 +28,7 @@ async function lire(du, au) {
       auth: { persistSession: false, autoRefreshToken: false, storageKey: "gipfcip-com-publications" }
     });
   }
-  const { data, error } = await client.from("calendrier_publications").select("jour, plateforme, categorie, importante")
+  const { data, error } = await client.from("calendrier_publications").select("jour, plateforme, categorie, importante, lien, statut")
     .gte("jour", du).lte("jour", au).order("jour");
   if (error) throw new Error(error.message);
   return data || [];
@@ -37,17 +37,24 @@ async function lire(du, au) {
 const pucee = p => puceePublication(p, { estompe: !!etat.service && p.categorie !== etat.service });
 
 async function rendre() {
-  const m = etat.mois;
-  $("titre").textContent = fmtMois.format(m);
-  const debut = new Date(m.getFullYear(), m.getMonth(), -6), fin = new Date(m.getFullYear(), m.getMonth() + 1, 7);
+  const m = etat.mois, semestre = etat.echelle === "semestre", d0 = semestre ? debutSemestre(m) : m;
+  $("titre").textContent = semestre ? titreSemestre(d0) : fmtMois.format(m);
+  const debut = semestre ? d0 : new Date(m.getFullYear(), m.getMonth(), -6);
+  const fin = semestre ? new Date(d0.getFullYear(), d0.getMonth() + 6, 0) : new Date(m.getFullYear(), m.getMonth() + 1, 7);
   let liste = [];
   try { liste = await lire(cle(debut), cle(fin)); $("erreur").hidden = true; }
   catch (e) { $("erreur").textContent = "Le calendrier n'a pas pu être lu : " + e.message; $("erreur").hidden = false; }
-  if (m !== etat.mois) return;
+  if (m !== etat.mois || semestre !== (etat.echelle === "semestre")) return;
   const parJour = new Map();
   for (const p of liste) { if (!parJour.has(p.jour)) parJour.set(p.jour, []); parJour.get(p.jour).push(p); }
   const ordre = Object.keys(PLATEFORMES);
   for (const l of parJour.values()) l.sort((a, b) => ordre.indexOf(a.plateforme) - ordre.indexOf(b.plateforme));
+  $("grille").hidden = semestre; $("agenda").hidden = semestre; $("semestre").hidden = !semestre;
+  if (semestre) {
+    $("vide").hidden = true;
+    rendreSemestre($("semestre"), d0, parJour, { estompe: p => !!etat.service && p.categorie !== etat.service });
+    return;
+  }
 
   const g = $("grille");
   g.replaceChildren(...JOURS_PUBLICATION.map(js => { const h = el("div", "jsem", NOMS_JOURS[js]); h.setAttribute("role", "columnheader"); return h; }));
@@ -79,7 +86,17 @@ async function rendre() {
   $("vide").hidden = jours.length > 0;
 }
 
-function changer(delta) { etat.mois = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1); rendre(); }
+function changer(delta) {
+  const pas = etat.echelle === "semestre" ? 6 : 1, d = etat.echelle === "semestre" ? debutSemestre(etat.mois) : etat.mois;
+  etat.mois = new Date(d.getFullYear(), d.getMonth() + pas * delta, 1); rendre();
+}
+for (const [id, v] of [["echelle-mois", "mois"], ["echelle-semestre", "semestre"]])
+  $(id).addEventListener("click", () => {
+    etat.echelle = v;
+    $("echelle-mois").setAttribute("aria-pressed", String(v === "mois"));
+    $("echelle-semestre").setAttribute("aria-pressed", String(v === "semestre"));
+    rendre();
+  });
 
 if (DEMO) $("bandeau-demo").hidden = false;
 rendreLegende($("legende"));

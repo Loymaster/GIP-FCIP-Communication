@@ -128,7 +128,7 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js");
+    const { demandesDemo } = await import("./demo.js?v=20261208e");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -153,7 +153,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js");
+    const demo = await import("./demo.js?v=20261208e");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -171,7 +171,7 @@ export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js");
+    const demo = await import("./demo.js?v=20261208e");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -185,29 +185,71 @@ export async function chargerSuivi(id) {
 }
 
 // ── Calendrier des publications (table calendrier_publications) ──
+const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js");
+    const demo = await import("./demo.js?v=20261208e");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
-  const { data, error } = await sb.from("calendrier_publications").select("id, jour, plateforme, categorie, importante")
+  const { data, error } = await sb.from("calendrier_publications").select(COLS_PUB)
     .gte("jour", du).lte("jour", au).order("jour");
   if (error) throw erreurAction(error);
   return data || [];
 }
 
-// Fixe la plage d'une plateforme pour un jour ; catégorie vide = libérer la plage.
-export async function reserverPublication(jour, plateforme, categorie, importante) {
+// Enregistre la plage d'une plateforme pour un jour : v = { categorie, importante, lien, statut }.
+// Catégorie vide = libérer la plage (les relevés de performance sont alors supprimés).
+// Une plage existante est modifiée sur place, pour garder ses relevés.
+export async function enregistrerPublication(jour, plateforme, v) {
+  const ligne = {
+    categorie: v.categorie, importante: !!v.importante,
+    lien: (v.lien || "").trim() || null, statut: v.statut === "publie" ? "publie" : "non_publie"
+  };
+  if (ligne.lien && !/^https:\/\/\S+$/.test(ligne.lien)) throw new Error("Le lien doit commencer par https:// et ne pas contenir d'espace.");
   if (DEMO) {
-    const demo = await import("./demo.js");
-    return demo.reserverDemo(jour, plateforme, categorie, importante);
+    const demo = await import("./demo.js?v=20261208e");
+    return demo.enregistrerDemo(jour, plateforme, ligne);
   }
   const sb = await supabase();
-  const { error: e1 } = await sb.from("calendrier_publications").delete().eq("jour", jour).eq("plateforme", plateforme);
-  if (e1) throw erreurAction(e1);
-  if (categorie) {
-    const { error: e2 } = await sb.from("calendrier_publications").insert({ jour, plateforme, categorie, importante: !!importante });
-    if (e2) throw erreurAction(e2);
+  const { data: ex, error: e0 } = await sb.from("calendrier_publications").select("id").eq("jour", jour).eq("plateforme", plateforme).maybeSingle();
+  if (e0) throw erreurAction(e0);
+  if (!ligne.categorie) {
+    if (ex) { const { error } = await sb.from("calendrier_publications").delete().eq("id", ex.id); if (error) throw erreurAction(error); }
+    return null;
   }
+  if (ex) {
+    const { error } = await sb.from("calendrier_publications").update(ligne).eq("id", ex.id);
+    if (error) throw erreurAction(error);
+    return ex.id;
+  }
+  const { data, error } = await sb.from("calendrier_publications").insert({ jour, plateforme, ...ligne }).select("id").single();
+  if (error) throw erreurAction(error);
+  return data.id;
+}
+
+// Relevés de performance (administrateurs seulement).
+export async function chargerMesures(ids) {
+  if (!ids.length) return [];
+  if (DEMO) { const demo = await import("./demo.js?v=20261208e"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  const sb = await supabase();
+  const res = [];
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data, error } = await sb.from("publications_mesures").select("*").in("publication_id", ids.slice(i, i + 150)).order("releve_le");
+    if (error) throw erreurAction(error);
+    res.push(...(data || []));
+  }
+  return res;
+}
+export async function ajouterMesure(publicationId, m) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261208e"); return demo.ajouterMesureDemo(publicationId, m); }
+  const sb = await supabase();
+  const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
+  if (error) throw erreurAction(error);
+}
+export async function supprimerMesure(id) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261208e"); return demo.supprimerMesureDemo(id); }
+  const sb = await supabase();
+  const { error } = await sb.from("publications_mesures").delete().eq("id", id);
+  if (error) throw erreurAction(error);
 }

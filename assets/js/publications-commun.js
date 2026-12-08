@@ -5,12 +5,12 @@
 
 export const CATEGORIES = {
   "CAFOC":         { libelle: "CAFOC",       c: "#F39200", t: "#8A4F00", f: "#FDF0DC" },  // orange de la charte
-  "DAVA/DABM":     { libelle: "DAVA / DABM", c: "#B3261E", t: "#B3261E", f: "#FCE8E6" },  // rouge brique, hors charte
+  "DAVA/DABM":     { libelle: "DAVA / DABM", court: "DAVA/DABM", c: "#B3261E", t: "#B3261E", f: "#FCE8E6" },  // rouge brique, hors charte
   "PMSG":          { libelle: "PMSG",        c: "#0F7B6C", t: "#0F7B6C", f: "#E0F3EF" },  // vert sarcelle, hors charte
   "PEI":           { libelle: "PEI",         c: "#5BC1DC", t: "#1F6E85", f: "#E3F4FA" },  // bleu clair de la charte
   "CFA-A":         { libelle: "CFA",         c: "#7B3FB5", t: "#7B3FB5", f: "#F1E8FA" },  // violet, hors charte
   "GIP FCIP":      { libelle: "GIP FCIP",    c: "#154194", t: "#154194", f: "#E6ECF8" },  // bleu foncé de la charte
-  "Republication": { libelle: "Republication / plage mobilisable", c: "#6B7280", t: "#4B5161", f: "#F0F1F4" },
+  "Republication": { libelle: "Republication / plage mobilisable", court: "Republi.", c: "#6B7280", t: "#4B5161", f: "#F0F1F4" },
 };
 export const PLATEFORMES = {
   LinkedIn:  { couleur: "#0A66C2" },
@@ -38,9 +38,68 @@ export function puceePublication(p, { bouton = false, estompe = false } = {}) {
   const bas = el("span", "pub-bas");
   bas.append(pastillePlateforme(p.plateforme));
   if (p.importante) bas.append(el("span", "pub-imp", "Importante"));
+  if (p.statut === "publie") bas.append(el("span", "pub-ok", "✓ Publié"));
+  if (p.lien) {
+    if (bouton) bas.append(el("span", "pub-lien", "↗ Lien"));
+    else {
+      const a = el("a", "pub-lien", "↗ Voir"); a.href = p.lien; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.title = "Ouvrir la publication";
+      bas.append(a);
+    }
+  }
   b.append(el("span", "pub-service", def.libelle), bas);
-  b.title = `${def.libelle} · ${p.plateforme}${p.importante ? " · publication importante" : ""}`;
+  b.title = `${def.libelle} · ${p.plateforme}${p.importante ? " · publication importante" : ""}${p.statut === "publie" ? " · publiée" : ""}`;
   return b;
+}
+
+// ── Vue semestrielle : 6 mois en vignettes, colonnes lundi, mercredi, vendredi ──
+const p2 = n => String(n).padStart(2, "0");
+const cle = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const fmtMoisSeul = new Intl.DateTimeFormat("fr-FR", { month: "long" });
+const fmtJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export const debutSemestre = d => new Date(d.getFullYear(), d.getMonth() < 6 ? 0 : 6, 1);
+export function titreSemestre(debut) {
+  const fin = new Date(debut.getFullYear(), debut.getMonth() + 5, 1);
+  const t = `${fmtMoisSeul.format(debut)} à ${fmtMoisSeul.format(fin)} ${debut.getFullYear()}`;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+// parJour : Map "AAAA-MM-JJ" → plages ; options : { surClic(jour, k), estompe(p) }
+export function rendreSemestre(conteneur, debut, parJour, { surClic = null, estompe = null } = {}) {
+  const auj = cle(new Date());
+  const blocs = [];
+  for (let i = 0; i < 6; i++) {
+    const m = new Date(debut.getFullYear(), debut.getMonth() + i, 1);
+    const bloc = el("section", "sm-mois");
+    bloc.append(el("h3", "sm-titre", fmtMoisSeul.format(m)));
+    const g = el("div", "sm-grille");
+    for (const j of ["Lun", "Mer", "Ven"]) g.append(el("div", "sm-js", j));
+    const finMois = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+    for (let s = new Date(m.getFullYear(), m.getMonth(), 1 - ((m.getDay() + 6) % 7)); s <= finMois; s = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7)) {
+      const jours = JOURS_PUBLICATION.map(js => new Date(s.getFullYear(), s.getMonth(), s.getDate() + (js + 6) % 7));
+      if (!jours.some(j => j.getMonth() === m.getMonth())) continue;
+      for (const j of jours) {
+        if (j.getMonth() !== m.getMonth()) { g.append(el("div", "sm-case vide")); continue; }
+        const k = cle(j), liste = parJour.get(k) || [];
+        const c = el(surClic ? "button" : "div", "sm-case" + (k === auj ? " auj" : ""));
+        if (surClic) { c.type = "button"; c.addEventListener("click", () => surClic(j, k)); }
+        c.append(el("span", "sm-num", j.getDate()));
+        const zone = el("span", "sm-plages");
+        for (const p of liste) {
+          const def = CATEGORIES[p.categorie] || CATEGORIES.Republication;
+          const t = el("span", "sm-plage" + (p.importante ? " importante" : "") + (estompe && estompe(p) ? " estompe" : ""),
+            (p.plateforme === "Instagram" ? "IG" : "in") + " " + (def.court || def.libelle.split(" ")[0]));
+          t.style.setProperty("--c", def.c); t.style.setProperty("--f", def.f); t.style.setProperty("--t", def.t);
+          zone.append(t);
+        }
+        c.append(zone);
+        c.title = fmtJour.format(j) + (liste.length ? " · " + liste.map(p => `${p.plateforme} : ${(CATEGORIES[p.categorie] || {}).libelle || p.categorie}${p.importante ? " (importante)" : ""}`).join(" ; ") : "");
+        g.append(c);
+      }
+    }
+    bloc.append(g);
+    blocs.push(bloc);
+  }
+  conteneur.replaceChildren(...blocs);
 }
 
 export function rendreLegende(conteneur) {

@@ -183,18 +183,38 @@ export function publicationsDemo() {
       const premierLundi = js === 1 && d.getDate() <= 7;
       if (js === 1 || js === 5) {
         PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "LinkedIn",
-          categorie: premierLundi && d.getMonth() % 3 === 1 ? "GIP FCIP" : tour[n % tour.length], importante: premierLundi });
+          categorie: premierLundi && d.getMonth() % 3 === 1 ? "GIP FCIP" : tour[n % tour.length], importante: premierLundi, lien: null, statut: "non_publie" });
         n++;
       }
-      if (js === 3 && d.getDate() > 7) PUBLICATIONS.push({ id: "pub-r" + k, jour: j, plateforme: "LinkedIn", categorie: "Republication", importante: false });
-      if (js === 3 && d.getDate() % 14 < 7) PUBLICATIONS.push({ id: "pub-i" + k, jour: j, plateforme: "Instagram", categorie: tour[(k + 2) % tour.length < 0 ? 0 : (k + 2) % tour.length], importante: false });
+      if (js === 3 && d.getDate() > 7) PUBLICATIONS.push({ id: "pub-r" + k, jour: j, plateforme: "LinkedIn", categorie: "Republication", importante: false, lien: null, statut: "non_publie" });
+      if (js === 3 && d.getDate() % 14 < 7) PUBLICATIONS.push({ id: "pub-i" + k, jour: j, plateforme: "Instagram", categorie: tour[(((k + 2) % tour.length) + tour.length) % tour.length], importante: false, lien: null, statut: "non_publie" });
     }
+    mesuresDemo();
   }
   return PUBLICATIONS;
 }
-export function reserverDemo(j, plateforme, categorie, importante) {
+export function enregistrerDemo(j, plateforme, v) {
   const liste = publicationsDemo();
   const i = liste.findIndex(p => p.jour === j && p.plateforme === plateforme);
-  if (i >= 0) liste.splice(i, 1);
-  if (categorie) liste.push({ id: "pub-" + Date.now(), jour: j, plateforme, categorie, importante: !!importante });
+  if (!v.categorie) { if (i >= 0) { const id = liste[i].id; liste.splice(i, 1); MESURES = mesuresDemo().filter(m => m.publication_id !== id); } return null; }
+  if (i >= 0) { Object.assign(liste[i], v); return liste[i].id; }
+  const p = { id: "pub-" + Date.now(), jour: j, plateforme, ...v };
+  liste.push(p); return p.id;
 }
+let MESURES = null;
+export function mesuresDemo() {
+  if (!MESURES) {
+    MESURES = [];
+    const passees = publicationsDemo().filter(p => p.jour < jour(0) && p.categorie !== "Republication").slice(-25);
+    passees.forEach((p, n) => {
+      p.statut = "publie"; p.lien = p.lien || "https://www.linkedin.com/company/gip-fcip-reims/";
+      const imp = 400 + (n * 137) % 1600, clics = Math.round(imp * (0.01 + (n % 5) / 100));
+      MESURES.push({ id: "m" + n, publication_id: p.id, releve_le: p.jour, impressions: imp, clics,
+        taux_clics: Math.round(clics / imp * 10000) / 100, reactions: 5 + n % 30, commentaires: n % 6, partages: n % 4,
+        taux_engagement: Math.round((2 + (n % 7)) * 100) / 100, abonnes_gagnes: n % 3 });
+    });
+  }
+  return MESURES;
+}
+export function ajouterMesureDemo(id, m) { mesuresDemo().push({ id: "m" + Date.now(), publication_id: id, ...m }); }
+export function supprimerMesureDemo(id) { MESURES = mesuresDemo().filter(m => m.id !== id); }

@@ -6,13 +6,14 @@
 
 import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
-  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, reserverPublication,
+  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPublication,
+  chargerMesures, ajouterMesure, supprimerMesure,
   changerMotDePasse
-} from "./session.js";
+} from "./session.js?v=20261208e";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
-  pastillePlateforme
-} from "./publications-commun.js";
+  pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre
+} from "./publications-commun.js?v=20261208e";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -57,6 +58,8 @@ const etat = {
   admin: null,
   demandes: [],
   publications: [],
+  pubEchelle: "mois",
+  indic: { annee: new Date().getFullYear(), plateforme: "" },
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
   echelle: "mois",
   service: "",
@@ -216,6 +219,14 @@ function brancherCommandes() {
   $("pub-aujourdhui").addEventListener("click", () => {
     const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre();
   });
+  for (const [id, v] of [["pub-echelle-mois", "mois"], ["pub-echelle-semestre", "semestre"]])
+    $(id).addEventListener("click", () => {
+      etat.pubEchelle = v;
+      $("pub-echelle-mois").setAttribute("aria-pressed", String(v === "mois"));
+      $("pub-echelle-semestre").setAttribute("aria-pressed", String(v === "semestre"));
+      rendre();
+    });
+  $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreIndicateurs(); });
 
   $("volet-fermer").addEventListener("click", fermerVolet);
   $("volet").addEventListener("click", e => { if (e.target === $("volet")) fermerVolet(); });
@@ -233,6 +244,9 @@ function brancherCommandes() {
 function fermerVolet() { $("volet").close(); }
 
 function changerPeriode(delta) {
+  if (etat.vue === "publications" && etat.pubEchelle === "semestre") {
+    const d = debutSemestre(etat.mois); etat.mois = new Date(d.getFullYear(), d.getMonth() + 6 * delta, 1); rendre(); return;
+  }
   const annee = etat.vue === "calendrier" && etat.echelle === "annee";
   etat.mois = annee ? new Date(etat.mois.getFullYear() + delta, etat.mois.getMonth(), 1)
                     : new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1);
@@ -916,12 +930,33 @@ function exporterCsv() {
 }
 
 // ── Calendrier des publications (lundi, mercredi, vendredi) ──
+const fmtNb = new Intl.NumberFormat("fr-FR");
+const fmtTaux = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const fmtMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+const fmtDateCourte = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const MESURES = [
+  ["impressions", "Impressions", "nb"], ["vues", "Vues (vidéo)", "nb"], ["clics", "Clics", "nb"],
+  ["taux_clics", "Taux de clics (%)", "taux"], ["reactions", "Réactions", "nb"], ["commentaires", "Commentaires", "nb"],
+  ["partages", "Partages / republications", "nb"], ["enregistrements", "Enregistrements", "nb"],
+  ["taux_engagement", "Taux d'engagement (%)", "taux"], ["abonnes_gagnes", "Abonnés gagnés", "nb"]
+];
+
+function grouperParJour(liste) {
+  const parJour = new Map();
+  for (const p of liste) { if (!parJour.has(p.jour)) parJour.set(p.jour, []); parJour.get(p.jour).push(p); }
+  const ordreP = Object.keys(PLATEFORMES);
+  for (const l of parJour.values()) l.sort((a, b) => ordreP.indexOf(a.plateforme) - ordreP.indexOf(b.plateforme));
+  return parJour;
+}
+
 async function rendrePublications() {
-  $("pub-titre").textContent = fmtMois.format(etat.mois);
+  const semestre = etat.pubEchelle === "semestre";
+  const d0 = semestre ? debutSemestre(etat.mois) : etat.mois;
+  $("pub-titre").textContent = semestre ? titreSemestre(d0) : fmtMois.format(etat.mois);
   rendreLegendePublications($("pub-legende"));
-  const debut = new Date(etat.mois.getFullYear(), etat.mois.getMonth(), -6);
-  const fin = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 7);
-  const demande = cle(etat.mois);
+  const debut = semestre ? d0 : new Date(d0.getFullYear(), d0.getMonth(), -6);
+  const fin = semestre ? new Date(d0.getFullYear(), d0.getMonth() + 6, 0) : new Date(d0.getFullYear(), d0.getMonth() + 1, 7);
+  const demande = cle(etat.mois) + etat.pubEchelle;
   try {
     etat.publications = await chargerPublications(cle(debut), cle(fin));
     $("pub-erreur").hidden = true;
@@ -930,42 +965,43 @@ async function rendrePublications() {
     $("pub-erreur").hidden = false;
     etat.publications = [];
   }
-  if (demande !== cle(etat.mois) || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
-  const parJour = new Map();
-  for (const p of etat.publications) {
-    if (!parJour.has(p.jour)) parJour.set(p.jour, []);
-    parJour.get(p.jour).push(p);
-  }
-  const ordreP = Object.keys(PLATEFORMES);
-  for (const l of parJour.values()) l.sort((a, b) => ordreP.indexOf(a.plateforme) - ordreP.indexOf(b.plateforme));
+  if (demande !== cle(etat.mois) + etat.pubEchelle || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  const parJour = grouperParJour(etat.publications);
 
-  grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
-    for (const p of parJour.get(k) || []) c.append(puceePublication(p));
-  }, {
-    joursSemaine: JOURS_PUBLICATION,
-    ajout: (jour, k) => {
-      const b = el("button", "pub-ajout", "+");
-      b.type = "button";
-      b.title = "Réserver des plages le " + fmtJourLong.format(jour);
-      b.setAttribute("aria-label", b.title);
-      b.addEventListener("click", () => ouvrirPlagesJour(jour, k));
-      return b;
+  $("pub-grille").hidden = semestre; $("pub-agenda").hidden = semestre; $("pub-semestre").hidden = !semestre;
+  if (semestre) {
+    $("pub-vide").hidden = true;
+    rendreSemestre($("pub-semestre"), d0, parJour, { surClic: ouvrirPlagesJour });
+  } else {
+    grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
+      for (const p of parJour.get(k) || []) c.append(puceePublication(p));
+    }, {
+      joursSemaine: JOURS_PUBLICATION,
+      ajout: (jour, k) => {
+        const b = el("button", "pub-ajout", "+");
+        b.type = "button";
+        b.title = "Réserver des plages le " + fmtJourLong.format(jour);
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("click", () => ouvrirPlagesJour(jour, k));
+        return b;
+      }
+    });
+    const ol = $("pub-agenda");
+    ol.replaceChildren();
+    const jours = [...parJour.keys()].filter(k => k.slice(0, 7) === cle(etat.mois).slice(0, 7)).sort();
+    for (const k of jours) {
+      const li = el("li", "jour");
+      const t = el("button", "date pub-date", fmtJourLong.format(lireDate(k)));
+      t.type = "button";
+      t.addEventListener("click", () => ouvrirPlagesJour(lireDate(k), k));
+      li.append(t);
+      for (const p of parJour.get(k)) li.append(puceePublication(p));
+      ol.append(li);
     }
-  });
-
-  const ol = $("pub-agenda");
-  ol.replaceChildren();
-  const jours = [...parJour.keys()].filter(k => k.slice(0, 7) === demande.slice(0, 7)).sort();
-  for (const k of jours) {
-    const li = el("li", "jour");
-    const t = el("button", "date pub-date", fmtJourLong.format(lireDate(k)));
-    t.type = "button";
-    t.addEventListener("click", () => ouvrirPlagesJour(lireDate(k), k));
-    li.append(t);
-    for (const p of parJour.get(k)) li.append(puceePublication(p));
-    ol.append(li);
+    $("pub-vide").hidden = jours.length > 0;
   }
-  $("pub-vide").hidden = jours.length > 0;
+  if (etat.indic.suivreAnnee !== false) etat.indic.annee = d0.getFullYear();
+  rendreIndicateurs();
 }
 
 function puceePublication(p) {
@@ -974,47 +1010,219 @@ function puceePublication(p) {
   return b;
 }
 
-function ouvrirPlagesJour(jour, k) {
+// ── Indicateurs par service, par mois et par an ──
+async function rendreIndicateurs() {
+  const an = etat.indic.annee, pf = etat.indic.plateforme;
+  const sel = $("indic-annee");
+  const annees = []; for (let a = new Date().getFullYear() + 1; a >= 2026; a--) annees.push(a);
+  if (!annees.includes(an)) annees.push(an);
+  sel.replaceChildren(...annees.sort((a, b) => b - a).map(a => { const o = el("option", null, String(a)); o.value = a; o.selected = a === an; return o; }));
+  sel.onchange = e => { etat.indic.annee = +e.target.value; etat.indic.suivreAnnee = false; rendreIndicateurs(); };
+  $("indic-titre").textContent = `Indicateurs ${an}`;
+  let pubs = [], mesures = [];
+  try {
+    pubs = (await chargerPublications(`${an}-01-01`, `${an}-12-31`)).filter(p => !pf || p.plateforme === pf);
+    mesures = await chargerMesures(pubs.map(p => p.id));
+    $("indic-erreur").hidden = true;
+  } catch (e) {
+    $("indic-erreur").textContent = "Les indicateurs n'ont pas pu être calculés : " + e.message; $("indic-erreur").hidden = false;
+  }
+  if (an !== etat.indic.annee || pf !== etat.indic.plateforme) return;
+  const cats = Object.keys(CATEGORIES);
+  const moisActif = etat.mois.getFullYear() === an ? etat.mois.getMonth() : -1;
+  const compte = (filtre) => {
+    const t = Object.fromEntries(cats.map(c => [c, Array(12).fill(0)]));
+    for (const p of pubs) if (filtre(p) && t[p.categorie]) t[p.categorie][lireDate(p.jour).getMonth()]++;
+    return t;
+  };
+  const tableMois = (table, titre, t) => {
+    const cap = el("caption", null, titre);
+    const thead = el("thead"), tr = el("tr");
+    tr.append(el("th", null, "Service"));
+    for (let m = 0; m < 12; m++) { const th = el("th", m === moisActif ? "mois-actif" : null, fmtMoisCourt.format(new Date(an, m, 1)).replace(".", "")); th.scope = "col"; tr.append(th); }
+    const thT = el("th", "total", "Année"); thT.scope = "col"; tr.append(thT); thead.append(tr);
+    const tbody = el("tbody");
+    const totaux = Array(13).fill(0);
+    for (const c of cats) {
+      const r = el("tr"), th = el("th"); th.scope = "row";
+      const pt = el("span", "pt"); pt.style.background = CATEGORIES[c].c; th.append(pt, CATEGORIES[c].libelle); r.append(th);
+      let tot = 0;
+      t[c].forEach((n, m) => { tot += n; totaux[m] += n; r.append(el("td", (n ? "" : "zero") + (m === moisActif ? " mois-actif" : ""), n)); });
+      totaux[12] += tot; r.append(el("td", "total" + (tot ? "" : " zero"), tot));
+      tbody.append(r);
+    }
+    const rt = el("tr", "total"), tht = el("th", null, "Total"); tht.scope = "row"; rt.append(tht);
+    totaux.forEach((n, i) => rt.append(el("td", "total" + (i === moisActif ? " mois-actif" : ""), n)));
+    tbody.append(rt);
+    table.replaceChildren(cap, thead, tbody);
+  };
+  tableMois($("indic-nombre"), "Nombre de publications par service", compte(() => true));
+  tableMois($("indic-importantes"), "Nombre de publications importantes par service", compte(p => p.importante));
+
+  // Dernier relevé de chaque publication.
+  const dernier = new Map();
+  for (const m of mesures) { const d = dernier.get(m.publication_id); if (!d || m.releve_le >= d.releve_le) dernier.set(m.publication_id, m); }
+  const totalImp = [...dernier.values()].reduce((s, m) => s + (m.impressions || 0), 0);
+  const moy = (liste, k) => { const v = liste.map(m => m[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
+  const cartes = [
+    [fmtNb.format(pubs.length), "publications prévues"],
+    [fmtNb.format(pubs.filter(p => p.statut === "publie").length), "publications publiées"],
+    [fmtNb.format(pubs.filter(p => p.importante).length), "publications importantes"],
+    [fmtNb.format(totalImp), "impressions (derniers relevés)"]
+  ];
+  $("indic-cartes").replaceChildren(...cartes.map(([v, l]) => { const d = el("div", "indic-carte"); d.append(el("b", null, v), el("span", null, l)); return d; }));
+
+  const perf = $("indic-perf");
+  const cap = el("caption", null, "Performances par service sur l'année");
+  const thead = el("thead"), tr = el("tr");
+  for (const [i, h] of ["Service", "Publiées", "Mesurées", "Impressions", "Clics", "Taux de clics moyen", "Réactions", "Commentaires", "Partages", "Taux d'engagement moyen", "Abonnés gagnés"].entries()) {
+    const th = el("th", null, h); th.scope = "col"; if (!i) th.style.textAlign = "left"; tr.append(th);
+  }
+  thead.append(tr);
+  const tbody = el("tbody");
+  for (const c of cats) {
+    const ps = pubs.filter(p => p.categorie === c), ms = ps.map(p => dernier.get(p.id)).filter(Boolean);
+    const somme = k => ms.reduce((s, m) => s + (m[k] || 0), 0);
+    const r = el("tr"), th = el("th"); th.scope = "row";
+    const pt = el("span", "pt"); pt.style.background = CATEGORIES[c].c; th.append(pt, CATEGORIES[c].libelle); r.append(th);
+    const tc = moy(ms, "taux_clics"), te = moy(ms, "taux_engagement");
+    for (const v of [ps.filter(p => p.statut === "publie").length, ms.length, somme("impressions"), somme("clics"),
+      tc == null ? "–" : fmtTaux.format(tc) + " %", somme("reactions"), somme("commentaires"), somme("partages"),
+      te == null ? "–" : fmtTaux.format(te) + " %", somme("abonnes_gagnes")])
+      r.append(el("td", v === 0 || v === "–" ? "zero" : null, typeof v === "number" ? fmtNb.format(v) : v));
+    tbody.append(r);
+  }
+  perf.replaceChildren(cap, thead, tbody);
+}
+
+// ── Fiche d'un jour : plage, lien, statut et performances par plateforme ──
+async function ouvrirPlagesJour(jour, k) {
   $("volet-ref").textContent = "Publications sur les réseaux sociaux";
   const corps = $("volet-corps");
   corps.replaceChildren();
   const h = el("h3", "jour-titre", fmtJourLong.format(jour)); h.id = "volet-titre";
-  corps.append(h, el("p", "aide", "Indiquez quel service publie ce jour-là sur chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
+  corps.append(h, el("p", "aide", "Pour chaque plateforme : le service, le repère « importante », le lien vers la publication et son statut. Chaque choix est enregistré aussitôt. Les résultats ne sont visibles que des administrateurs."));
   const liste = el("div", "plages");
+  corps.append(liste);
+  if (!$("volet").open) $("volet").showModal();
+  const actuelles = etat.publications.filter(p => p.jour === k);
+  let mesures = [];
+  try { mesures = await chargerMesures(actuelles.map(p => p.id)); } catch (e) { /* affiché plus bas si besoin */ }
+
   for (const plateforme of Object.keys(PLATEFORMES)) {
     const actuelle = etat.publications.find(p => p.jour === k && p.plateforme === plateforme);
     const bloc = el("div", "plage");
     const nom = el("span", "plage-nom"); nom.append(pastillePlateforme(plateforme));
     const sel = el("select");
-    sel.setAttribute("aria-label", "Plage " + plateforme);
+    sel.setAttribute("aria-label", "Service " + plateforme);
     const vide = el("option", null, "Aucun service"); vide.value = ""; sel.append(vide);
     for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; sel.append(o); }
     sel.value = actuelle ? actuelle.categorie : "";
     const lab = el("label", "plage-imp");
     const imp = el("input"); imp.type = "checkbox"; imp.checked = !!(actuelle && actuelle.importante);
     lab.append(imp, el("span", null, "Publication importante"));
+    const labLien = el("label", "plage-ligne"); labLien.append(el("span", null, "Lien vers la publication"));
+    const lien = el("input"); lien.type = "url"; lien.placeholder = "https://www.linkedin.com/feed/update/…"; lien.value = (actuelle && actuelle.lien) || "";
+    labLien.append(lien);
+    const labStatut = el("label", "plage-ligne"); labStatut.append(el("span", null, "Statut"));
+    const statut = el("select");
+    for (const [v, t] of [["non_publie", "Non publié"], ["publie", "Publié"]]) { const o = el("option", null, t); o.value = v; statut.append(o); }
+    statut.value = (actuelle && actuelle.statut) || "non_publie";
+    labStatut.append(statut);
     const etatEnr = el("span", "plage-etat");
     etatEnr.setAttribute("aria-live", "polite");
-    const majImp = () => { imp.disabled = !sel.value; if (!sel.value) imp.checked = false; };
-    majImp();
+    const champs = [imp, lien, statut];
+    const majChamps = () => { for (const c of champs) c.disabled = !sel.value; if (!sel.value) imp.checked = false; };
+    majChamps();
     const enregistrer = async () => {
-      majImp();
-      sel.disabled = imp.disabled = true; etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
+      majChamps();
+      sel.disabled = true; for (const c of champs) c.disabled = true;
+      etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
       try {
-        await reserverPublication(k, plateforme, sel.value, imp.checked);
+        await enregistrerPublication(k, plateforme, { categorie: sel.value, importante: imp.checked, lien: lien.value, statut: statut.value });
         etatEnr.textContent = "Enregistré"; etatEnr.className = "plage-etat ok";
         await rendrePublications();
+        ouvrirPlagesJour(jour, k);   // la fiche se met à jour (performances disponibles une fois la plage créée)
+        return;
       } catch (e) {
         etatEnr.textContent = e.message; etatEnr.className = "plage-etat ko";
-      } finally { sel.disabled = false; majImp(); }
+      }
+      sel.disabled = false; majChamps();
     };
-    sel.addEventListener("change", enregistrer);
+    sel.addEventListener("change", async () => {
+      if (!sel.value && actuelle && mesures.some(m => m.publication_id === actuelle.id) &&
+          !confirm("Libérer cette plage supprime aussi ses relevés de performance. Continuer ?")) { sel.value = actuelle.categorie; return; }
+      enregistrer();
+    });
     imp.addEventListener("change", enregistrer);
-    bloc.append(nom, sel, lab, etatEnr);
+    statut.addEventListener("change", enregistrer);
+    lien.addEventListener("change", enregistrer);
+    bloc.append(nom, sel, lab, labLien, labStatut, etatEnr);
+    if (actuelle) bloc.append(blocPerformances(actuelle, mesures.filter(m => m.publication_id === actuelle.id), () => ouvrirPlagesJour(jour, k)));
     liste.append(bloc);
   }
-  corps.append(liste);
-  if (!$("volet").open) $("volet").showModal();
+}
+
+function blocPerformances(pub, mesures, rafraichir) {
+  const z = el("div", "perf");
+  z.append(el("h4", null, "Résultats de la publication"));
+  if (mesures.length) {
+    const ul = el("ul", "perf-liste");
+    for (const m of [...mesures].sort((a, b) => b.releve_le.localeCompare(a.releve_le))) {
+      const li = el("li"), txt = el("div");
+      const b = el("b", null, "Relevé du " + fmtDateCourte.format(lireDate(m.releve_le)));
+      const vals = MESURES.filter(([k]) => m[k] != null).map(([k, l, t]) => `${l.replace(" (%)", "")} : ${t === "taux" ? fmtTaux.format(m[k]) + " %" : fmtNb.format(m[k])}`);
+      txt.append(b, el("br"), document.createTextNode(vals.join(" · ") || "Aucune valeur"));
+      if (m.note) txt.append(el("br"), el("em", null, m.note));
+      const sup = el("button", "perf-supp", "Supprimer"); sup.type = "button";
+      sup.addEventListener("click", async () => {
+        if (!confirm("Supprimer ce relevé ?")) return;
+        try { await supprimerMesure(m.id); await rendreIndicateurs(); rafraichir(); } catch (e) { alert(e.message); }
+      });
+      li.append(txt, sup); ul.append(li);
+    }
+    z.append(ul);
+  } else z.append(el("p", "aide", "Aucun relevé pour l'instant."));
+
+  const form = el("form", "perf-form");
+  const labD = el("label"); labD.append(el("span", null, "Date du relevé"));
+  const date = el("input"); date.type = "date"; date.value = cle(new Date()); date.max = cle(new Date()); date.required = true; labD.append(date);
+  form.append(labD);
+  const entrees = {};
+  for (const [k, l, t] of MESURES) {
+    const lab = el("label"); lab.append(el("span", null, l));
+    const i = el("input"); i.type = "number"; i.min = 0; i.step = t === "taux" ? "0.01" : "1"; if (t === "taux") i.max = 100;
+    i.inputMode = t === "taux" ? "decimal" : "numeric";
+    entrees[k] = i; lab.append(i); form.append(lab);
+  }
+  const labN = el("label", "large"); labN.append(el("span", null, "Remarque (facultatif)"));
+  const note = el("textarea"); note.maxLength = 500; labN.append(note); form.append(labN);
+  const msg = el("span", "plage-etat large");
+  const btn = el("button", "bouton petit", "Ajouter ce relevé"); btn.type = "submit";
+  const ligneBtn = el("div", "large"); ligneBtn.append(btn, document.createTextNode(" "), msg);
+  form.append(ligneBtn);
+  // Taux de clics calculé si impressions et clics sont saisis sans taux.
+  const calcul = () => {
+    const im = parseFloat(entrees.impressions.value), cl = parseFloat(entrees.clics.value);
+    entrees.taux_clics.placeholder = im > 0 && cl >= 0 ? fmtTaux.format(cl / im * 100) + " (calculé)" : "";
+  };
+  entrees.impressions.addEventListener("input", calcul); entrees.clics.addEventListener("input", calcul);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = { releve_le: date.value };
+    for (const [k, , t] of MESURES) {
+      const v = entrees[k].value.trim();
+      if (v !== "") m[k] = t === "taux" ? Math.round(parseFloat(v.replace(",", ".")) * 100) / 100 : parseInt(v, 10);
+    }
+    if (m.taux_clics == null && m.impressions > 0 && m.clics != null) m.taux_clics = Math.round(m.clics / m.impressions * 10000) / 100;
+    if (note.value.trim()) m.note = note.value.trim();
+    if (Object.keys(m).length < 2) { msg.textContent = "Saisissez au moins une valeur."; msg.className = "plage-etat ko large"; return; }
+    btn.disabled = true; msg.textContent = "Enregistrement…"; msg.className = "plage-etat large";
+    try { await ajouterMesure(pub.id, m); await rendreIndicateurs(); rafraichir(); }
+    catch (e) { msg.textContent = e.message; msg.className = "plage-etat ko large"; btn.disabled = false; }
+  });
+  z.append(form);
+  return z;
 }
 
 demarrer();
