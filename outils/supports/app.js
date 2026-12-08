@@ -340,31 +340,10 @@
         const c = el('div', { class: 'contenu', html: e.html || '' });
         if (e.equilibre) c.style.textWrap = 'balance';
         if (e.colonnes > 1) { c.style.columnCount = e.colonnes; c.style.columnGap = (e.gouttiere || 5) + 'mm'; }
-        const typePuce = typeListe(e);
-        if (typePuce) {
-          // une ligne du texte = un point de liste, précédé d'une puce, d'un tiret, d'un numéro ou d'un pictogramme
-          const coulP = hex(e.couleurPuce || e.accent || e.couleur), lignesP = (e.html || '').split(/<br\s*\/?>/i).filter(x => x.replace(/<[^>]*>/g, '').trim());
-          const ic = typePuce === 'picto' ? icone(e.puces || 'Coche') : null;
-          const marque = (i) => ic ? `<i class="pico" contenteditable="false" style="background-color:${coulP};-webkit-mask-image:url(${ic.src});mask-image:url(${ic.src})"></i>`
-            : `<i class="marq" contenteditable="false" style="color:${coulP}">${typePuce === 'numero' ? (i + 1) + '.' : MARQUES_LISTE[typePuce]}</i>`;
-          c.innerHTML = lignesP.map((x, i) => `<div class="ligne-puce">${marque(i)}${x}</div>`).join('');
-          if (e.retrait != null) c.style.setProperty('--retrait', e.retrait + 'mm');
-          if (e.espaceLignes != null) c.style.setProperty('--ecart-puce', e.espaceLignes + 'mm');
-        } else if (e.espacePara > 0) {
-          // une ligne vide sépare deux paragraphes, espacés de e.espacePara mm
-          c.innerHTML = (e.html || '').split(/(?:<br\s*\/?>\s*){2,}/i).map(x => `<p class="para">${x}</p>`).join('');
-          c.style.setProperty('--ecart-para', e.espacePara + 'mm');
-        }
+        // Paragraphes : listes, niveaux, alignement et espacements propres à chaque ligne (voir « Paragraphes »)
+        if (avecLignes(e) || (interactif && etat.edition === e.id)) { c.innerHTML = htmlLignes(e); rafraichirLignes(c, e); }
         if (e.degrade) Object.assign(c.style, { backgroundImage: degradeCss(Array.isArray(e.degrade) ? { type: 'lineaire', angle: 90, arrets: [{ p: 0, c: e.degrade[0] }, { p: 1, c: e.degrade[1] }] } : e.degrade), webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
-        c.querySelectorAll('span').forEach(sp => {
-          const D = sp.dataset;
-          if (D.c) sp.style.color = hex(D.c);
-          if (D.g) { sp.style.fontWeight = fin(D.g) ? 300 : D.g; if (fin(D.g)) sp.style.fontFamily = '"Marianne Fin", ' + FAMILLES.marianne; }
-          if (D.i) sp.style.fontStyle = D.i === '1' ? 'italic' : 'normal';
-          if (D.t) sp.style.fontSize = D.t + 'pt';
-          if (D.v) Object.assign(sp.style, { position: 'relative', top: (-D.v) + 'em' });
-          if (D.d) { const [a, b] = D.d.split(','); Object.assign(sp.style, { backgroundImage: `linear-gradient(90deg, ${hex(a)}, ${hex(b)})`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }); }
-        });
+        c.querySelectorAll('span').forEach(stylerSpan);
         c.querySelectorAll('mark').forEach(m => {
           if (e.accentStyle === 'surligne') Object.assign(m.style, { background: hex(e.accent || 'blanc'), color: hex(e.accentTexte || 'bleu'), padding: '0 .12em', webkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' });
           else Object.assign(m.style, { background: 'none', color: hex(e.accent || 'orange') });
@@ -596,44 +575,40 @@
   $('#plan').addEventListener('dblclick', (ev) => {
     const eEl = cibleSous(ev); if (!eEl) return;
     const t = trouver(eEl.dataset.id); if (!t) return;
-    if (t.e.type === 'texte') commencerEdition(t.e, eEl);
+    if (t.e.type === 'texte') commencerEdition(t.e, eEl, ev);
     else if (t.e.type === 'image') choisirPhoto(t.e);
     else if (t.e.type === 'icone') choisirIcone(t.e);
   });
 
-  function commencerEdition(e, node) {
-    etat.edition = e.id;
-    const c = node.querySelector('.contenu');
-    c.setAttribute('contenteditable', 'true'); c.focus();
-    const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    c.addEventListener('blur', terminerEdition, { once: true });
-    if (typeListe(e)) c.addEventListener('keydown', nouveauPoint);
-  }
-  // Liste : Entrée crée le point suivant (avec sa puce) au lieu d'un retour à la ligne sans puce.
-  function nouveauPoint(ev) {
-    if (ev.key !== 'Enter' || ev.shiftKey) return;
-    const s = getSelection(); if (!s.rangeCount) return;
-    const r = s.getRangeAt(0), depart = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    const ligne = depart && depart.closest('.ligne-puce');
-    if (!ligne || !ev.currentTarget.contains(ligne)) return;
-    ev.preventDefault();
-    r.deleteContents();
-    const marque = ligne.querySelector('.marq, .pico');
-    const fin = document.createRange(); fin.setStart(r.startContainer, r.startOffset); fin.setEnd(ligne, ligne.childNodes.length);
-    if (marque && fin.comparePoint(marque, 0) >= 0 && r.startContainer === ligne && r.startOffset === 0) fin.setStartAfter(marque);
-    const reste = fin.extractContents();
-    const nouvelle = ligne.cloneNode(false);
-    if (marque) { const m = marque.cloneNode(true); if (m.classList.contains('marq') && /^\d+\.$/.test(m.textContent)) m.textContent = (parseInt(m.textContent, 10) + 1) + '.'; nouvelle.append(m); }
-    nouvelle.append(reste);
-    if (!nouvelle.textContent.replace(marque ? marque.textContent : '', '').trim() && !nouvelle.querySelector('br')) nouvelle.append(document.createElement('br'));
-    ligne.after(nouvelle);
-    const nr = document.createRange();
-    if (marque) nr.setStartAfter(nouvelle.firstChild); else nr.setStart(nouvelle, 0);
-    nr.collapse(true); s.removeAllRanges(); s.addRange(nr);
+  function commencerEdition(e, node, ev) {
+    etat.edition = e.id; etat.plage = null;
+    const n2 = rendreElement(e, etat.doc.fondsPerdus, true); node.replaceWith(n2);   // texte en lignes de paragraphe
+    const c = n2.querySelector('.contenu');
+    c.setAttribute('contenteditable', 'true'); normaliser(c); rafraichirLignes(c, e); c.focus({ preventScroll: true });
+    // comme dans un traitement de texte : le double-clic sélectionne le mot visé
+    const pt = ev && document.caretRangeFromPoint ? document.caretRangeFromPoint(ev.clientX, ev.clientY) : null, s = getSelection();
+    if (pt && c.contains(pt.startContainer)) {
+      s.removeAllRanges(); s.addRange(pt);
+      if (pt.startContainer.nodeType === 3 && s.modify) { s.modify('move', 'backward', 'word'); s.modify('extend', 'forward', 'word'); }
+    } else { const r = document.createRange(); r.selectNodeContents(c); s.removeAllRanges(); s.addRange(r); }
+    if (s.rangeCount) etat.plage = s.getRangeAt(0).cloneRange();
+    const sortie = (evt) => {
+      const r = evt.relatedTarget; if (r && (c.contains(r) || barreTexte.contains(r))) return;
+      setTimeout(() => { const a = document.activeElement; if (etat.edition === e.id && !(a && (c.contains(a) || barreTexte.contains(a)))) terminerEdition(); }, 0);
+    };
+    c.addEventListener('focusout', sortie); barreTexte.onfocusout = sortie;
+    c.addEventListener('keydown', clavierTexte);
+    c.addEventListener('paste', collerTexte);
+    c.addEventListener('beforeinput', avantSaisie);
+    c.addEventListener('input', () => { normaliser(c); rafraichirLignes(c, e); });
+    montrerBarre(true);
   }
   function nettoyerHtml(h) {
     const t = document.createElement('div'); t.innerHTML = h;
     t.querySelectorAll('.pico, .marq').forEach(n => n.remove());
+    // réglages d'un paragraphe : balise vide en tête de ligne
+    t.querySelectorAll('[data-p]').forEach(n => { const v = ecrireP(lireP(n.dataset.p)); if (v && n.nodeName !== 'SPAN') { const sp = document.createElement('span'); sp.dataset.p = v; n.prepend(sp); } });
+    t.querySelectorAll('strike').forEach(n => { const x = document.createElement('s'); x.append(...n.childNodes); n.replaceWith(x); });
     // Blocs créés à l'écriture (Entrée crée un <div> ou un <p>) ou au rendu (points de liste,
     // paragraphes) : on les remplace par des retours à la ligne, du plus profond au premier,
     // sinon les lignes se recollent en sortant du cadre.
@@ -649,19 +624,33 @@
     });
     t.querySelectorAll('*').forEach(n => {
       const tag = n.tagName.toLowerCase();
-      if (!['b', 'strong', 'i', 'em', 'br', 'mark', 'span'].includes(tag)) { n.replaceWith(...n.childNodes); return; }
-      const garde = { 'data-c': /^([a-z-]+|#[0-9A-Fa-f]{6})$/, 'data-g': /^[1-9]00$/, 'data-i': /^[01]$/, 'data-t': /^\d+(\.\d+)?$/, 'data-d': /^[#\w-]+,[#\w-]+$/, 'data-v': /^-?\d+(\.\d+)?$/ };
+      if (!['b', 'strong', 'i', 'em', 'u', 's', 'sup', 'sub', 'br', 'mark', 'span'].includes(tag)) { n.replaceWith(...n.childNodes); return; }
+      const garde = { 'data-c': /^([a-z-]+|#[0-9A-Fa-f]{6})$/, 'data-g': /^[1-9]00$/, 'data-i': /^[01]$/, 'data-t': /^\d+(\.\d+)?$/, 'data-d': /^[#\w-]+,[#\w-]+$/, 'data-v': /^-?\d+(\.\d+)?$/,
+        'data-u': /^1$/, 'data-x': /^1$/, 'data-e': /^(sup|sub)$/, 'data-p': /^[a-z]+:[\w.]+(;[a-z]+:[\w.]+)*$/ };
       [...n.attributes].forEach(a => { if (!(tag === 'span' && garde[a.name] && garde[a.name].test(a.value))) n.removeAttribute(a.name); });
       if (tag === 'span' && !n.attributes.length) n.replaceWith(...n.childNodes);
+      else if (tag !== 'br' && !(tag === 'span' && n.dataset.p) && !n.textContent && !n.querySelector('br')) n.remove();   // balise vide
     });
+    // deux passages voisins mis en forme de la même façon n'en font qu'un
+    let fusion = true;
+    while (fusion) {
+      fusion = false;
+      t.querySelectorAll('span, b, strong, i, em, u, s, sup, sub, mark').forEach(n => {
+        const v = n.nextSibling;
+        if (n.dataset.p || !v || !n.parentNode || v.nodeType !== 1 || v.nodeName !== n.nodeName || v.cloneNode(false).outerHTML !== n.cloneNode(false).outerHTML) return;
+        n.append(...v.childNodes); v.remove(); fusion = true;
+      });
+    }
     let html = t.innerHTML.replace(/&nbsp;/g, ' ');
-    while (/<br>\s*$/.test(html) && !/^\s*<br>\s*$/.test(html)) html = html.replace(/<br>\s*$/, '');   // pas de ligne vide finale
+    const finVide = /(<br>\s*(<span data-p="[^"]*"><\/span>)?\s*)$/;
+    while (finVide.test(html) && !/^\s*(<span data-p="[^"]*"><\/span>)?\s*<br>\s*$/.test(html)) html = html.replace(finVide, '');   // pas de ligne vide finale
+    if (/^\s*(<span data-p="[^"]*"><\/span>)?\s*$/.test(html)) html = '';
     return html;
   }
   function terminerEdition() {
     if (!etat.edition) return;
-    const t = trouver(etat.edition); etat.edition = false;
-    const node = document.querySelector(`.el[data-id="${t.e.id}"] .contenu`);
+    const t = trouver(etat.edition), node = editeur(); etat.edition = false; etat.plage = null; montrerBarre(false); barreTexte.onfocusout = null;
+    if (!t) return;
     if (node) { const h = nettoyerHtml(node.innerHTML); if (h !== t.e.html) { memoriser(); t.e.html = h; t.e.modifie = true; delete t.e.exemple; if (!((t.e.champ === 'contact' || t.e.champ === 'partenairesMention') && verifierPied()) && (t.e.pile || t.e.auto)) ajusterTextes(etat.doc, (e) => e === t.e); } }
     toutRendre();
   }
@@ -682,6 +671,457 @@
 
   function dupliquer(t) { memoriser(); const c = JSON.parse(JSON.stringify(t.e)); c.id = 'e' + Math.random().toString(36).slice(2, 9); c.x += 5; c.y += 5; c.verrou = false; if (c.role) c.role = c.role === 'partenaire' ? 'partenaire' : c.role; t.page.elements.push(c); etat.selection = c.id; toutRendre(); }
   function supprimer(t) { memoriser(); t.page.elements.splice(t.page.elements.indexOf(t.e), 1); etat.selection = null; toutRendre(); }
+
+  /* ================= Paragraphes et mise en forme fine (façon traitement de texte) ================= */
+  // Une ligne du texte (séparée par <br>) est un paragraphe. Ses réglages propres sont gardés dans une
+  // balise vide en tête de ligne, <span data-p="l:rond;n:2;a:c"></span>, que le générateur et les
+  // contrôles ignorent. Clés : l liste (rond, carre, tiret, fleche, numero, picto ; non = sans liste
+  // malgré la liste du bloc), n niveau 1 à 5, a alignement (g, c, d, j), r retrait (mm), av / ap espace
+  // avant / après (mm), h interligne, s suite du point précédent (Maj + Entrée), k saut de colonne.
+  const NB = /^\d{1,3}(\.\d{1,2})?$/;
+  const CLES_P = { l: /^(rond|carre|tiret|fleche|numero|picto|non)$/, n: /^[1-5]$/, a: /^[gcdj]$/, r: NB, av: NB, ap: NB, h: /^[0-3](\.\d{1,2})?$/, s: /^1$/, k: /^1$/ };
+  const ALIGN_P = { g: 'left', c: 'center', d: 'right', j: 'justify' };
+  const lireP = (s) => { const o = {}; String(s || '').split(';').forEach(x => { const i = x.indexOf(':'), k = x.slice(0, i), v = x.slice(i + 1); if (CLES_P[k] && CLES_P[k].test(v)) o[k] = v; }); return o; };
+  const ecrireP = (o) => Object.keys(CLES_P).filter(k => o[k] != null && o[k] !== '' && !(k === 'n' && +o[k] === 1) && CLES_P[k].test(String(o[k]))).map(k => k + ':' + o[k]).join(';');
+  const RE_P = /^\s*<span data-p="([^"]*)"><\/span>/;
+  const decouperLignes = (html) => String(html || '').split(/<br\s*\/?>/i).map(x => { const m = x.match(RE_P); return { p: m ? lireP(m[1]) : {}, html: m ? x.slice(m[0].length) : x }; });
+  const avecLignes = (e) => !!typeListe(e) || e.espacePara > 0 || /data-p=/.test(e.html || '');
+  const sansTexte = (h) => !String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+  function htmlLignes(e) {
+    return decouperLignes(e.html).map(({ p, html }) => {
+      const s = ecrireP(p);
+      return `<div class="lp"${s ? ` data-p="${s}"` : ''}>${html}${sansTexte(html) ? '<br>' : ''}</div>`;
+    }).join('');
+  }
+  // Réglages de liste du bloc : retrait de la puce et décalage par niveau, en mm
+  const retraitPuce = (e) => e.retrait ?? Math.round(e.taille * 0.3528 * 1.6 * 10) / 10;
+  const pasNiveau = (e) => e.pasNiveau ?? retraitPuce(e);
+  const PUCES_NIVEAUX = ['•', '◦', '▪', '•', '◦'];
+  const romain = (n) => ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'][n] || String(n);
+  const lettre = (n) => n <= 26 ? String.fromCharCode(96 + n) : String(n);
+  const numero = (k, n) => [(x) => x + '.', (x) => lettre(x) + '.', (x) => romain(x) + '.', (x) => x + ')', (x) => lettre(x) + ')'][n - 1](k);
+  const estMarque = (x) => x && x.nodeType === 1 && (x.classList.contains('marq') || x.classList.contains('pico'));
+  const texteLigne = (d) => [...d.childNodes].filter(x => !estMarque(x)).map(x => x.textContent).join('');
+  // Applique à chaque ligne ses retraits, alignement, espacements et sa puce (au rendu et pendant la saisie)
+  function rafraichirLignes(c, e) {
+    const edit = c.isContentEditable, defaut = typeListe(e), coulP = hex(e.couleurPuce || e.accent || e.couleur);
+    const rp = retraitPuce(e), pas = pasNiveau(e), ecart = e.espaceLignes ?? Math.round(e.taille * 0.3528 * 0.5 * 10) / 10;
+    const ic = icone(e.puces || 'Coche'), cpt = [0, 0, 0, 0, 0, 0];
+    const lignes = [...c.children].filter(d => d.classList.contains('lp'));
+    let prec = null;
+    lignes.forEach((d, i) => {
+      const p = lireP(d.dataset.p), n = +(p.n || 1), vide = !texteLigne(d).trim() && !d.querySelector('img');
+      const tp = p.l === 'non' ? '' : (p.l || defaut), suite = !!(p.s && prec);
+      const avecMarque = tp && !suite && (edit || !vide);
+      if (avecMarque && tp === 'numero') { cpt[n]++; for (let k = n + 1; k < 6; k++) cpt[k] = 0; }
+      else if (avecMarque) { for (let k = n; k < 6; k++) cpt[k] = 0; }
+      else if (!tp && !vide && !suite) cpt.fill(0);
+      const base = (+p.r || 0) + (n - 1) * pas;
+      d.style.paddingLeft = (tp ? base + rp : base) ? (tp ? base + rp : base) + 'mm' : '';
+      d.style.textAlign = ALIGN_P[p.a] || '';
+      d.style.lineHeight = p.h || '';
+      const sep = vide && e.espacePara > 0 && !tp;
+      d.classList.toggle('sep', sep);
+      d.style.height = sep ? e.espacePara + 'mm' : '';
+      let mt = 0;
+      if (p.av != null && !suite) mt = +p.av;
+      else if (tp && !suite && prec && prec.liste && !sep) mt = ecart;
+      d.style.marginTop = mt ? mt + 'mm' : '';
+      const suivante = lignes[i + 1], suiteApres = suivante && lireP(suivante.dataset.p).s;
+      d.style.marginBottom = p.ap && !suiteApres ? p.ap + 'mm' : '';
+      d.style.breakBefore = p.k ? 'column' : '';
+      // puce : toujours en tête de ligne ; les puces égarées (lignes fusionnées) sont retirées
+      [...d.querySelectorAll('.marq, .pico')].forEach(m => { if (!(avecMarque && m === d.firstChild)) m.remove(); });
+      if (avecMarque) {
+        let m = d.firstChild;
+        const veut = tp === 'picto' ? 'pico' : 'marq';
+        if (!estMarque(m) || !m.classList.contains(veut)) { m = el('i', { class: veut, contenteditable: 'false' }); d.prepend(m); }
+        m.style.left = base + 'mm';
+        if (veut === 'pico') Object.assign(m.style, { backgroundColor: coulP, webkitMaskImage: `url(${ic.src})`, maskImage: `url(${ic.src})` });
+        else {
+          m.style.color = coulP;
+          const t = tp === 'numero' ? numero(cpt[n], n) : tp === 'rond' ? PUCES_NIVEAUX[n - 1] : MARQUES_LISTE[tp];
+          if (m.textContent !== t) m.textContent = t;
+        }
+      }
+      prec = { liste: !!tp };
+    });
+  }
+  // Styles d'un passage mis en forme (span data-…) : couleur, graisse, italique, taille, soulignement, barré, exposant
+  function stylerSpan(sp) {
+    const D = sp.dataset, fin = (g) => thinLocale && +g === 100;
+    sp.removeAttribute('style');
+    if (D.c) sp.style.color = hex(D.c);
+    if (D.g) { sp.style.fontWeight = fin(D.g) ? 300 : D.g; if (fin(D.g)) sp.style.fontFamily = '"Marianne Fin", ' + FAMILLES.marianne; }
+    if (D.i) sp.style.fontStyle = D.i === '1' ? 'italic' : 'normal';
+    if (D.t) sp.style.fontSize = D.t + 'pt';
+    if (D.v) Object.assign(sp.style, { position: 'relative', top: (-D.v) + 'em' });
+    const deco = [D.u === '1' && 'underline', D.x === '1' && 'line-through'].filter(Boolean).join(' ');
+    if (deco) sp.style.textDecoration = deco;
+    if (D.e) Object.assign(sp.style, { verticalAlign: D.e === 'sup' ? 'super' : 'sub', fontSize: D.t ? D.t + 'pt' : '0.68em', lineHeight: 0 });
+    if (D.d) { const [a, b] = D.d.split(','); Object.assign(sp.style, { backgroundImage: `linear-gradient(90deg, ${hex(a)}, ${hex(b)})`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }); }
+  }
+
+  /* ---- Édition ---- */
+  const barreTexte = $('#barre-texte');
+  const editeur = () => etat.edition ? document.querySelector(`#plan .el[data-id="${etat.edition}"] .contenu[contenteditable]`) : null;
+  const elementEdite = () => { const t = etat.edition && trouver(etat.edition); return t ? t.e : null; };
+  function plageEdition() {
+    const c = editeur(); if (!c) return null;
+    const s = getSelection();
+    if (s.rangeCount && c.contains(s.getRangeAt(0).commonAncestorContainer)) return s.getRangeAt(0);
+    if (etat.plage && c.contains(etat.plage.commonAncestorContainer)) return etat.plage;
+    return null;
+  }
+  function choisirPlage(r) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); etat.plage = r.cloneRange(); }
+  const ligneDe = (n, c) => { let x = n && (n.nodeType === 1 ? n : n.parentNode); while (x && x.parentNode !== c) x = x.parentNode; return x && x.classList && x.classList.contains('lp') ? x : null; };
+  function lignesDe(c, r) {
+    const L = [...c.children].filter(d => d.classList.contains('lp'));
+    if (r.collapsed) { const d = ligneDe(r.startContainer, c); return d ? [d] : L.slice(0, 1); }
+    const res = L.filter(d => r.intersectsNode(d));
+    // une sélection qui s'arrête au tout début d'une ligne ne la prend pas
+    if (res.length > 1) { const der = res[res.length - 1], t = document.createRange(); t.selectNodeContents(der); t.setEnd(r.endContainer, r.endOffset); if (!t.toString()) res.pop(); }
+    return res;
+  }
+  // S'assure que le contenu édité n'est fait que de lignes (le navigateur peut en laisser hors ligne)
+  function normaliser(c) {
+    let courante = null;
+    for (const n of [...c.childNodes]) {
+      if (n.nodeType === 1 && n.classList.contains('lp')) { courante = null; continue; }
+      if (n.nodeType === 1 && /^(DIV|P)$/.test(n.nodeName)) { n.classList.add('lp'); n.removeAttribute('style'); courante = null; continue; }
+      if (n.nodeType === 3 && !n.textContent.trim() && !courante) { n.remove(); continue; }
+      if (!courante) { courante = el('div', { class: 'lp' }); n.before(courante); }
+      courante.append(n);
+    }
+    if (!c.querySelector(':scope > .lp')) c.append(el('div', { class: 'lp' }, el('br')));
+    c.querySelectorAll(':scope > .lp').forEach(d => { if (!texteLigne(d) && !d.querySelector('br, img')) d.append(el('br')); });
+  }
+  function debutContenu(d) { const m = d.firstChild; const r = document.createRange(); if (estMarque(m)) r.setStartAfter(m); else r.setStart(d, 0); r.collapse(true); return r; }
+  function placerDebut(d) {
+    const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT, { acceptNode: (x) => x.parentNode.closest('.marq') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const t = w.nextNode(), r = document.createRange();
+    if (t) r.setStart(t, 0); else { const p = debutContenu(d); r.setStart(p.startContainer, p.startOffset); }
+    r.collapse(true); choisirPlage(r);
+  }
+  function auDebut(d, r) { const t = debutContenu(d); t.setEnd(r.startContainer, r.startOffset); return !t.toString(); }
+  // Coupe la ligne au curseur : la suite part sur une nouvelle ligne qui reprend les réglages donnés
+  function couperLigne(c, e, d, r, p) {
+    r.deleteContents();
+    const fin = document.createRange(); fin.setStart(r.startContainer, r.startOffset); fin.setEnd(d, d.childNodes.length);
+    if (estMarque(d.firstChild) && fin.comparePoint(d.firstChild, 0) >= 0) fin.setStartAfter(d.firstChild);
+    const reste = fin.extractContents();
+    reste.querySelectorAll('.marq, .pico').forEach(x => x.remove());
+    const n = el('div', { class: 'lp' }); const s = ecrireP(p); if (s) n.dataset.p = s;
+    n.append(reste);
+    // les balises vides laissées par la coupure ne gardent pas le curseur : on les enlève
+    [...n.querySelectorAll('span, b, i, u, s, sup, sub, mark, strong, em')].reverse().forEach(x => { if (!x.textContent && !x.querySelector('br')) x.remove(); });
+    [...d.querySelectorAll('span, b, i, u, s, sup, sub, mark, strong, em')].reverse().forEach(x => { if (!x.textContent && !x.querySelector('br')) x.remove(); });
+    d.after(n);
+    normaliser(c); rafraichirLignes(c, e);
+    placerDebut(n);
+    return n;
+  }
+  // Efface une sélection, même à cheval sur plusieurs lignes : la première ligne garde ses réglages et reçoit la fin de la dernière
+  function effacerSelection(c, e, r) {
+    const L = lignesDe(c, r); if (!L.length) { r.deleteContents(); return r; }
+    const d1 = L[0], dn = ligneDe(r.endContainer, c) || L[L.length - 1];
+    if (estMarque(d1.firstChild) && r.comparePoint(d1.firstChild, 0) >= 0) r.setStartAfter(d1.firstChild);
+    r.deleteContents();
+    if (dn !== d1 && dn.parentNode) { [...dn.childNodes].forEach(x => { if (!estMarque(x)) d1.append(x); }); dn.remove(); }
+    [...c.children].forEach(x => { if (x !== d1 && x.classList.contains('lp') && r.intersectsNode(x) && !texteLigne(x)) x.remove(); });
+    normaliser(c); rafraichirLignes(c, e);
+    const nr = document.createRange(); nr.setStart(r.startContainer.isConnected ? r.startContainer : d1, r.startContainer.isConnected ? r.startOffset : 0); nr.collapse(true);
+    if (nr.startContainer === d1 && nr.startOffset === 0 && estMarque(d1.firstChild)) nr.setStartAfter(d1.firstChild);
+    choisirPlage(nr); return nr;
+  }
+  function avantSaisie(ev) {
+    const c = ev.currentTarget, e = elementEdite(), r = plageEdition(); if (!e || !r || r.collapsed) return;
+    if (!/^(delete|insertText|insertReplacementText)/.test(ev.inputType) || lignesDe(c, r).length < 2) return;
+    effacerSelection(c, e, r);
+    if (ev.inputType.startsWith('delete')) ev.preventDefault();
+  }
+  function clavierTexte(ev) {
+    const c = ev.currentTarget, e = elementEdite(); if (!e) return;
+    const cmd = ev.metaKey || ev.ctrlKey, k = ev.key.toLowerCase();
+    if (cmd && !ev.altKey) {
+      const raccourcis = {
+        b: () => basculer('g'), i: () => basculer('i'), u: () => basculer('u'),
+        e: () => alignerParagraphes('c'), l: () => ev.shiftKey ? basculerListe('puces') : alignerParagraphes('g'), r: () => alignerParagraphes('d'), j: () => alignerParagraphes('j'),
+        ' ': () => effacerMiseEnForme(),
+        a: () => { const L = c.querySelectorAll(':scope > .lp'); if (!L.length) return; const r = debutContenu(L[0]); r.setEnd(L[L.length - 1], L[L.length - 1].childNodes.length); choisirPlage(r); }
+      };
+      let f = raccourcis[k];
+      if (k === '>' || (ev.shiftKey && ev.code === 'Period')) f = () => changerTaille(1);
+      if (k === '<' || (ev.shiftKey && ev.code === 'Comma')) f = () => changerTaille(-1);
+      if (k === '=') f = () => basculer('e', 'sub');
+      if (k === '+') f = () => basculer('e', 'sup');
+      if (f) { ev.preventDefault(); f(); majBarre(); return; }
+      return;
+    }
+    if (ev.key === 'F3' && ev.shiftKey) { ev.preventDefault(); changerCasse(); return; }
+    const r = plageEdition(); if (!r) return;
+    const d = ligneDe(r.startContainer, c);
+    if (ev.key === 'Tab') { ev.preventDefault(); niveau(ev.shiftKey ? -1 : 1); return; }
+    if (!d) return;
+    const p = lireP(d.dataset.p), liste = p.l === 'non' ? '' : (p.l || typeListe(e));
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      // Entrée sur un point vide : on remonte d'un niveau, puis on sort de la liste (comme Word)
+      if (liste && !p.s && r.collapsed && !texteLigne(d).trim()) {
+        if (+(p.n || 1) > 1) p.n = String(+p.n - 1); else { if (typeListe(e)) p.l = 'non'; else delete p.l; delete p.n; }
+        const s = ecrireP(p); if (s) d.dataset.p = s; else delete d.dataset.p;
+        rafraichirLignes(c, e); placerDebut(d); return;
+      }
+      const q = Object.assign({}, p); delete q.k;
+      if (ev.shiftKey) q.s = '1'; else delete q.s;
+      const r2 = r.collapsed ? r : effacerSelection(c, e, r);
+      couperLigne(c, e, ligneDe(r2.startContainer, c) || d, r2, q); majBarre(); return;
+    }
+    // Retour arrière au début d'un point : la puce part d'abord, puis le retrait
+    if (ev.key === 'Backspace' && r.collapsed && auDebut(d, r)) {
+      if (liste && !p.s) { ev.preventDefault(); if (typeListe(e)) p.l = 'non'; else delete p.l; }
+      else if (+(p.n || 1) > 1) { ev.preventDefault(); p.n = String(+p.n - 1); }
+      else if (p.s) { ev.preventDefault(); delete p.s; }
+      else return;
+      const s = ecrireP(p); if (s) d.dataset.p = s; else delete d.dataset.p;
+      rafraichirLignes(c, e); placerDebut(d); majBarre();
+    }
+  }
+  // Coller : texte seul (la mise en forme d'origine ne suit pas la charte) ; chaque ligne collée devient une ligne
+  function collerTexte(ev) {
+    ev.preventDefault();
+    const c = ev.currentTarget, e = elementEdite(); if (!e) return;
+    const lignes = (ev.clipboardData.getData('text/plain') || '').replace(/\r/g, '').split('\n');
+    let r = plageEdition(); if (!r) return;
+    if (!r.collapsed) r = effacerSelection(c, e, r);
+    lignes.forEach((t, i) => {
+      if (i > 0) { const d = ligneDe(r.startContainer, c); if (!d) return; const q = lireP(d.dataset.p); delete q.k; delete q.s; couperLigne(c, e, d, r, q); r = plageEdition(); }
+      if (!t) return;
+      r.deleteContents(); const n = document.createTextNode(t); r.insertNode(n);
+      r = document.createRange(); r.setStartAfter(n); r.collapse(true); choisirPlage(r);
+    });
+    normaliser(c); rafraichirLignes(c, e);
+  }
+
+  /* ---- Mise en forme d'un passage ---- */
+  // Clés : c couleur, g graisse, i italique, t taille (pt), u souligné, x barré, e exposant / indice, m mise en valeur
+  const BALISES = { g: ['B', 'STRONG'], i: ['I', 'EM'], u: ['U'], x: ['S', 'STRIKE'], e: ['SUP', 'SUB'], m: ['MARK'], c: [], t: [] };
+  const TOUTES = ['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SUP', 'SUB', 'MARK'];
+  function oter(n, cle) {   // retire un réglage (ou tous, '*') d'un nœud
+    if (n.nodeType !== 1 || estMarque(n) || n.classList.contains('lp')) return;
+    const tags = cle === '*' ? TOUTES : BALISES[cle];
+    if (tags.includes(n.nodeName)) { n.replaceWith(...n.childNodes); return; }
+    if (n.nodeName === 'SPAN') {
+      if (cle === '*') ['c', 'g', 'i', 't', 'u', 'x', 'e', 'v', 'd'].forEach(k => delete n.dataset[k]); else delete n.dataset[cle];
+      stylerSpan(n);
+    }
+  }
+  // Fait remonter n juste sous la ligne d en coupant ses ancêtres ; renvoie les copies d'ancêtres qui l'entourent
+  function separer(n, d) {
+    const chaine = [];
+    while (n.parentNode && n.parentNode !== d) {
+      const A = n.parentNode, avant = A.cloneNode(false), apres = A.cloneNode(false), milieu = A.cloneNode(false);
+      while (A.firstChild && A.firstChild !== n) avant.append(A.firstChild);
+      while (n.nextSibling) apres.append(n.nextSibling);
+      milieu.append(n);
+      const garder = (x) => x.textContent || x.querySelector('br, img');
+      A.replaceWith(...[garder(avant) ? avant : null, milieu, garder(apres) ? apres : null].filter(Boolean));
+      chaine.push(milieu); n = milieu;
+    }
+    return chaine;
+  }
+  function morceaux(c, r) {   // la sélection découpée ligne par ligne, sans les puces
+    return lignesDe(c, r).map(d => {
+      const sr = document.createRange(); sr.selectNodeContents(d);
+      if (estMarque(d.firstChild)) sr.setStartAfter(d.firstChild);
+      if (r.compareBoundaryPoints(Range.START_TO_START, sr) > 0) sr.setStart(r.startContainer, r.startOffset);
+      if (r.compareBoundaryPoints(Range.END_TO_END, sr) < 0) sr.setEnd(r.endContainer, r.endOffset);
+      return { d, sr };
+    }).filter(x => x.sr.toString());
+  }
+  // Applique un réglage au passage sélectionné (val null = retire ce réglage)
+  function appliquer(cle, val) {
+    const c = editeur(), r = plageEdition(); if (!c || !r) return false;
+    if (r.collapsed) { toast('Sélectionnez d’abord les mots ou les caractères à modifier.'); return false; }
+    const faits = [];
+    for (const { d, sr } of morceaux(c, r)) {
+      const frag = sr.extractContents();
+      [...frag.querySelectorAll('*')].reverse().forEach(x => oter(x, cle));
+      const sp = document.createElement(cle === 'm' && val ? 'mark' : 'span');
+      if (val != null && cle !== 'm') sp.dataset[cle] = val;
+      sp.append(frag); sr.insertNode(sp);
+      separer(sp, d).forEach(a => oter(a, cle));
+      if (sp.nodeName === 'SPAN') stylerSpan(sp);
+      if (cle === '*' || (cle === 'm' && val)) styler(c);
+      faits.push(sp);
+    }
+    if (!faits.length) return false;
+    const nr = document.createRange(); nr.setStartBefore(faits[0]); nr.setEndAfter(faits[faits.length - 1]); choisirPlage(nr);
+    return true;
+  }
+  function styler(c) { const e = elementEdite(); c.querySelectorAll('span').forEach(stylerSpan); if (e) c.querySelectorAll('mark').forEach(m => { m.removeAttribute('style'); if (e.accentStyle === 'surligne') Object.assign(m.style, { background: hex(e.accent || 'blanc'), color: hex(e.accentTexte || 'bleu'), padding: '0 .12em', webkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' }); else Object.assign(m.style, { background: 'none', color: hex(e.accent || 'orange') }); }); }
+  // Les nœuds de texte de la sélection (hors puces)
+  function textesDe(r) {
+    const racine = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentNode, res = [];
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (r.intersectsNode(t) && t.textContent.trim() && !t.parentNode.closest('.marq')) res.push(t);
+    return res;
+  }
+  function aEtat(cle, t) {   // ce passage a-t-il déjà ce réglage ?
+    const s = getComputedStyle(t.parentNode);
+    if (cle === 'g') return +s.fontWeight >= 600;
+    if (cle === 'i') return s.fontStyle === 'italic';
+    if (cle === 'm') return !!t.parentNode.closest('mark');
+    if (cle === 'e') return !!t.parentNode.closest('[data-e], sup, sub');
+    const deco = cle === 'u' ? 'underline' : 'line-through';
+    for (let x = t.parentNode; x && !x.classList?.contains('contenu'); x = x.parentNode) if (getComputedStyle(x).textDecorationLine.includes(deco)) return true;
+    return false;
+  }
+  function basculer(cle, val) {
+    const r = plageEdition(); if (!r) return;
+    const T = textesDe(r), deja = T.length && T.every(t => aEtat(cle, t));
+    const oui = { g: '700', i: '1', u: '1', x: '1', m: '1', e: val || 'sup' }[cle], non = { g: '400', i: '0' }[cle];
+    if (cle === 'e' && deja && T.every(t => (t.parentNode.closest('[data-e]')?.dataset.e || (t.parentNode.closest('sup') ? 'sup' : 'sub')) === oui)) return appliquer('e', null);
+    if (cle === 'e') return appliquer('e', oui);
+    appliquer(cle, deja ? (non ?? null) : oui);
+  }
+  function tailleSelection() { const r = plageEdition(); const T = r && textesDe(r); const n = T && T[0] ? T[0].parentNode : (r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode)); return n ? Math.round(parseFloat(getComputedStyle(n).fontSize) * 0.75 * 2) / 2 : null; }
+  function changerTaille(sens) { const t = tailleSelection(); if (t) appliquer('t', String(Math.max(4, Math.round((t + sens) * 2) / 2))); }
+  function changerCasse() {
+    const r = plageEdition(); if (!r || r.collapsed) return;
+    const texte = r.toString(), maj = texte === texte.toLocaleUpperCase('fr'), min = texte === texte.toLocaleLowerCase('fr');
+    const mode = maj ? 'min' : min ? 'mot' : 'maj';
+    let prec = ' ';
+    for (const t of textesDe(r)) {
+      const a = t === r.startContainer ? r.startOffset : 0, b = t === r.endContainer ? r.endOffset : t.length;
+      const v = t.textContent, mid = [...v.slice(a, b)].map(ch => {
+        const u = mode === 'maj' || (mode === 'mot' && !/[\p{L}\p{N}’']/u.test(prec)) ? ch.toLocaleUpperCase('fr') : ch.toLocaleLowerCase('fr');
+        prec = ch; return u.length === ch.length ? u : ch;
+      }).join('');
+      t.textContent = v.slice(0, a) + mid + v.slice(b);
+    }
+    // la sélection suit les nœuds modifiés
+    const T = textesDe(r); if (T.length) { const nr = document.createRange(); nr.setStart(r.startContainer, Math.min(r.startOffset, r.startContainer.length || 0)); nr.setEnd(r.endContainer, Math.min(r.endOffset, r.endContainer.length || 0)); choisirPlage(nr); }
+  }
+  function effacerMiseEnForme() {
+    const c = editeur(), r = plageEdition(); if (!c || !r || r.collapsed) return;
+    const faits = [];
+    for (const { d, sr } of morceaux(c, r)) {
+      const t = document.createTextNode(sr.toString()); sr.deleteContents(); sr.insertNode(t);
+      separer(t, d).forEach(a => oter(a, '*'));
+      faits.push(t);
+    }
+    if (faits.length) { const nr = document.createRange(); nr.setStartBefore(faits[0]); nr.setEndAfter(faits[faits.length - 1]); choisirPlage(nr); }
+  }
+
+  /* ---- Réglages des paragraphes sélectionnés ---- */
+  function majLignes(fn) {
+    const c = editeur(), e = elementEdite(), r = plageEdition(); if (!c || !e || !r) return;
+    const garde = r.cloneRange();
+    lignesDe(c, r).forEach(d => { const p = lireP(d.dataset.p); fn(p, d); const s = ecrireP(p); if (s) d.dataset.p = s; else delete d.dataset.p; });
+    rafraichirLignes(c, e); choisirPlage(garde); majBarre();
+  }
+  const listeDe = (p, e) => p.l === 'non' ? '' : (p.l || typeListe(e));
+  function alignerParagraphes(a) { const e = elementEdite(); const defaut = { left: 'g', center: 'c', right: 'd', justify: 'j' }[e.align || 'left']; majLignes(p => { if (a === defaut) delete p.a; else p.a = a; }); }
+  function basculerListe(genre, type) {
+    const c = editeur(), e = elementEdite(), r = plageEdition(); if (!c || !e || !r) return;
+    const L = lignesDe(c, r), choix = type || (genre === 'numeros' ? 'numero' : (barreTexte.querySelector('[data-r="typePuce"]')?.value || 'rond'));
+    const dans = (p) => { const t = listeDe(p, e); return genre === 'numeros' ? t === 'numero' : t && t !== 'numero'; };
+    const toutes = !type && L.every(d => dans(lireP(d.dataset.p)));
+    majLignes(p => { delete p.s; if (toutes) { if (typeListe(e)) p.l = 'non'; else delete p.l; } else p.l = choix; if (p.l && p.l === typeListe(e)) delete p.l; });
+  }
+  function niveau(sens) { majLignes(p => { const n = Math.max(1, Math.min(5, +(p.n || 1) + sens)); if (n > 1) p.n = String(n); else delete p.n; }); }
+
+  /* ---- Barre de mise en forme ---- */
+  const ICONES_ALIGN = { g: 'M3 5h18M3 9h12M3 13h18M3 17h12', c: 'M3 5h18M6 9h12M3 13h18M6 17h12', d: 'M3 5h18M9 9h12M3 13h18M9 17h12', j: 'M3 5h18M3 9h18M3 13h18M3 17h18' };
+  const svgAlign = (a) => `<svg viewBox="0 0 24 22" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICONES_ALIGN[a]}"/></svg>`;
+  function construireBarre() {
+    if (barreTexte.dataset.pret) return;
+    barreTexte.dataset.pret = '1';
+    const b = (r, html, titre, fn) => { const x = el('button', { class: 'bt', type: 'button', 'data-r': r, title: titre, onclick: () => { fn(); majBarre(); } }); x.innerHTML = html; return x; };
+    const sel = (r, titre, opts, fn) => el('select', { 'data-r': r, title: titre, onchange: (ev) => { const v = ev.target.value; retourEditeur(); fn(v); majBarre(); } }, Object.entries(opts).map(([k, v]) => el('option', { value: k }, v)));
+    const num = (r, titre, lib, fn, pas = 0.5) => el('label', { class: 'bn', title: titre }, lib, el('input', { type: 'number', 'data-r': r, step: pas, min: 0, onchange: (ev) => { const v = ev.target.value; retourEditeur(); fn(v); majBarre(); } }));
+    const graisses = { '': 'Graisse…', 100: 'Fin', 300: 'Léger', 400: 'Normal', 500: 'Moyen', 700: 'Gras', 800: 'Extra-gras', 900: 'Noir' };
+    const couleurs = Object.assign({ '': 'Couleur…' }, Object.fromEntries(Object.entries(COULEURS).map(([k, v]) => [k, k + (v.etat ? ' (État)' : '')])));
+    const groupe = (titre, ...enfants) => el('div', { class: 'groupe' }, el('span', { class: 'gt' }, titre), el('div', { class: 'gc' }, ...enfants));
+    barreTexte.append(
+      groupe('Caractères',
+        sel('graisse', 'Graisse des caractères sélectionnés', graisses, v => v && appliquer('g', v)),
+        num('taille', 'Taille des caractères sélectionnés (pt) — Ctrl + Maj + > ou <', 'pt', v => v > 0 && appliquer('t', String(Math.round(v * 2) / 2))),
+        b('plus', 'A<sup>+</sup>', 'Agrandir (Ctrl + Maj + >)', () => changerTaille(1)),
+        b('moins', 'A<sup>−</sup>', 'Réduire (Ctrl + Maj + <)', () => changerTaille(-1)),
+        b('g', '<b>G</b>', 'Gras (Ctrl + B)', () => basculer('g')),
+        b('i', '<i>I</i>', 'Italique (Ctrl + I)', () => basculer('i')),
+        b('u', '<u>S</u>', 'Souligné (Ctrl + U)', () => basculer('u')),
+        b('x', '<s>ab</s>', 'Barré', () => basculer('x')),
+        b('sup', 'x²', 'Exposant (Ctrl + Maj + =)', () => basculer('e', 'sup')),
+        b('sub', 'x₂', 'Indice (Ctrl + =)', () => basculer('e', 'sub')),
+        el('span', { class: 'pastille-c', 'data-r': 'pastille' }),
+        sel('couleur', 'Couleur des caractères sélectionnés', couleurs, v => v && appliquer('c', v)),
+        b('m', '<span style="background:#FFE3B8;padding:0 3px">ab</span>', 'Mise en valeur (couleur d’accent ou surlignage du bloc)', () => basculer('m')),
+        b('casse', 'Aa', 'Changer la casse : MAJUSCULES, minuscules, Majuscule à Chaque Mot (Maj + F3)', changerCasse),
+        b('effacer', '<span style="text-decoration:line-through">T</span>ₓ', 'Effacer la mise en forme des caractères (Ctrl + Espace)', effacerMiseEnForme)),
+      groupe('Paragraphe',
+        ...['g', 'c', 'd', 'j'].map(a => b('a' + a, svgAlign(a), { g: 'Aligner à gauche (Ctrl + L)', c: 'Centrer (Ctrl + E)', d: 'Aligner à droite (Ctrl + R)', j: 'Justifier (Ctrl + J)' }[a], () => alignerParagraphes(a))),
+        b('puces', '•☰', 'Liste à puces sur les paragraphes sélectionnés (Ctrl + Maj + L)', () => basculerListe('puces')),
+        sel('typePuce', 'Style de puce', { rond: '• Ronde', carre: '■ Carrée', tiret: '– Tiret', fleche: '› Flèche', picto: 'Pictogramme' }, v => basculerListe('puces', v)),
+        b('numeros', '1.☰', 'Liste numérotée sur les paragraphes sélectionnés', () => basculerListe('numeros')),
+        b('niv-', '⇤', 'Diminuer le niveau (Maj + Tab)', () => niveau(-1)),
+        b('niv+', '⇥', 'Augmenter le niveau (Tab)', () => niveau(1)),
+        num('retrait', 'Retrait à gauche du paragraphe (mm)', 'Retrait', v => majLignes(p => { if (+v > 0) p.r = String(Math.round(v * 10) / 10); else delete p.r; })),
+        num('av', 'Espace avant le paragraphe (mm)', 'Avant', v => majLignes(p => { if (v !== '' && +v >= 0) p.av = String(Math.round(v * 10) / 10); else delete p.av; })),
+        num('ap', 'Espace après le paragraphe (mm)', 'Après', v => majLignes(p => { if (+v > 0) p.ap = String(Math.round(v * 10) / 10); else delete p.ap; })),
+        sel('interligne', 'Interligne du paragraphe', { '': 'Interligne…', 1: '1', 1.1: '1,1', 1.2: '1,2', 1.3: '1,3', 1.5: '1,5', 2: '2' }, v => majLignes(p => { if (v) p.h = v; else delete p.h; })),
+        b('colonne', '⫼', 'Saut de colonne : ce paragraphe commence la colonne suivante (bloc en plusieurs colonnes)', () => majLignes(p => { if (p.k) delete p.k; else p.k = '1'; }))),
+      el('div', { class: 'aide-bt' }, 'Entrée : nouveau paragraphe · Maj + Entrée : à la ligne dans le même point · Tab / Maj + Tab : niveau · Échap : terminer'));
+    // les boutons ne prennent pas le focus : la sélection reste dans le texte
+    barreTexte.addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
+  }
+  function retourEditeur() { const c = editeur(); if (!c) return; c.focus({ preventScroll: true }); if (etat.plage) choisirPlage(etat.plage); }
+  function majBarre() {
+    const c = editeur(), e = elementEdite(); if (!c || !e || barreTexte.hidden) return;
+    const r = plageEdition(); if (!r) return;
+    const q = (k) => barreTexte.querySelector(`[data-r="${k}"]`), T = textesDe(r);
+    const tous = (cle) => T.length ? T.every(t => aEtat(cle, t)) : false;
+    for (const k of ['g', 'i', 'u', 'x', 'm']) q(k).classList.toggle('actif', tous(k));
+    const ex = T[0] && T[0].parentNode.closest('[data-e], sup, sub');
+    q('sup').classList.toggle('actif', !!ex && (ex.dataset?.e || ex.nodeName.toLowerCase()) === 'sup');
+    q('sub').classList.toggle('actif', !!ex && (ex.dataset?.e || ex.nodeName.toLowerCase()) === 'sub');
+    const n0 = T[0] ? T[0].parentNode : (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+    if (document.activeElement !== q('taille')) q('taille').value = tailleSelection() || '';
+    const cs = getComputedStyle(n0), g = String(Math.round(+cs.fontWeight / 100) * 100);
+    q('graisse').value = graisses_(g); q('pastille').style.background = cs.color;
+    const coulData = n0.closest && n0.closest('[data-c]'); q('couleur').value = coulData && c.contains(coulData) ? coulData.dataset.c : '';
+    const L = lignesDe(c, r), p = L[0] ? lireP(L[0].dataset.p) : {};
+    const a = p.a || { left: 'g', center: 'c', right: 'd', justify: 'j' }[e.align || 'left'];
+    for (const x of ['g', 'c', 'd', 'j']) q('a' + x).classList.toggle('actif', x === a);
+    const tl = listeDe(p, e);
+    q('puces').classList.toggle('actif', !!tl && tl !== 'numero'); q('numeros').classList.toggle('actif', tl === 'numero');
+    if (tl && tl !== 'numero') q('typePuce').value = tl;
+    for (const k of ['retrait', 'av', 'ap']) if (document.activeElement !== q(k)) q(k).value = p[k === 'retrait' ? 'r' : k] || '';
+    q('interligne').value = p.h || '';
+    q('colonne').classList.toggle('actif', !!p.k);
+    q('niv-').disabled = +(p.n || 1) <= 1;
+  }
+  const graisses_ = (g) => ['100', '300', '400', '500', '700', '800', '900'].includes(g) ? g : (g === '600' ? '700' : g === '200' ? '100' : '');
+  function montrerBarre(oui) {
+    // la barre prend place au-dessus du plan ; le défilement compense pour que le texte ne bouge pas à l'écran
+    const zone = $('#zone-travail');
+    if (oui && etat.mode === 'expert') {
+      construireBarre(); const avant = barreTexte.hidden; barreTexte.hidden = false; barreTexte.style.top = ($('#barre-pages').offsetHeight || 0) + 'px';
+      if (avant) { barreTexte.dataset.h = barreTexte.offsetHeight; zone.scrollTop += barreTexte.offsetHeight; }
+      majBarre();
+    } else if (!barreTexte.hidden) { barreTexte.hidden = true; zone.scrollTop -= +barreTexte.dataset.h || 0; }
+  }
+  document.addEventListener('selectionchange', () => {
+    const c = editeur(); if (!c) return;
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0); if (!c.contains(r.commonAncestorContainer)) return;
+    // le curseur ne se place jamais avant la puce
+    if (r.collapsed && r.startContainer.nodeType === 1 && r.startContainer.classList?.contains('lp') && r.startOffset === 0 && estMarque(r.startContainer.firstChild)) { const d = r.startContainer; placerDebut(d); return; }
+    etat.plage = r.cloneRange();
+    if (!majBarre.attente) { majBarre.attente = true; requestAnimationFrame(() => { majBarre.attente = false; majBarre(); }); }
+  });
 
   /* ================= Panneau de gauche : contenu, style (simple) ou projet (expert) ================= */
   const echapper = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -708,7 +1148,7 @@
       d.blocMarque !== BLOC_RF ? el('p', { class: 'note avert-hc' }, 'Le GIP FCIP et ses services signent avec « République Française ». Ce bloc est réservé au rectorat.') : null];
     if (etat.mode === 'expert') {
       p.append(el('h2', {}, 'Projet'),
-        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite,
+        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite.filter(Boolean),
         el('div', { class: 'note' }, 'Les textes se modifient directement sur le visuel (double-clic).'));
       return;
     }
@@ -795,11 +1235,11 @@
           el('p', { class: 'note avert-hc' }, 'Hors charte : à réserver aux supports qui le justifient (partenaire, événement). Le bloc-marque, les logos, les marges et les contrastes restent contrôlés.')) : null,
         el('button', { class: 'btn', onclick: () => regenerer(Object.assign({}, v, { inv: !v.inv })) }, '⇄ Inverser photo et texte'),
         champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k]) => k !== d.format).map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
-        el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite)));
+        el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     } else {
       p.append(el('p', { class: 'note' }, (g && g.original ? 'Ce visuel reproduit un de vos supports : sa mise en page est fixe. ' : 'Ce gabarit a une mise en page fixe. ') + 'Pour obtenir des propositions de mises en page et de couleurs, passez par la création pas à pas.'),
         el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
-        el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite)));
+        el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     }
   }
   const horsCharte = () => { try { return localStorage.getItem('atelier-gip-hors-charte') === '1'; } catch (e) { return false; } };
@@ -1078,29 +1518,37 @@
   const modif = (fn) => (v) => { memoriser(); fn(v); toutRendre(); };
 
   // Mode expert : listes (puces, tirets, numéros, pictogrammes), colonnes, espacements, ajustement automatique.
+  // Retire un réglage de paragraphe de toutes les lignes (le réglage du bloc s'applique alors partout)
+  function retirerReglageLignes(e, cles) {
+    e.html = decouperLignes(e.html).map(({ p, html }) => { cles.forEach(k => delete p[k]); const v = ecrireP(p); return (v ? `<span data-p="${v}"></span>` : '') + html; }).join('<br>');
+  }
   function reglagesParagraphes(e) {
-    const tp = typeListe(e), em = e.taille * 0.3528;   // 1 em en mm
+    const tp = typeListe(e);
+    const propres = decouperLignes(e.html).filter(x => x.p.l || x.p.n || x.p.a || x.p.r || x.p.av || x.p.ap || x.p.h || x.p.k).length;
+    const listes = !!tp || decouperLignes(e.html).some(x => x.p.l && x.p.l !== 'non');
     const auto = !!(e.pile || e.auto);
     return el('div', { class: 'champ cadre-degrade' },
       el('span', { class: 'note' }, 'Paragraphes, listes et colonnes'),
       el('div', { class: 'ligne' },
-        champSelect('Liste', { '': 'Aucune', rond: '• Puce ronde', carre: '■ Puce carrée', tiret: '– Tiret', fleche: '› Flèche', numero: '1. Numérotée', picto: 'Pictogramme' }, tp,
-          modif(v => { if (!v) { delete e.puceType; delete e.puces; } else if (v === 'picto') { e.puceType = 'picto'; e.puces = e.puces || 'Coche'; } else { e.puceType = v; delete e.puces; } })),
+        champSelect('Liste sur tout le bloc', { '': 'Aucune', rond: '• Puce ronde', carre: '■ Puce carrée', tiret: '– Tiret', fleche: '› Flèche', numero: '1. Numérotée', picto: 'Pictogramme' }, tp,
+          modif(v => { retirerReglageLignes(e, ['l', 's']); if (!v) { delete e.puceType; delete e.puces; } else if (v === 'picto') { e.puceType = 'picto'; e.puces = e.puces || 'Coche'; } else { e.puceType = v; delete e.puces; } })),
         champNombre('Colonnes', e.colonnes || 1, modif(v => { e.colonnes = Math.max(1, Math.min(4, Math.round(v))); }), 1, 1, 4)),
       (e.colonnes || 1) > 1 ? champNombre('Espace entre colonnes (mm)', e.gouttiere || 5, modif(v => e.gouttiere = Math.max(0, v)), 0.5, 0, 100) : null,
-      tp ? el('div', { class: 'ligne' },
-        champNombre('Retrait (mm)', e.retrait ?? Math.round(em * 1.6 * 10) / 10, modif(v => e.retrait = Math.max(0, v)), 0.5, 0, 100),
-        champNombre('Espace entre points (mm)', e.espaceLignes ?? Math.round(em * 0.5 * 10) / 10, modif(v => e.espaceLignes = Math.max(0, v)), 0.5, 0, 100)) : null,
-      tp === 'picto' ? el('button', { class: 'btn', style: { marginBottom: '8px' }, onclick: () => choisirIcone(e, 'puces') }, 'Pictogramme : ' + (e.puces || 'Coche') + '…') : null,
-      tp ? champCouleur('Couleur des puces', e.couleurPuce || e.accent, modif(v => e.couleurPuce = v)) : null,
-      tp ? null : champNombre('Espace entre paragraphes (mm)', e.espacePara || 0, modif(v => e.espacePara = Math.max(0, v)), 0.5, 0, 100),
+      listes ? el('div', { class: 'ligne' },
+        champNombre('Retrait de la puce (mm)', retraitPuce(e), modif(v => e.retrait = Math.max(0, v)), 0.5, 0, 100),
+        champNombre('Décalage par niveau (mm)', pasNiveau(e), modif(v => e.pasNiveau = Math.max(0, v)), 0.5, 0, 100)) : null,
+      listes ? champNombre('Espace entre points (mm)', e.espaceLignes ?? Math.round(e.taille * 0.3528 * 0.5 * 10) / 10, modif(v => e.espaceLignes = Math.max(0, v)), 0.5, 0, 100) : null,
+      listes ? el('button', { class: 'btn', style: { marginBottom: '8px' }, onclick: () => choisirIcone(e, 'puces') }, 'Pictogramme des puces : ' + (e.puces || 'Coche') + '…') : null,
+      listes ? champCouleur('Couleur des puces', e.couleurPuce || e.accent, modif(v => e.couleurPuce = v)) : null,
+      champNombre('Espace des lignes vides (mm, 0 = une ligne)', e.espacePara || 0, modif(v => e.espacePara = Math.max(0, v)), 0.5, 0, 100),
+      propres ? el('div', { class: 'ligne', style: { alignItems: 'center' } },
+        el('span', { class: 'note', style: { flex: 1 } }, propres + (propres > 1 ? ' paragraphes ont' : ' paragraphe a') + ' leurs propres réglages.'),
+        el('button', { class: 'btn', title: 'Retire listes, niveaux, alignements, retraits et espacements propres aux paragraphes', onclick: () => { memoriser(); retirerReglageLignes(e, Object.keys(CLES_P)); toutRendre(); } }, 'Tout uniformiser')) : null,
       champCase('Ajustement automatique de la taille et de la position', auto, modif(v => {
         if (v) { e.auto = true; e.tailleBase = e.taille; ajusterTextes(etat.doc, (x) => x === e); }
         else { delete e.pile; e.auto = false; e.grandir = 1; e.touche = true; }
       })),
-      el('p', { class: 'note' }, tp
-        ? 'Chaque ligne devient un point de la liste : Entrée pour passer au point suivant. Avec plusieurs colonnes, les points se répartissent de colonne en colonne.'
-        : 'Entrée : retour à la ligne. Une ligne vide sépare deux paragraphes' + (e.espacePara > 0 ? ' (Maj + Entrée : retour à la ligne dans le même paragraphe).' : '.') ),
+      el('p', { class: 'note' }, 'Double-cliquez dans le texte pour le modifier : la barre de mise en forme apparaît au-dessus du plan de travail. Sélectionnez des mots pour les mettre en gras, en couleur, à une autre taille… ou des paragraphes pour leur donner une liste, un niveau (Tab), un alignement ou des espacements propres.'),
       auto ? el('p', { class: 'note' }, 'Ajustement automatique actif : l’outil peut changer la taille et la place de ce texte. Décochez pour garder exactement votre mise en page.') : null);
   }
   function champCouleurCompacte(val, cb) {
@@ -1272,7 +1720,7 @@
     const t = trouver(node.dataset.id); if (!t || t.e.type !== 'texte') return;
     const m = document.createElement('mark');
     try { m.append(r.extractContents()); r.insertNode(m); } catch (err) { return; }
-    memoriser(); t.e.html = nettoyerHtml(node.querySelector('.contenu').innerHTML); etat.edition = false; toutRendre();
+    memoriser(); t.e.html = nettoyerHtml(node.querySelector('.contenu').innerHTML); etat.edition = false; etat.plage = null; montrerBarre(false); toutRendre();
   }
 
   /* ================= Fenêtres de choix ================= */
@@ -2964,5 +3412,5 @@
     try { const P = await chargerProjet(c.projet); if (P && P.supports.length) ouvrirSupport(P, P.supports.find(s => s.id === c.support) || P.supports[0], true); } catch (e) { pannesBase(e); }
   })();
   toutRendre();
-  window.__atelier = { etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
+  window.__atelier = { etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
 })();

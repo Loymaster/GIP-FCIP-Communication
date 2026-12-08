@@ -145,6 +145,16 @@ ni alerte au service.
   LinkedIn / Instagram au démarrage.
 - Supports imprimés : copie de l'outil v8.1 du dossier « Travail Claude »
   (dossier d'origine inchangé). Adaptations : icône d'onglet et bouton « ← ».
+- Supports imprimés, mode expert : barre de mise en forme pendant la saisie
+  (double-clic dans un texte). Caractères : graisse, taille, gras, italique,
+  souligné, barré, exposant, indice, couleur de la charte, mise en valeur,
+  casse, effacer la mise en forme. Paragraphes : alignement, liste à puces ou
+  numérotée sur les seuls paragraphes choisis, 5 niveaux (Tab / Maj + Tab),
+  retrait, espace avant / après, interligne, saut de colonne. Chaque ligne est
+  un paragraphe ; ses réglages sont gardés dans une balise vide en tête de
+  ligne (`<span data-p="l:rond;n:2;a:c"></span>`), que le générateur ignore.
+  Les passages mis en forme sont des `<span data-c|g|i|t|u|x|e>`. La copie du
+  Mac (« Travail Claude ») n'a pas ces évolutions.
 - Les deux outils enregistrent les travaux dans le navigateur de chaque
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.
@@ -219,6 +229,17 @@ ajout, modification et suppression par les administrateurs (onglet
 « Publications réseaux » du tableau de bord). Le 2e semestre 2026 LinkedIn du
 calendrier PDF du service y a été saisi. L'ancienne table `publications_reseaux`
 (vide) n'est plus utilisée.
+
+Vue semestrielle (janvier-juin, juillet-décembre) sur la page publique et dans
+le tableau de bord, en plus de la vue mensuelle. Une plage porte aussi un lien
+vers la publication (https, visible du public) et un statut publié / non publié
+(migration `20261208140000_suivi_des_publications`). Les relevés de performance
+(table `publications_mesures`, réservée aux administrateurs) sont datés :
+impressions, vues, clics, taux de clics (calculé si vide), réactions,
+commentaires, partages, enregistrements, taux d'engagement, abonnés gagnés,
+note. Indicateurs du tableau de bord, par année et plateforme : nombre de
+publications et de publications importantes par service et par mois, et
+performances par service (dernier relevé de chaque publication).
 
 GitHub Pages fait garder les fichiers 10 minutes par les navigateurs : après une
 modification de CSS ou de JS, changer le suffixe `?v=` des liens dans

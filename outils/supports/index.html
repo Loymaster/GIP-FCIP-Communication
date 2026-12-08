@@ -116,6 +116,21 @@ body.mode-expert .simple-seul{display:none!important}
 .calque .nom{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calque .nom i{font-style:normal;color:var(--ui-mute);display:inline-block;width:14px}
 
+/* ---------- Barre de mise en forme du texte (mode expert) ---------- */
+#barre-texte{position:sticky;z-index:6;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;padding:5px 10px 6px;background:#fff;border-bottom:1px solid var(--ui-line);box-shadow:0 3px 10px rgba(20,30,70,.08)}
+#barre-texte[hidden]{display:none}
+#barre-texte .groupe{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
+#barre-texte .gt{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--ui-mute);font-weight:700}
+#barre-texte .gc{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+#barre-texte .bt{min-width:27px;height:28px;padding:0 5px;border:1px solid var(--ui-line);background:#fff;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+#barre-texte .bt:hover:not(:disabled){background:#EEF1FA}
+#barre-texte .bt.actif{background:#E3E9F8;border-color:var(--ui-accent);color:var(--ui-accent)}
+#barre-texte select{height:28px;border:1px solid var(--ui-line);border-radius:6px;background:#fff;max-width:104px;padding:0 2px}
+#barre-texte .bn{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--ui-mute);border:1px solid var(--ui-line);border-radius:6px;padding:0 0 0 6px;height:28px;background:#fff}
+#barre-texte .bn input{width:40px;border:0;height:26px;border-radius:0 6px 6px 0;padding:0 3px}
+#barre-texte .pastille-c{width:14px;height:14px;border-radius:50%;border:1px solid var(--ui-line);display:inline-block;margin-left:4px}
+#barre-texte .aide-bt{flex-basis:100%;font-size:11px;color:var(--ui-mute)}
+
 /* ---------- Plan de travail ---------- */
 main{overflow:auto;position:relative}
 #barre-pages{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(244,245,250,.95);border-bottom:1px solid var(--ui-line)}
@@ -246,11 +261,9 @@ dialog .corps{padding:16px 18px;max-height:78vh;overflow:auto}
 .page .el{position:absolute}
 .page .el.texte{white-space:normal;overflow-wrap:break-word;display:flex;flex-direction:column}
 .page .el.texte .contenu{outline:none}
-.page .ligne-puce{position:relative;padding-left:var(--retrait,1.6em);break-inside:avoid}
-.page .ligne-puce+.ligne-puce{margin-top:var(--ecart-puce,.5em)}
-.page .marq{position:absolute;left:0;top:0;font-style:normal;font-weight:700}
-.page .para{margin:0}
-.page .para+.para{margin-top:var(--ecart-para,0)}
+.page .lp{position:relative;break-inside:avoid}
+.page .lp.sep{overflow:hidden;line-height:0}
+.page .marq{position:absolute;left:0;top:0;font-style:normal;font-weight:700;text-decoration:none}
 .page .pico{position:absolute;left:0;top:.1em;width:1.1em;height:1.1em;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
 .page .el.image{overflow:hidden}
 .page .el.image img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
@@ -381,6 +394,7 @@ header button{padding:7px 9px}
       <button class="btn" id="b-zoom-plus" title="Agrandir">+</button>
       <button class="btn" id="b-zoom-ajuster">Ajuster</button>
     </div>
+    <div id="barre-texte" hidden></div>
     <div id="plan"></div>
   </main>
 
@@ -403,6 +417,6 @@ header button{padding:7px 9px}
 <script src="complements.js"></script>
 <script src="gabarits.js"></script>
 <script src="generateur.js"></script>
-<script src="app.js?v=20261208c"></script>
+<script src="app.js?v=20261208e"></script>
 </body>
 </html>
