@@ -17,7 +17,8 @@ vague bleue, cartes à coins ronds.
 | `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
 | `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
-| `/admin/tableau-de-bord.html` | Demandes de production : vue calendrier et vue tableau | administrateurs |
+| `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |
+| `/outils/publications/` | Calendrier des publications sur les réseaux sociaux (lecture seule) | public |
 
 ## Fichiers
 
@@ -155,3 +156,37 @@ Actions). Si une publication reste bloquée « Queued » (panne GitHub du
 7 décembre 2026, par exemple), elle ne peut être ni annulée ni relancée :
 le commit suivant sur `main` lance une nouvelle publication, qui emporte
 tout le contenu de la branche.
+
+## Circuit de validation (migrations 4 à 6)
+
+1. Dépôt du formulaire : mail au responsable et au chargé (comptes de
+   `administrateurs`, colonne `role` = `responsable` ou `charge`).
+2. Chacun donne son avis dans la fiche : favorable ou défavorable. Motif
+   facultatif pour le responsable, obligatoire pour un avis défavorable du chargé.
+   Un avis peut être modifié tant que la décision n'est pas prise.
+3. Règles appliquées par la base (`prive.appliquer_regles`) :
+   - responsable défavorable : refus immédiat, sans attendre le chargé ; mail au
+     demandeur, avec le motif si le responsable a coché « communiquer » ;
+   - responsable favorable et chargé défavorable : mail d'arbitrage au
+     responsable, qui valide ou refuse et choisit d'afficher son motif et les
+     commentaires du chargé ;
+   - deux avis favorables, ou validation à l'arbitrage : « Demande en étude »,
+     mail de validation au demandeur.
+4. Étapes de production : Demande en étude, Conception, Révision, Diffusion,
+   Archivé (une demande refusée peut seulement être archivée).
+
+Toutes les écritures passent par `donner_avis`, `arbitrer` et `changer_statut`
+(fonctions SECURITY DEFINER qui vérifient le rôle de l'appelant ; le conseiller
+Supabase les signale, c'est voulu). Chaque étape est notée dans
+`demandes_journal`. Les mails sont préparés dans `courriels` et envoyés par la
+fonction Edge `envoyer-courriels` (service d'envoi à brancher).
+
+En démonstration, le bandeau permet d'essayer le rôle « Responsable » ou
+« Chargé » ; les actions restent en mémoire jusqu'au rechargement de la page.
+
+## Publications sur les réseaux sociaux
+
+Table `publications_reseaux` : un jour, une plateforme (LinkedIn, Instagram,
+Facebook), un service. Une seule réservation par plateforme et par jour.
+Lecture publique ; ajout, modification et suppression par les administrateurs
+(onglet « Publications réseaux » du tableau de bord).

@@ -1,6 +1,8 @@
 // Données fictives du mode démonstration. Dates calculées autour du jour
 // courant pour que le calendrier soit toujours garni. Noms et adresses
-// inventés ; aucune donnée réelle.
+// inventés ; aucune donnée réelle. Les actions (avis, arbitrage, étapes,
+// publications) suivent les mêmes règles que la base et restent en mémoire
+// le temps de la page.
 
 function jour(decalage) {
   const d = new Date();
@@ -11,30 +13,38 @@ function jour(decalage) {
 }
 function horodatage(decalage) { return jour(decalage) + "T09:30:00+01:00"; }
 
+// Scénarios : attente (aucun avis), resp_ok (responsable favorable),
+// arbitrage (responsable favorable, chargé défavorable), refus,
+// et les étapes de production d'une demande validée.
 const MODELES = [
-  [-24, "attente_resp", "CFA", "Camille Martin", "Affiche des journées portes ouvertes du CFA", ["Affiche"], ["Impression externe (imprimeur)", "Affichage dans les locaux"], "Normale", "200 exemplaires A3"],
-  [-12, "validee", "DAVA", "Julien Petit", "Flyer VAE : réunions d'information du premier trimestre", ["Flyer / dépliant"], ["Impression interne", "Emailing"], "Normale", "500 exemplaires A5"],
-  [-3, "attente_tech", "CAFOC", "Sophie Bernard", "Plaquette de l'offre de formation de formateurs", ["Plaquette / brochure"], ["Site web GIP FCIP", "Salon / événement"], "Normale", "300 exemplaires"],
-  [0, "attente_resp", "GIP FCIP", "Thomas Robert", "Visuels LinkedIn pour la rétrospective de l'année", ["Visuel réseaux sociaux"], ["Réseaux sociaux"], "Urgente", "4 visuels"],
-  [2, "validee", "CFA", "Camille Martin", "Kakémono pour le salon de l'apprentissage", ["Kakemono / roll-up"], ["Salon / événement"], "Normale", "1 exemplaire 85 × 200 cm"],
-  [2, "attente_tech", "DABM", "Nadia Lefèvre", "Carton d'invitation au conseil de perfectionnement", ["Autre support"], ["Emailing"], "Normale", "1 carton numérique"],
-  [6, "attente_resp", "PEI", "Hugo Moreau", "Bannière de signature électronique du pôle", ["Visuel réseaux sociaux"], ["Emailing"], "Normale", "1 bannière"],
-  [9, "refusee", "GRETA", "Léa Garnier", "Objets promotionnels pour le forum des métiers", ["Objets promotionnels"], ["Salon / événement"], "Normale", "500 stylos"],
-  [13, "attente_tech", "DAVA", "Julien Petit", "Vidéo courte de témoignages de candidats VAE", ["Vidéo / motion design"], ["Réseaux sociaux", "Site web GIP FCIP"], "Normale", "1 vidéo de 60 secondes"],
-  [18, "attente_resp", "PMSG", "Claire Dubois", "Affiche des permanences de la plateforme", ["Affiche"], ["Affichage dans les locaux"], "Normale", "30 exemplaires A3"],
-  [27, "validee", "CAFOC", "Sophie Bernard", "Dépliant du parcours certifiant 2027", ["Flyer / dépliant"], ["Impression externe (imprimeur)"], "Normale", "1 000 exemplaires"],
-  [41, "attente_resp", "CFA", "Antoine Roux", "Signalétique des nouvelles salles de formation", ["Signalétique"], ["Affichage dans les locaux"], "Normale", "12 panneaux"],
+  [-24, "attente", "CFA", "Camille Martin", "Affiche des journées portes ouvertes du CFA", ["Affiche"], ["Impression externe (imprimeur)", "Affichage dans les locaux"], "Normale", "200 exemplaires A3"],
+  [-12, "diffusion", "DAVA", "Julien Petit", "Flyer VAE : réunions d'information du premier trimestre", ["Flyer / dépliant"], ["Impression interne", "Emailing"], "Normale", "500 exemplaires A5"],
+  [-3, "arbitrage", "CAFOC", "Sophie Bernard", "Plaquette de l'offre de formation de formateurs", ["Plaquette / brochure"], ["Site web GIP FCIP", "Salon / événement"], "Normale", "300 exemplaires"],
+  [0, "resp_ok", "GIP FCIP", "Thomas Robert", "Visuels LinkedIn pour la rétrospective de l'année", ["Visuel réseaux sociaux"], ["Réseaux sociaux"], "Urgente", "4 visuels"],
+  [2, "conception", "CFA", "Camille Martin", "Kakémono pour le salon de l'apprentissage", ["Kakemono / roll-up"], ["Salon / événement"], "Normale", "1 exemplaire 85 × 200 cm"],
+  [2, "en_etude", "DABM", "Nadia Lefèvre", "Carton d'invitation au conseil de perfectionnement", ["Autre support"], ["Emailing"], "Normale", "1 carton numérique"],
+  [6, "attente", "PEI", "Hugo Moreau", "Bannière de signature électronique du pôle", ["Visuel réseaux sociaux"], ["Emailing"], "Normale", "1 bannière"],
+  [9, "refus", "GRETA", "Léa Garnier", "Objets promotionnels pour le forum des métiers", ["Objets promotionnels"], ["Salon / événement"], "Normale", "500 stylos"],
+  [13, "revision", "DAVA", "Julien Petit", "Vidéo courte de témoignages de candidats VAE", ["Vidéo / motion design"], ["Réseaux sociaux", "Site web GIP FCIP"], "Normale", "1 vidéo de 60 secondes"],
+  [18, "attente", "PMSG", "Claire Dubois", "Affiche des permanences de la plateforme", ["Affiche"], ["Affichage dans les locaux"], "Normale", "30 exemplaires A3"],
+  [27, "en_etude", "CAFOC", "Sophie Bernard", "Dépliant du parcours certifiant 2027", ["Flyer / dépliant"], ["Impression externe (imprimeur)"], "Normale", "1 000 exemplaires"],
+  [41, "attente", "CFA", "Antoine Roux", "Signalétique des nouvelles salles de formation", ["Signalétique"], ["Affichage dans les locaux"], "Normale", "12 panneaux"],
   [-35, "archivee", "GIP FCIP", "Thomas Robert", "Rapport d'activité : mise en page", ["Plaquette / brochure"], ["Site web GIP FCIP"], "Normale", "PDF interactif"],
-  [null, "attente_resp", "GRETA", "Léa Garnier", "Charte des visuels pour les réseaux du GRETA", ["Logo / identité visuelle"], ["Réseaux sociaux"], "Normale", ""]
+  [null, "attente", "GRETA", "Léa Garnier", "Charte des visuels pour les réseaux du GRETA", ["Logo / identité visuelle"], ["Réseaux sociaux"], "Normale", ""]
 ];
 
-export function demandesDemo() {
+let DEMANDES = null;
+const JOURNAL = new Map();
+const COURRIELS = new Map();
+
+function construire() {
   const annee = new Date().getFullYear();
   return MODELES.map((m, i) => {
-    const [decalage, statut, service, nom, objet, supports, diffusion, urgence, quantite] = m;
+    const [decalage, scenario, service, nom, objet, supports, diffusion, urgence, quantite] = m;
     const depot = Math.min(decalage === null ? -5 : decalage, 0) - 21;
     const [prenom, ...reste] = nom.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(" ");
-    return {
+    const valide = ["en_etude", "conception", "revision", "diffusion", "archivee"].includes(scenario);
+    const d = {
       id: "demo-" + i,
       reference: `COM-${annee}-${String(i + 1).padStart(3, "0")}`,
       demandeur_nom: nom,
@@ -54,9 +64,128 @@ export function demandesDemo() {
       mentions: "Région Grand Est",
       elements: "Logos partenaires, photos fournies",
       contraintes: "",
-      statut,
+      statut: valide ? scenario : scenario === "refus" ? "refusee" : "avis_en_attente",
       depose_le: horodatage(depot),
-      maj_le: horodatage(depot + 2)
+      maj_le: horodatage(depot + 2),
+      avis_resp: valide || scenario === "resp_ok" || scenario === "arbitrage" ? "favorable" : scenario === "refus" ? "defavorable" : "en_attente",
+      avis_resp_motif: scenario === "refus" ? "Le budget objets promotionnels de l'année est épuisé." : "",
+      avis_resp_le: scenario === "attente" ? null : horodatage(depot + 1),
+      avis_charge: valide ? "favorable" : scenario === "arbitrage" ? "defavorable" : scenario === "refus" ? "favorable" : "en_attente",
+      avis_charge_motif: scenario === "arbitrage" ? "Le délai de trois semaines n'est pas tenable avec l'impression externe." : "",
+      avis_charge_le: valide || scenario === "arbitrage" || scenario === "refus" ? horodatage(depot + 1) : null,
+      arbitrage_demande_le: scenario === "arbitrage" ? horodatage(depot + 1) : null,
+      decision: valide ? "validee" : scenario === "refus" ? "refusee" : null,
+      decision_le: valide || scenario === "refus" ? horodatage(depot + 2) : null,
+      decision_motif: "",
+      motif_visible: scenario === "refus",
+      commentaires_charge_visibles: false
     };
+    JOURNAL.set(d.id, [{ le: d.depose_le, auteur: "Formulaire public", action: "Demande déposée par " + nom }]);
+    COURRIELS.set(d.id, [
+      { nature: "nouvelle_demande", destinataire: "responsable@exemple.fr", statut: "envoye", cree_le: d.depose_le, envoye_le: d.depose_le, erreur: "" },
+      { nature: "nouvelle_demande", destinataire: "charge@exemple.fr", statut: "envoye", cree_le: d.depose_le, envoye_le: d.depose_le, erreur: "" }
+    ]);
+    return d;
   });
+}
+
+export function demandesDemo() {
+  if (!DEMANDES) DEMANDES = construire();
+  return DEMANDES;
+}
+
+export function suiviDemo(id) {
+  return { journal: [...(JOURNAL.get(id) || [])], courriels: [...(COURRIELS.get(id) || [])] };
+}
+
+function noter(d, action, role) {
+  const auteur = role === "responsable" ? "Responsable (démonstration)" : "Chargé (démonstration)";
+  JOURNAL.get(d.id).push({ le: new Date().toISOString(), auteur, action });
+}
+function mail(d, nature, destinataire) {
+  COURRIELS.get(d.id).push({ nature, destinataire, statut: "en_attente", cree_le: new Date().toISOString(), envoye_le: null, erreur: "" });
+}
+
+function regles(d, role) {
+  if (d.decision) return;
+  const maintenant = new Date().toISOString();
+  if (d.avis_resp === "defavorable") {
+    Object.assign(d, { decision: "refusee", decision_le: maintenant, statut: "refusee" });
+    noter(d, "Demande refusée (avis défavorable du responsable)", role); mail(d, "refus", d.demandeur_email);
+  } else if (d.avis_resp === "favorable" && d.avis_charge === "favorable") {
+    Object.assign(d, { decision: "validee", decision_le: maintenant, statut: "en_etude" });
+    noter(d, "Demande validée (deux avis favorables)", role); mail(d, "validation", d.demandeur_email);
+  } else if (d.avis_resp === "favorable" && d.avis_charge === "defavorable" && !d.arbitrage_demande_le) {
+    d.arbitrage_demande_le = maintenant;
+    noter(d, "Arbitrage du responsable demandé", role); mail(d, "arbitrage", "responsable@exemple.fr");
+  }
+}
+
+const ETAPES_VALIDEE = ["en_etude", "conception", "revision", "diffusion", "archivee"];
+const LIBELLES = { en_etude: "Demande en étude", conception: "Conception", revision: "Révision", diffusion: "Diffusion", archivee: "Archivé", refusee: "Demande refusée" };
+
+// Mêmes contrôles et mêmes messages que les fonctions de la base.
+export function actionDemo(nom, a, role) {
+  const d = demandesDemo().find(x => x.id === a.p_demande);
+  if (!d) throw new Error("Demande introuvable.");
+  const motif = String(a.p_motif || "").trim();
+  const maintenant = new Date().toISOString();
+  if (nom === "donner_avis") {
+    if (d.decision) throw new Error("La décision est déjà prise pour cette demande.");
+    if (role === "charge") {
+      if (a.p_avis === "defavorable" && !motif) throw new Error("Un avis défavorable du chargé doit être motivé.");
+      Object.assign(d, { avis_charge: a.p_avis, avis_charge_motif: motif, avis_charge_le: maintenant });
+      noter(d, "Avis du chargé : " + (a.p_avis === "defavorable" ? "défavorable" : "favorable"), role);
+    } else {
+      Object.assign(d, { avis_resp: a.p_avis, avis_resp_motif: motif, avis_resp_le: maintenant,
+        motif_visible: a.p_avis === "defavorable" && !!a.p_motif_visible && !!motif });
+      noter(d, "Avis du responsable : " + (a.p_avis === "defavorable" ? "défavorable" : "favorable"), role);
+    }
+    regles(d, role);
+  } else if (nom === "arbitrer") {
+    if (role !== "responsable") throw new Error("L'arbitrage revient au responsable de la communication.");
+    if (d.decision) throw new Error("La décision est déjà prise pour cette demande.");
+    if (!(d.avis_resp === "favorable" && d.avis_charge === "defavorable")) throw new Error("Pas d'arbitrage à faire pour cette demande.");
+    if (a.p_decision === "validee") {
+      Object.assign(d, { decision: "validee", decision_le: maintenant, decision_motif: motif, statut: "en_etude" });
+      noter(d, "Demande validée par arbitrage du responsable", role); mail(d, "validation", d.demandeur_email);
+    } else {
+      Object.assign(d, { decision: "refusee", decision_le: maintenant, decision_motif: motif, statut: "refusee",
+        motif_visible: !!a.p_motif_visible && !!motif, commentaires_charge_visibles: !!a.p_commentaires_charge_visibles });
+      noter(d, "Demande refusée par arbitrage du responsable", role); mail(d, "refus", d.demandeur_email);
+    }
+  } else if (nom === "changer_statut") {
+    if (!d.decision) throw new Error("Les avis sont encore attendus pour cette demande.");
+    if (d.decision === "validee" && !ETAPES_VALIDEE.includes(a.p_statut)) throw new Error("Étape impossible pour une demande validée.");
+    if (d.decision === "refusee" && !["refusee", "archivee"].includes(a.p_statut)) throw new Error("Une demande refusée ne peut qu'être archivée.");
+    if (d.statut === a.p_statut) return;
+    d.statut = a.p_statut;
+    noter(d, "Étape : " + LIBELLES[a.p_statut], role);
+  } else {
+    throw new Error("Action inconnue.");
+  }
+  d.maj_le = maintenant;
+}
+
+// ── Publications sur les réseaux sociaux (démonstration) ──
+let PUBLICATIONS = null;
+export function publicationsDemo() {
+  if (!PUBLICATIONS) {
+    const services = ["CAFOC", "CFA", "DAVA", "GIP FCIP", "DABM", "GRETA", "PEI", "PMSG"];
+    PUBLICATIONS = [];
+    let n = 0;
+    for (let k = -20; k <= 40; k++) {
+      const j = jour(k);
+      const js = new Date(j + "T12:00:00").getDay();
+      if (js === 1 || js === 4) PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "LinkedIn", service: services[n++ % services.length] });
+      if (js === 3) PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "Instagram", service: services[n++ % services.length] });
+    }
+  }
+  return PUBLICATIONS;
+}
+export function reserverDemo(j, plateforme, service) {
+  const liste = publicationsDemo();
+  const i = liste.findIndex(p => p.jour === j && p.plateforme === plateforme);
+  if (i >= 0) liste.splice(i, 1);
+  if (service) liste.push({ id: "pub-" + Date.now(), jour: j, plateforme, service });
 }

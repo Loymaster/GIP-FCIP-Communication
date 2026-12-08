@@ -1,18 +1,35 @@
-// Tableau de bord administrateur : demandes de production de communication,
-// en calendrier mensuel (à l'échéance souhaitée) ou en tableau triable et filtrable.
-// Les textes saisis par les demandeurs sont insérés par textContent
-// uniquement (jamais en HTML).
+// Tableau de bord administrateur : demandes de production de communication
+// (calendrier mensuel ou annuel, tableau triable et filtrable, fiche avec
+// avis, arbitrage et suivi de production) et calendrier des publications sur
+// les réseaux sociaux. Les textes saisis par les demandeurs sont insérés par
+// textContent uniquement (jamais en HTML).
 
-import { adminCourant, deconnecter, chargerDemandes, DEMO } from "./session.js";
+import {
+  adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
+  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, reserverPublication
+} from "./session.js";
 
 export const STATUTS = {
-  attente_resp: { libelle: "Avis du responsable attendu", c: "#F39200", f: "#FDF0DC" },
-  attente_tech: { libelle: "Avis technique attendu",      c: "#154194", f: "#E6ECF8" },
-  validee:      { libelle: "Validée",                     c: "#2E7D4F", f: "#E3F3E8" },
-  refusee:      { libelle: "Non retenue",                 c: "#C0392B", f: "#FDE8E8" },
-  archivee:     { libelle: "Archivée",                    c: "#8A8F9C", f: "#EEEFF3" }
+  avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
+  refusee:         { libelle: "Demande refusée",   c: "#C0392B", f: "#FDE8E8", t: "#A12828" },
+  en_etude:        { libelle: "Demande en étude",  c: "#154194", f: "#E6ECF8", t: "#154194" },
+  conception:      { libelle: "Conception",        c: "#3D6BC4", f: "#E9EFFA", t: "#2B55A6" },
+  revision:        { libelle: "Révision",          c: "#1F6E85", f: "#E3F4FA", t: "#1F6E85" },
+  diffusion:       { libelle: "Diffusion",         c: "#2E7D4F", f: "#E3F3E8", t: "#2E7D4F" },
+  archivee:        { libelle: "Archivé",           c: "#8A8F9C", f: "#EEEFF3", t: "#5A5E67" }
 };
+const AVIS = {
+  en_attente:  { libelle: "en attente",  c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
+  favorable:   { libelle: "favorable",   c: "#2E7D4F", f: "#E3F3E8", t: "#2E7D4F" },
+  defavorable: { libelle: "défavorable", c: "#C0392B", f: "#FDE8E8", t: "#A12828" }
+};
+const ETAPES_VALIDEE = ["en_etude", "conception", "revision", "diffusion", "archivee"];
 const ORDRE_SERVICES = ["CAFOC", "DAVA", "DABM", "PMSG", "PEI", "CFA", "GRETA", "GIP FCIP"];
+const PLATEFORMES = {
+  LinkedIn:  { c: "#154194", f: "#E6ECF8" },
+  Instagram: { c: "#C2410C", f: "#FDF0DC" },
+  Facebook:  { c: "#1F6E85", f: "#E3F4FA" }
+};
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MAX_PAR_CASE = 3;
 const CLE_FILTRES = "gipfcip-com-filtres";
@@ -30,19 +47,27 @@ const p2 = n => String(n).padStart(2, "0");
 const cle = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const lireDate = s => { const [a, m, j] = s.split("-").map(Number); return new Date(a, m - 1, j); };
 const fmtMois = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const fmtMoisSeul = new Intl.DateTimeFormat("fr-FR", { month: "long" });
 const fmtJourLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const fmtHorodatage = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const fmtCourt = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtCourtParis = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 
 const etat = {
+  admin: null,
   demandes: [],
+  publications: [],
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
+  echelle: "mois",
   service: "",
   statuts: new Set(Object.keys(STATUTS)),
   vue: "calendrier",
-  t: { recherche: "", support: "", urgence: "", du: "", au: "", tri: "echeance", sens: 1 }
+  t: { recherche: "", support: "", urgence: "", avis: "", du: "", au: "", tri: "echeance", sens: 1 },
+  ficheOuverte: null
 };
-const T_DEFAUT = JSON.stringify({ recherche: "", support: "", urgence: "", du: "", au: "", tri: "echeance", sens: 1 });
+const T_DEFAUT = JSON.stringify(etat.t);
 
+// ── Mémoire des filtres (le temps de la session) ──
 function restaurerFiltres() {
   try {
     const f = JSON.parse(sessionStorage.getItem(CLE_FILTRES) || "null");
@@ -50,10 +75,11 @@ function restaurerFiltres() {
     if (typeof f.service === "string") etat.service = f.service;
     if (Array.isArray(f.statuts)) etat.statuts = new Set(f.statuts.filter(s => STATUTS[s]));
     if (typeof f.mois === "string" && /^\d{4}-\d{2}$/.test(f.mois)) etat.mois = lireDate(f.mois + "-01");
-    if (f.vue === "tableau" || f.vue === "calendrier") etat.vue = f.vue;
+    if (["calendrier", "tableau", "publications"].includes(f.vue)) etat.vue = f.vue;
+    if (["mois", "annee"].includes(f.echelle)) etat.echelle = f.echelle;
     if (f.t && typeof f.t === "object") for (const k of Object.keys(etat.t))
       if (typeof f.t[k] === typeof etat.t[k]) etat.t[k] = f.t[k];
-    if (!COLONNES.some(c => c.id === etat.t.tri)) etat.t.tri = "echeance";
+    if (!COLONNES.some(c => c.id === etat.t.tri && c.triable !== false)) etat.t.tri = "echeance";
     if (etat.t.sens !== -1) etat.t.sens = 1;
   } catch (e) { /* filtres par défaut */ }
 }
@@ -61,100 +87,184 @@ function memoriserFiltres() {
   try {
     sessionStorage.setItem(CLE_FILTRES, JSON.stringify({
       service: etat.service, statuts: [...etat.statuts], mois: cle(etat.mois).slice(0, 7),
-      vue: etat.vue, t: etat.t
+      vue: etat.vue, echelle: etat.echelle, t: etat.t
     }));
   } catch (e) { /* stockage indisponible : sans conséquence */ }
 }
 
 const visible = d => etat.statuts.has(d.statut) && (!etat.service || d.service === etat.service);
 
+// Ce que l'administrateur connecté doit faire sur une demande.
+function aTraiter(d) {
+  if (d.decision) return null;
+  const role = etat.admin && etat.admin.role;
+  if (role === "responsable" && d.avis_resp === "favorable" && d.avis_charge === "defavorable") return "arbitrage";
+  if (role === "responsable" && d.avis_resp === "en_attente") return "avis";
+  if (role === "charge" && d.avis_charge === "en_attente") return "avis";
+  return null;
+}
+
 // ── Démarrage ──
 async function demarrer() {
   const admin = await adminCourant();
   if (!admin) { location.replace("index.html"); return; }
+  etat.admin = admin;
 
-  if (DEMO) $("bandeau-demo").hidden = false;
-  const nom = $("compte-nom");
-  nom.textContent = admin.nom;
-  if (admin.fonction) nom.append(el("small", null, admin.fonction));
+  if (DEMO) installerBandeauDemo();
+  afficherCompte();
   $("compte").hidden = false;
   $("deconnexion").addEventListener("click", async () => { await deconnecter(); location.replace("../index.html"); });
 
   restaurerFiltres();
   brancherCommandes();
+  await recharger();
+  remplirListes();
+  rendre();
+  document.body.classList.remove("attente");
+  ouvrirDepuisAdresse();
+  window.addEventListener("hashchange", ouvrirDepuisAdresse);
+}
 
+function afficherCompte() {
+  const nom = $("compte-nom");
+  nom.textContent = etat.admin.nom;
+  nom.append(el("small", null, etat.admin.role === "responsable" ? "Responsable de la communication" : (etat.admin.fonction || "Chargé de communication")));
+  const sel = $("t-avis");
+  const arb = sel.querySelector('option[value="arbitrage"]');
+  if (etat.admin.role === "responsable" && !arb) { const o = el("option", null, "Arbitrage à faire"); o.value = "arbitrage"; sel.append(o); }
+  if (etat.admin.role !== "responsable" && arb) arb.remove();
+}
+
+function installerBandeauDemo() {
+  const b = $("bandeau-demo");
+  b.replaceChildren(el("span", null, "Mode démonstration : demandes fictives, rien n'est enregistré. Rôle essayé : "));
+  const sel = el("select");
+  sel.setAttribute("aria-label", "Rôle essayé en démonstration");
+  for (const [v, l] of [["charge", "Chargé de communication"], ["responsable", "Responsable"]]) {
+    const o = el("option", null, l); o.value = v; sel.append(o);
+  }
+  sel.value = roleDemo();
+  // Changement de rôle sans recharger la page : les actions déjà faites sont conservées.
+  sel.addEventListener("change", async () => {
+    choisirRoleDemo(sel.value);
+    etat.admin = await adminCourant();
+    afficherCompte();
+    rendre();
+    if (etat.ficheOuverte) { const d = etat.demandes.find(x => x.id === etat.ficheOuverte); if (d) ouvrirFiche(d); }
+  });
+  b.append(sel);
+  b.hidden = false;
+}
+
+async function recharger() {
   try {
     etat.demandes = await chargerDemandes();
+    $("erreur-chargement").hidden = true;
     $("pied-maj").textContent = "Données lues le " + fmtHorodatage.format(new Date());
   } catch (e) {
     const err = $("erreur-chargement");
     err.textContent = "Les demandes n'ont pas pu être lues : " + e.message;
     err.hidden = false;
   }
-  remplirServices();
-  rendre();
-  document.body.classList.remove("attente");
 }
 
 function brancherCommandes() {
-  $("mois-prec").addEventListener("click", () => changerMois(-1));
-  $("mois-suiv").addEventListener("click", () => changerMois(1));
+  $("mois-prec").addEventListener("click", () => changerPeriode(-1));
+  $("mois-suiv").addEventListener("click", () => changerPeriode(1));
   $("aujourdhui").addEventListener("click", () => {
     const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre();
   });
+  $("echelle-mois").addEventListener("click", () => { etat.echelle = "mois"; rendre(); });
+  $("echelle-annee").addEventListener("click", () => { etat.echelle = "annee"; rendre(); });
   $("filtre-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
-  $("onglet-calendrier").addEventListener("click", () => { etat.vue = "calendrier"; rendre(); });
-  $("onglet-tableau").addEventListener("click", () => { etat.vue = "tableau"; rendre(); });
+  for (const v of ["calendrier", "tableau", "publications"])
+    $("onglet-" + v).addEventListener("click", () => { etat.vue = v; rendre(); });
+
   $("t-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
   $("t-recherche").addEventListener("input", e => { etat.t.recherche = e.target.value; rendre(); });
-  for (const k of ["support", "urgence", "du", "au"])
+  for (const k of ["support", "urgence", "avis", "du", "au"])
     $("t-" + k).addEventListener("change", e => { etat.t[k] = e.target.value; rendre(); });
   $("t-reinit").addEventListener("click", () => {
     etat.t = JSON.parse(T_DEFAUT); etat.service = ""; etat.statuts = new Set(Object.keys(STATUTS)); rendre();
   });
   $("t-export").addEventListener("click", exporterCsv);
-  $("volet-fermer").addEventListener("click", () => $("volet").close());
-  $("volet").addEventListener("click", e => { if (e.target === $("volet")) $("volet").close(); });
+  $("badge-a-traiter").addEventListener("click", () => { etat.vue = "tableau"; etat.t.avis = "moi"; rendre(); });
+
+  $("pub-prec").addEventListener("click", () => changerPeriode(-1));
+  $("pub-suiv").addEventListener("click", () => changerPeriode(1));
+  $("pub-aujourdhui").addEventListener("click", () => {
+    const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre();
+  });
+
+  $("volet-fermer").addEventListener("click", fermerVolet);
+  $("volet").addEventListener("click", e => { if (e.target === $("volet")) fermerVolet(); });
+  $("volet").addEventListener("close", () => {
+    etat.ficheOuverte = null;
+    if (/^#COM-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+  });
   document.addEventListener("keydown", e => {
-    if ($("volet").open || etat.vue !== "calendrier" || e.target.closest("input, select, textarea")) return;
-    if (e.key === "ArrowLeft") changerMois(-1);
-    if (e.key === "ArrowRight") changerMois(1);
+    if ($("volet").open || etat.vue === "tableau" || e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowLeft") changerPeriode(-1);
+    if (e.key === "ArrowRight") changerPeriode(1);
   });
 }
 
-function changerMois(delta) {
-  etat.mois = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1);
+function fermerVolet() { $("volet").close(); }
+
+function changerPeriode(delta) {
+  const annee = etat.vue === "calendrier" && etat.echelle === "annee";
+  etat.mois = annee ? new Date(etat.mois.getFullYear() + delta, etat.mois.getMonth(), 1)
+                    : new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1);
   rendre();
 }
 
-function remplirServices() {
-  remplirListe($("t-support"), [...new Set(etat.demandes.flatMap(d => d.supports || []))].sort((a, b) => a.localeCompare(b, "fr")));
-  const sel = $("filtre-service");
-  const tsel = $("t-service");
+function remplirListes() {
   const presents = new Set(etat.demandes.map(d => d.service).filter(Boolean));
   const liste = [...ORDRE_SERVICES.filter(s => presents.has(s)),
                  ...[...presents].filter(s => !ORDRE_SERVICES.includes(s)).sort((a, b) => a.localeCompare(b, "fr"))];
-  for (const s of liste) { const o = el("option", null, s); o.value = s; sel.append(o); tsel.append(o.cloneNode(true)); }
+  for (const sel of [$("filtre-service"), $("t-service")])
+    for (const s of liste) { const o = el("option", null, s); o.value = s; sel.append(o); }
   if (etat.service && !presents.has(etat.service)) etat.service = "";
-  sel.value = etat.service;
+  for (const v of [...new Set(etat.demandes.flatMap(d => d.supports || []))].sort((a, b) => a.localeCompare(b, "fr"))) {
+    const o = el("option", null, v); o.value = v; $("t-support").append(o);
+  }
 }
 
-function remplirListe(sel, valeurs) {
-  for (const v of valeurs) { const o = el("option", null, v); o.value = v; sel.append(o); }
+function ouvrirDepuisAdresse() {
+  const ref = decodeURIComponent(location.hash.slice(1));
+  if (!/^COM-\d{4}-\d+$/.test(ref)) return;
+  const d = etat.demandes.find(x => x.reference === ref);
+  if (d) ouvrirFiche(d);
 }
 
-// ── Rendu ──
+// ── Rendu général ──
 function rendre() {
   memoriserFiltres();
-  const tab = etat.vue === "tableau";
-  $("onglet-calendrier").setAttribute("aria-selected", String(!tab));
-  $("onglet-tableau").setAttribute("aria-selected", String(tab));
-  $("vue-calendrier").hidden = tab;
-  $("vue-tableau").hidden = !tab;
+  for (const v of ["calendrier", "tableau", "publications"]) {
+    $("onglet-" + v).setAttribute("aria-selected", String(etat.vue === v));
+    $("vue-" + v).hidden = etat.vue !== v;
+  }
   $("filtre-service").value = etat.service;
-  if (tab) { $("bloc-sans-echeance").hidden = true; rendreTableau(); return; }
+  const nb = etat.demandes.filter(aTraiter).length;
+  const badge = $("badge-a-traiter");
+  badge.textContent = nb ? `${nb} à traiter` : "";
+  badge.hidden = !nb;
+  badge.title = nb ? `${nb} demande${nb > 1 ? "s" : ""} attend${nb > 1 ? "ent" : ""} votre avis` : "";
 
-  $("titre-mois").textContent = fmtMois.format(etat.mois);
+  if (etat.vue === "tableau") { $("bloc-sans-echeance").hidden = true; rendreTableau(); return; }
+  if (etat.vue === "publications") { $("bloc-sans-echeance").hidden = true; rendrePublications(); return; }
+  rendreCalendrier();
+}
+
+// ── Vue calendrier (mois ou année) ──
+function rendreCalendrier() {
+  const annee = etat.echelle === "annee";
+  $("echelle-mois").setAttribute("aria-pressed", String(!annee));
+  $("echelle-annee").setAttribute("aria-pressed", String(annee));
+  $("titre-mois").textContent = annee ? String(etat.mois.getFullYear()) : fmtMois.format(etat.mois);
+  $("mois-prec").setAttribute("aria-label", annee ? "Année précédente" : "Mois précédent");
+  $("mois-suiv").setAttribute("aria-label", annee ? "Année suivante" : "Mois suivant");
+  $("aujourdhui").textContent = annee ? "Cette année" : "Aujourd'hui";
   rendreLegende();
 
   const parJour = new Map();
@@ -165,15 +275,28 @@ function rendre() {
   }
   for (const l of parJour.values()) l.sort((a, b) => (b.urgence === "Urgente") - (a.urgence === "Urgente") || a.reference.localeCompare(b.reference));
 
-  rendreGrille(parJour);
-  const nbMois = rendreAgenda(parJour);
-  $("vide").hidden = nbMois > 0;
+  $("grille").hidden = annee;
+  $("grille-annee").hidden = !annee;
+  if (annee) {
+    $("agenda").replaceChildren();
+    const n = rendreAnnee(parJour);
+    $("vide").textContent = "Aucune demande n'arrive à échéance cette année avec les filtres choisis.";
+    $("vide").hidden = n > 0;
+  } else {
+    $("grille-annee").replaceChildren();
+    rendreGrille(parJour);
+    const nbMois = rendreAgenda(parJour);
+    $("vide").textContent = "Aucune demande n'arrive à échéance ce mois-ci avec les filtres choisis.";
+    $("vide").hidden = nbMois > 0;
+  }
   rendreSansEcheance();
 }
 
 function rendreLegende(leg = $("legende"), compter) {
   leg.replaceChildren();
-  const debut = cle(etat.mois), fin = cle(new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 0));
+  const annee = etat.echelle === "annee" && !compter;
+  const debut = annee ? `${etat.mois.getFullYear()}-01-01` : cle(etat.mois);
+  const fin = annee ? `${etat.mois.getFullYear()}-12-31` : cle(new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 0));
   for (const [s, def] of Object.entries(STATUTS)) {
     const n = compter ? compter(s) : etat.demandes.filter(d => d.statut === s && d.echeance && d.echeance >= debut && d.echeance <= fin
       && (!etat.service || d.service === etat.service)).length;
@@ -197,36 +320,43 @@ function boutonDemande(d) {
   b.type = "button";
   b.style.setProperty("--c", def.c);
   b.style.setProperty("--f", def.f);
-  b.title = `${d.reference} · ${d.objet} · ${d.service} · ${def.libelle}${d.urgence === "Urgente" ? " · urgente" : ""}`;
+  const action = aTraiter(d);
+  b.title = `${d.reference} · ${d.objet} · ${d.service} · ${def.libelle}${d.urgence === "Urgente" ? " · urgente" : ""}${action ? " · votre avis est attendu" : ""}`;
+  if (action) { const a = el("span", "a-moi"); a.setAttribute("aria-label", "Votre avis est attendu"); b.append(a); }
   b.append(el("span", "t", d.objet));
   if (d.urgence === "Urgente") { const u = el("span", "urg", "!"); u.setAttribute("aria-label", "Urgente"); b.append(u); }
   b.addEventListener("click", () => ouvrirFiche(d));
   return b;
 }
 
-function rendreGrille(parJour) {
-  const g = $("grille");
-  g.replaceChildren();
-  for (const j of JOURS) { const h = el("div", "jsem", j); h.setAttribute("role", "columnheader"); g.append(h); }
-
-  const premier = etat.mois;
-  const decal = (premier.getDay() + 6) % 7;               // lundi = 0
-  const debut = new Date(premier.getFullYear(), premier.getMonth(), 1 - decal);
-  const dernier = new Date(premier.getFullYear(), premier.getMonth() + 1, 0);
+function grilleMois(conteneur, mois, contenu, options = {}) {
+  conteneur.replaceChildren();
+  for (const j of JOURS) { const h = el("div", "jsem", j); h.setAttribute("role", "columnheader"); conteneur.append(h); }
+  const decal = (mois.getDay() + 6) % 7;
+  const debut = new Date(mois.getFullYear(), mois.getMonth(), 1 - decal);
+  const dernier = new Date(mois.getFullYear(), mois.getMonth() + 1, 0);
   const nbCases = Math.ceil((decal + dernier.getDate()) / 7) * 7;
   const auj = cle(new Date());
-
   for (let i = 0; i < nbCases; i++) {
     const jour = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + i);
     const k = cle(jour);
     const c = el("div", "case");
     c.setAttribute("role", "gridcell");
-    if (jour.getMonth() !== premier.getMonth()) c.classList.add("hors");
+    if (jour.getMonth() !== mois.getMonth()) c.classList.add("hors");
     if (jour.getDay() === 0 || jour.getDay() === 6) c.classList.add("we");
     if (k === auj) { c.classList.add("auj"); c.setAttribute("aria-current", "date"); }
     c.setAttribute("aria-label", fmtJourLong.format(jour));
-    c.append(el("span", "num", jour.getDate()));
+    const tete = el("div", "tete-case");
+    if (options.ajout) tete.append(options.ajout(jour, k));
+    tete.append(el("span", "num", jour.getDate()));
+    c.append(tete);
+    contenu(c, jour, k);
+    conteneur.append(c);
+  }
+}
 
+function rendreGrille(parJour) {
+  grilleMois($("grille"), etat.mois, (c, jour, k) => {
     const liste = parJour.get(k) || [];
     liste.slice(0, MAX_PAR_CASE).forEach(d => c.append(boutonDemande(d)));
     if (liste.length > MAX_PAR_CASE) {
@@ -235,8 +365,7 @@ function rendreGrille(parJour) {
       plus.addEventListener("click", () => ouvrirJour(jour, liste));
       c.append(plus);
     }
-    g.append(c);
-  }
+  });
 }
 
 function rendreAgenda(parJour) {
@@ -248,10 +377,62 @@ function rendreAgenda(parJour) {
   const jours = [...parJour.keys()].filter(k => { const d = lireDate(k); return d.getMonth() === m && d.getFullYear() === a; }).sort();
   for (const k of jours) {
     const li = el("li", "jour");
-    const t = el("div", "date" + (k === auj ? " auj" : ""), fmtJourLong.format(lireDate(k)));
-    li.append(t);
+    li.append(el("div", "date" + (k === auj ? " auj" : ""), fmtJourLong.format(lireDate(k))));
     for (const d of parJour.get(k)) { li.append(boutonDemande(d)); total++; }
     ol.append(li);
+  }
+  return total;
+}
+
+// Vue annuelle : douze mois ; chaque jour d'échéance porte une pastille de la
+// couleur de l'étape la plus en amont et le nombre de demandes.
+function rendreAnnee(parJour) {
+  const box = $("grille-annee");
+  box.replaceChildren();
+  const a = etat.mois.getFullYear();
+  const auj = cle(new Date());
+  const ordre = Object.keys(STATUTS);
+  let total = 0;
+  for (let m = 0; m < 12; m++) {
+    const premier = new Date(a, m, 1);
+    const carte = el("section", "mini");
+    const titre = el("button", "mini-titre", fmtMoisSeul.format(premier));
+    titre.type = "button";
+    titre.title = "Afficher " + fmtMois.format(premier);
+    titre.addEventListener("click", () => { etat.mois = premier; etat.echelle = "mois"; rendre(); });
+    let nbMois = 0;
+    const g = el("div", "mini-grille");
+    for (const j of JOURS) g.append(el("span", "mini-jsem", j.charAt(0)));
+    const decal = (premier.getDay() + 6) % 7;
+    for (let i = 0; i < decal; i++) g.append(el("span", "mini-vide"));
+    const nbJours = new Date(a, m + 1, 0).getDate();
+    for (let j = 1; j <= nbJours; j++) {
+      const date = new Date(a, m, j);
+      const k = cle(date);
+      const liste = parJour.get(k) || [];
+      if (!liste.length) {
+        const s = el("span", "mini-j" + (k === auj ? " auj" : "") + (date.getDay() % 6 === 0 ? " we" : ""), j);
+        g.append(s);
+        continue;
+      }
+      nbMois += liste.length;
+      const plusAmont = liste.map(d => d.statut).sort((x, y) => ordre.indexOf(x) - ordre.indexOf(y))[0];
+      const def = STATUTS[plusAmont] || STATUTS.archivee;
+      const b = el("button", "mini-j plein" + (k === auj ? " auj" : ""), j);
+      b.type = "button";
+      b.style.setProperty("--c", def.c);
+      if (liste.length > 1) b.append(el("span", "mini-nb", liste.length));
+      if (liste.some(aTraiter)) b.classList.add("a-moi");
+      b.title = fmtJourLong.format(date) + " : " + liste.map(d => d.reference + " " + d.objet).join(" · ");
+      b.setAttribute("aria-label", `${fmtJourLong.format(date)} : ${liste.length} demande${liste.length > 1 ? "s" : ""}`);
+      b.addEventListener("click", () => liste.length === 1 ? ouvrirFiche(liste[0]) : ouvrirJour(date, liste));
+      g.append(b);
+    }
+    total += nbMois;
+    carte.append(el("div", "mini-tete"));
+    carte.firstChild.append(titre, el("span", "mini-compte", nbMois ? `${nbMois} demande${nbMois > 1 ? "s" : ""}` : ""));
+    carte.append(g);
+    box.append(carte);
   }
   return total;
 }
@@ -259,8 +440,23 @@ function rendreAgenda(parJour) {
 function rendreSansEcheance() {
   const sans = etat.demandes.filter(d => !d.echeance && visible(d));
   $("bloc-sans-echeance").hidden = sans.length === 0;
-  const box = $("sans-echeance");
-  box.replaceChildren(...sans.map(boutonDemande));
+  $("sans-echeance").replaceChildren(...sans.map(boutonDemande));
+}
+
+// ── Pastilles ──
+function pastilleStatut(statut) {
+  const def = STATUTS[statut] || STATUTS.archivee;
+  const ps = el("span", "pastille", def.libelle);
+  ps.style.background = def.f; ps.style.color = def.t;
+  return ps;
+}
+function pastilleAvis(qui, avis) {
+  const def = AVIS[avis] || AVIS.en_attente;
+  const ps = el("span", "pastille avis", qui);
+  ps.style.background = def.f; ps.style.color = def.t; ps.style.setProperty("--c", def.c);
+  ps.title = `Avis ${qui === "Responsable" ? "du responsable" : "du chargé"} : ${def.libelle}`;
+  ps.setAttribute("aria-label", ps.title);
+  return ps;
 }
 
 // ── Volet de détail ──
@@ -281,20 +477,23 @@ function blocTexte(corps, titre, texte) {
 }
 
 function ouvrirFiche(d) {
-  const def = STATUTS[d.statut] || STATUTS.archivee;
+  etat.ficheOuverte = d.id;
+  if (location.hash !== "#" + d.reference) history.replaceState(null, "", "#" + d.reference);
   $("volet-ref").textContent = d.reference;
   const corps = $("volet-corps");
   corps.replaceChildren();
 
   const tete = el("div", "entete-fiche");
   const pastilles = el("div", "pastilles");
-  const ps = el("span", "pastille", def.libelle);
-  ps.style.background = def.f; ps.style.color = def.c === "#F39200" ? "#8A4F00" : def.c;
-  pastilles.append(ps);
+  pastilles.append(pastilleStatut(d.statut));
   if (d.urgence === "Urgente") pastilles.append(el("span", "pastille p-orange", "Urgente"));
   pastilles.append(el("span", "pastille p-gris", d.service));
   tete.append(pastilles, Object.assign(el("h3", null, d.objet), { id: "volet-titre" }));
   corps.append(tete);
+
+  corps.append(blocAvis(d));
+  const action = blocAction(d);
+  if (action) corps.append(action);
 
   const b1 = el("div", "bloc"); b1.append(el("h4", null, "Calendrier"));
   const dl1 = el("dl");
@@ -332,9 +531,199 @@ function ouvrirFiche(d) {
   blocTexte(corps, "Éléments fournis", d.elements);
   blocTexte(corps, "Contraintes particulières", d.contraintes);
 
+  const suivi = el("div", "bloc");
+  suivi.append(el("h4", null, "Suivi"), el("p", "aide", "Chargement de l'historique…"));
+  corps.append(suivi);
+  chargerSuivi(d.id).then(s => remplirSuivi(suivi, s)).catch(e => {
+    suivi.replaceChildren(el("h4", null, "Suivi"), el("p", "aide", "Historique indisponible : " + e.message));
+  });
+
   const v = $("volet");
   if (!v.open) v.showModal();
   corps.scrollTop = 0;
+}
+
+function blocAvis(d) {
+  const b = el("div", "bloc");
+  b.append(el("h4", null, "Avis"));
+  const grille = el("div", "avis-grille");
+  for (const [qui, avis, motif, le] of [
+    ["Responsable", d.avis_resp, d.avis_resp_motif, d.avis_resp_le],
+    ["Chargé", d.avis_charge, d.avis_charge_motif, d.avis_charge_le]
+  ]) {
+    const c = el("div", "avis-carte");
+    c.style.setProperty("--c", (AVIS[avis] || AVIS.en_attente).c);
+    const l1 = el("div", "avis-l1");
+    l1.append(el("strong", null, qui === "Responsable" ? "Responsable de la communication" : "Chargé de communication"),
+              el("span", "avis-val", (AVIS[avis] || AVIS.en_attente).libelle));
+    c.append(l1);
+    if (le) c.append(el("span", "avis-date", "le " + fmtHorodatage.format(new Date(le))));
+    if (motif) c.append(el("p", "avis-motif", motif));
+    grille.append(c);
+  }
+  b.append(grille);
+  if (d.decision) {
+    const txt = d.decision === "validee" ? "Demande validée" : "Demande refusée";
+    const p = el("p", "decision " + d.decision, txt + (d.decision_le ? " le " + fmtHorodatage.format(new Date(d.decision_le)) : ""));
+    b.append(p);
+    if (d.decision_motif) b.append(el("p", "avis-motif", "Motif de l'arbitrage : " + d.decision_motif));
+    if (d.decision === "refusee") {
+      const vis = [];
+      if (d.motif_visible) vis.push("le motif du responsable");
+      if (d.commentaires_charge_visibles) vis.push("les commentaires du chargé");
+      b.append(el("p", "aide", vis.length ? "Communiqué au demandeur : " + vis.join(" et ") + "." : "Aucun motif communiqué au demandeur."));
+    }
+  } else if (d.avis_resp === "favorable" && d.avis_charge === "defavorable") {
+    b.append(el("p", "decision arbitrage", "Arbitrage du responsable attendu"));
+  }
+  return b;
+}
+
+// Formulaire d'action selon le rôle et l'état de la demande.
+function blocAction(d) {
+  const role = etat.admin.role;
+  const b = el("form", "bloc action");
+  b.noValidate = true;
+  const erreur = el("p", "alerte erreur"); erreur.hidden = true; erreur.setAttribute("role", "alert");
+  const envoyer = async (fn, libelle) => {
+    erreur.hidden = true;
+    const bouton = b.querySelector("button[type=submit]");
+    bouton.disabled = true; const t = bouton.textContent; bouton.textContent = libelle;
+    try {
+      await fn();
+      await recharger();
+      rendre();
+      const nouvelle = etat.demandes.find(x => x.id === d.id);
+      if (nouvelle) ouvrirFiche(nouvelle);
+    } catch (e) {
+      erreur.textContent = e.message; erreur.hidden = false;
+      bouton.disabled = false; bouton.textContent = t;
+    }
+  };
+
+  // Arbitrage par le responsable.
+  if (!d.decision && role === "responsable" && d.avis_resp === "favorable" && d.avis_charge === "defavorable") {
+    b.append(el("h4", null, "Votre arbitrage"));
+    b.append(el("p", "aide", "Le chargé a donné un avis défavorable. Validez ou refusez la demande."));
+    const choix = radios("decision", [["validee", "Valider la demande"], ["refusee", "Refuser la demande"]]);
+    const motif = zoneTexte("Motif (facultatif)", "arb-motif");
+    const opts = el("div", "options-refus"); opts.hidden = true;
+    const cMotif = caseACocher("Communiquer mon motif au demandeur", "arb-vis-motif");
+    const cCom = caseACocher("Communiquer les commentaires du chargé au demandeur", "arb-vis-com");
+    opts.append(cMotif.label, cCom.label);
+    choix.el.addEventListener("change", () => { opts.hidden = choix.valeur() !== "refusee"; });
+    b.append(choix.el, motif.label, opts, erreur, boutonEnvoi("Enregistrer la décision"));
+    b.addEventListener("submit", e => {
+      e.preventDefault();
+      const dec = choix.valeur();
+      if (!dec) { erreur.textContent = "Choisissez de valider ou de refuser la demande."; erreur.hidden = false; return; }
+      envoyer(() => arbitrer(d.id, dec, motif.input.value, cMotif.input.checked, cCom.input.checked), "Enregistrement…");
+    });
+    return b;
+  }
+
+  // Avis (tant que la décision n'est pas prise).
+  if (!d.decision) {
+    const avisActuel = role === "responsable" ? d.avis_resp : d.avis_charge;
+    const motifActuel = role === "responsable" ? d.avis_resp_motif : d.avis_charge_motif;
+    b.append(el("h4", null, avisActuel === "en_attente" ? "Votre avis" : "Modifier votre avis"));
+    const choix = radios("avis", [["favorable", "Favorable"], ["defavorable", "Défavorable"]], avisActuel !== "en_attente" ? avisActuel : "");
+    const motif = zoneTexte(role === "charge" ? "Explication (obligatoire si défavorable)" : "Motif (facultatif)", "avis-motif");
+    motif.input.value = motifActuel || "";
+    b.append(choix.el, motif.label);
+    let cVis = null;
+    if (role === "responsable") {
+      cVis = caseACocher("Communiquer mon motif au demandeur en cas de refus", "avis-vis");
+      cVis.label.hidden = choix.valeur() !== "defavorable";
+      choix.el.addEventListener("change", () => { cVis.label.hidden = choix.valeur() !== "defavorable"; });
+      b.append(cVis.label);
+      b.append(el("p", "aide", "Un avis défavorable du responsable refuse la demande et prévient le demandeur."));
+    }
+    b.append(erreur, boutonEnvoi("Enregistrer mon avis"));
+    b.addEventListener("submit", e => {
+      e.preventDefault();
+      const avis = choix.valeur();
+      if (!avis) { erreur.textContent = "Choisissez favorable ou défavorable."; erreur.hidden = false; return; }
+      if (role === "charge" && avis === "defavorable" && !motif.input.value.trim()) {
+        erreur.textContent = "Un avis défavorable doit être expliqué."; erreur.hidden = false; motif.input.focus(); return;
+      }
+      envoyer(() => donnerAvis(d.id, avis, motif.input.value, cVis ? cVis.input.checked : false), "Enregistrement…");
+    });
+    return b;
+  }
+
+  // Suivi de production.
+  const etapes = d.decision === "validee" ? ETAPES_VALIDEE : ["refusee", "archivee"];
+  b.append(el("h4", null, d.decision === "validee" ? "Étape de production" : "Classement"));
+  const sel = el("select", "choix-etape");
+  sel.setAttribute("aria-label", "Étape de la demande");
+  for (const s of etapes) { const o = el("option", null, STATUTS[s].libelle); o.value = s; sel.append(o); }
+  sel.value = d.statut;
+  const ligneSel = el("div", "ligne-etape");
+  ligneSel.append(sel, boutonEnvoi("Mettre à jour"));
+  b.append(ligneSel, erreur);
+  b.addEventListener("submit", e => {
+    e.preventDefault();
+    if (sel.value === d.statut) return;
+    envoyer(() => changerStatut(d.id, sel.value), "Mise à jour…");
+  });
+  return b;
+}
+
+function radios(nom, options, valeur = "") {
+  const box = el("div", "choix");
+  box.setAttribute("role", "radiogroup");
+  for (const [v, l] of options) {
+    const lab = el("label", "puce-choix " + v);
+    const i = el("input"); i.type = "radio"; i.name = nom; i.value = v; i.checked = v === valeur;
+    lab.append(i, el("span", null, l));
+    box.append(lab);
+  }
+  return { el: box, valeur: () => (box.querySelector("input:checked") || {}).value || "" };
+}
+function zoneTexte(libelle, id) {
+  const label = el("label", "champ-volet");
+  label.append(el("span", null, libelle));
+  const input = el("textarea"); input.id = id; input.rows = 3; input.maxLength = 2000;
+  label.append(input);
+  return { label, input };
+}
+function caseACocher(libelle, id) {
+  const label = el("label", "case-volet");
+  const input = el("input"); input.type = "checkbox"; input.id = id;
+  label.append(input, el("span", null, libelle));
+  return { label, input };
+}
+function boutonEnvoi(texte) {
+  const b = el("button", "bouton", texte); b.type = "submit"; return b;
+}
+
+const NATURES = { nouvelle_demande: "Nouvelle demande", arbitrage: "Demande d'arbitrage", refus: "Refus au demandeur", validation: "Validation au demandeur" };
+const ETATS_MAIL = { en_attente: "en attente d'envoi", envoye: "envoyé", erreur: "erreur d'envoi" };
+
+function remplirSuivi(bloc, s) {
+  bloc.replaceChildren(el("h4", null, "Suivi"));
+  const ol = el("ol", "journal");
+  for (const j of s.journal) {
+    const li = el("li");
+    li.append(el("span", "j-date", fmtHorodatage.format(new Date(j.le))), el("span", "j-action", j.action));
+    if (j.auteur) li.append(el("span", "j-auteur", j.auteur));
+    ol.append(li);
+  }
+  if (!s.journal.length) ol.append(el("li", "aide", "Aucun événement enregistré."));
+  bloc.append(ol);
+  if (s.courriels.length) {
+    bloc.append(el("h4", "sous", "Mails"));
+    const ul = el("ul", "mails");
+    for (const c of s.courriels) {
+      const li = el("li", "mail-" + c.statut);
+      li.append(el("span", null, `${NATURES[c.nature] || c.nature} · ${c.destinataire}`),
+                el("span", "m-etat", ETATS_MAIL[c.statut] || c.statut));
+      if (c.statut === "erreur" && c.erreur) li.title = c.erreur;
+      ul.append(li);
+    }
+    bloc.append(ul);
+  }
 }
 
 function ouvrirJour(jour, liste) {
@@ -345,26 +734,25 @@ function ouvrirJour(jour, liste) {
   const l = el("div", "liste-jour");
   liste.forEach(d => l.append(boutonDemande(d)));
   corps.append(h, l);
-  $("volet").showModal();
+  if (!$("volet").open) $("volet").showModal();
 }
 
-
 // ── Vue tableau ──
-const fmtCourt = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
-const fmtCourtParis = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 const ORDRE_STATUTS = Object.keys(STATUTS);
+const ORDRE_AVIS = { defavorable: 0, en_attente: 1, favorable: 2 };
 const sansAccent = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const texteSupports = d => [...(d.supports || []).filter(s => s !== "Autre support"), d.autre_support].filter(Boolean).join(", ");
 
 const COLONNES = [
   { id: "reference", libelle: "Référence", val: d => d.reference || "" },
   { id: "objet", libelle: "Objet", val: d => d.objet || "" },
   { id: "service", libelle: "Service", val: d => d.service || "" },
   { id: "demandeur", libelle: "Demandeur", val: d => d.demandeur_nom || "" },
-  { id: "supports", libelle: "Supports", val: d => [...(d.supports || []).filter(s => s !== "Autre support"), d.autre_support].filter(Boolean).join(", "), triable: false },
+  { id: "supports", libelle: "Supports", val: texteSupports, triable: false },
   { id: "echeance", libelle: "Échéance", val: d => d.echeance || "" },
-  { id: "urgence", libelle: "Urgence", val: d => d.urgence === "Urgente" ? 0 : 1 },
   { id: "statut", libelle: "Étape", val: d => ORDRE_STATUTS.indexOf(d.statut) },
-  { id: "depose_le", libelle: "Dépôt", val: d => d.depose_le || "" }
+  { id: "depose_le", libelle: "Dépôt", val: d => d.depose_le || "" },
+  { id: "avis", libelle: "Avis", val: d => ORDRE_AVIS[d.avis_resp] * 3 + ORDRE_AVIS[d.avis_charge] }
 ];
 
 function filtresTableau(d, ignorerStatut) {
@@ -373,6 +761,9 @@ function filtresTableau(d, ignorerStatut) {
   if (etat.service && d.service !== etat.service) return false;
   if (t.support && !(d.supports || []).includes(t.support)) return false;
   if (t.urgence && d.urgence !== t.urgence) return false;
+  if (t.avis === "moi" && !aTraiter(d)) return false;
+  if (t.avis === "arbitrage" && aTraiter(d) !== "arbitrage") return false;
+  if (t.avis === "en_cours" && d.decision) return false;
   if (t.du && (!d.echeance || d.echeance < t.du)) return false;
   if (t.au && (!d.echeance || d.echeance > t.au)) return false;
   if (t.recherche.trim()) {
@@ -388,7 +779,6 @@ function lignesTableau() {
   const sens = etat.t.sens;
   return etat.demandes.filter(d => filtresTableau(d)).sort((a, b) => {
     const va = col.val(a), vb = col.val(b);
-    // Les valeurs vides (échéance non indiquée) restent en fin de liste, quel que soit le sens.
     if (va === "" && vb !== "") return 1;
     if (vb === "" && va !== "") return -1;
     const c = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "fr", { numeric: true, sensitivity: "base" });
@@ -400,8 +790,8 @@ function rendreTableau() {
   const t = etat.t;
   $("t-service").value = etat.service;
   if ($("t-recherche").value !== t.recherche) $("t-recherche").value = t.recherche;
-  for (const k of ["support", "urgence", "du", "au"]) $("t-" + k).value = t[k];
-  if ($("t-support").value !== t.support) { t.support = ""; $("t-support").value = ""; }
+  for (const k of ["support", "urgence", "avis", "du", "au"]) $("t-" + k).value = t[k];
+  for (const k of ["support", "avis"]) if ($("t-" + k).value !== t[k]) { t[k] = ""; $("t-" + k).value = ""; }
   rendreLegende($("t-legende"), s => etat.demandes.filter(d => d.statut === s && filtresTableau(d, true)).length);
 
   const tr = $("t-entetes");
@@ -429,33 +819,31 @@ function rendreTableau() {
   corps.replaceChildren();
   const auj = cle(new Date());
   for (const d of lignes) {
-    const def = STATUTS[d.statut] || STATUTS.archivee;
     const r = el("tr");
     r.tabIndex = 0;
     r.title = "Ouvrir la fiche " + (d.reference || "");
+    if (aTraiter(d)) r.classList.add("a-moi");
     r.addEventListener("click", () => ouvrirFiche(d));
     r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirFiche(d); } });
     r.append(el("td", "ref", d.reference));
-    r.append(el("td", "objet", d.objet));
+    const obj = el("td", "objet", d.objet);
+    if (d.urgence === "Urgente") { obj.append(" "); obj.append(el("span", "pastille p-orange urg-tab", "Urgente")); }
+    r.append(obj);
     r.append(el("td", null, d.service));
     const dem = el("td"); dem.append(el("span", null, d.demandeur_nom));
     if (d.dispositif) dem.append(el("small", null, d.dispositif));
     r.append(dem);
-    r.append(el("td", "sup", COLONNES[4].val(d)));
+    r.append(el("td", "sup", texteSupports(d)));
     const ech = el("td", "date", d.echeance ? fmtCourt.format(lireDate(d.echeance)) : "—");
-    if (d.echeance && d.echeance < auj && (d.statut === "attente_resp" || d.statut === "attente_tech")) {
+    if (d.echeance && d.echeance < auj && !["diffusion", "archivee", "refusee"].includes(d.statut)) {
       ech.classList.add("retard"); ech.title = "Échéance dépassée";
     }
     r.append(ech);
-    const urg = el("td");
-    if (d.urgence === "Urgente") urg.append(el("span", "pastille p-orange", "Urgente")); else urg.textContent = "Normale";
-    r.append(urg);
-    const st = el("td");
-    const ps = el("span", "pastille", def.libelle);
-    ps.style.background = def.f; ps.style.color = def.c === "#F39200" ? "#8A4F00" : def.c;
-    st.append(ps);
-    r.append(st);
+    const st = el("td"); st.append(pastilleStatut(d.statut)); r.append(st);
     r.append(el("td", "date", d.depose_le ? fmtCourtParis.format(new Date(d.depose_le)) : ""));
+    const av = el("td", "avis-cel");
+    av.append(pastilleAvis("Responsable", d.avis_resp), pastilleAvis("Chargé", d.avis_charge));
+    r.append(av);
     corps.append(r);
   }
   const n = lignes.length, total = etat.demandes.length;
@@ -467,11 +855,15 @@ function rendreTableau() {
 
 // Export des lignes affichées (filtres et tri appliqués), lisible par Excel.
 function exporterCsv() {
+  const lib = a => (AVIS[a] || AVIS.en_attente).libelle;
   const champs = [
     ["Référence", d => d.reference], ["Étape", d => (STATUTS[d.statut] || {}).libelle || d.statut],
+    ["Avis du responsable", d => lib(d.avis_resp)], ["Motif du responsable", d => d.avis_resp_motif],
+    ["Avis du chargé", d => lib(d.avis_charge)], ["Commentaires du chargé", d => d.avis_charge_motif],
+    ["Décision", d => d.decision === "validee" ? "validée" : d.decision === "refusee" ? "refusée" : ""],
     ["Objet", d => d.objet], ["Service", d => d.service], ["Dispositif", d => d.dispositif],
     ["Demandeur", d => d.demandeur_nom], ["Courriel", d => d.demandeur_email],
-    ["Supports", d => COLONNES[4].val(d)], ["Diffusion", d => (d.diffusion || []).join(", ")],
+    ["Supports", texteSupports], ["Diffusion", d => (d.diffusion || []).join(", ")],
     ["Public visé", d => d.public_cible], ["Quantité", d => d.quantite],
     ["Échéance", d => d.echeance ? fmtCourt.format(lireDate(d.echeance)) : ""], ["Urgence", d => d.urgence],
     ["Budget", d => d.budget], ["Mentions", d => d.mentions], ["Description", d => d.description],
@@ -491,6 +883,108 @@ function exporterCsv() {
   a.download = `demandes-communication-${cle(new Date())}.csv`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ── Publications sur les réseaux sociaux ──
+async function rendrePublications() {
+  $("pub-titre").textContent = fmtMois.format(etat.mois);
+  const legende = $("pub-legende");
+  legende.replaceChildren(...Object.entries(PLATEFORMES).map(([p, def]) => {
+    const s = el("span", "pub-leg"); const pt = el("span", "pt"); pt.style.background = def.c;
+    s.append(pt, el("span", null, p)); return s;
+  }));
+  const debut = new Date(etat.mois.getFullYear(), etat.mois.getMonth(), -6);
+  const fin = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 7);
+  const demande = cle(etat.mois);
+  try {
+    etat.publications = await chargerPublications(cle(debut), cle(fin));
+    $("pub-erreur").hidden = true;
+  } catch (e) {
+    $("pub-erreur").textContent = "Les publications n'ont pas pu être lues : " + e.message;
+    $("pub-erreur").hidden = false;
+    etat.publications = [];
+  }
+  if (demande !== cle(etat.mois) || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  const parJour = new Map();
+  for (const p of etat.publications) {
+    if (!parJour.has(p.jour)) parJour.set(p.jour, []);
+    parJour.get(p.jour).push(p);
+  }
+  const ordreP = Object.keys(PLATEFORMES);
+  for (const l of parJour.values()) l.sort((a, b) => ordreP.indexOf(a.plateforme) - ordreP.indexOf(b.plateforme));
+
+  grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
+    for (const p of parJour.get(k) || []) c.append(puceePublication(p));
+  }, {
+    ajout: (jour, k) => {
+      const b = el("button", "pub-ajout", "+");
+      b.type = "button";
+      b.title = "Réserver des plages le " + fmtJourLong.format(jour);
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => ouvrirPlagesJour(jour, k));
+      return b;
+    }
+  });
+
+  const ol = $("pub-agenda");
+  ol.replaceChildren();
+  const jours = [...parJour.keys()].filter(k => k.slice(0, 7) === demande.slice(0, 7)).sort();
+  for (const k of jours) {
+    const li = el("li", "jour");
+    const t = el("button", "date pub-date", fmtJourLong.format(lireDate(k)));
+    t.type = "button";
+    t.addEventListener("click", () => ouvrirPlagesJour(lireDate(k), k));
+    li.append(t);
+    for (const p of parJour.get(k)) li.append(puceePublication(p));
+    ol.append(li);
+  }
+  $("pub-vide").hidden = jours.length > 0;
+}
+
+function puceePublication(p) {
+  const def = PLATEFORMES[p.plateforme] || PLATEFORMES.LinkedIn;
+  const b = el("button", "pub");
+  b.type = "button";
+  b.style.setProperty("--c", def.c); b.style.setProperty("--f", def.f);
+  b.append(el("span", "pub-service", p.service), el("span", "pub-plateforme", p.plateforme));
+  b.title = `${p.service} publie sur ${p.plateforme}`;
+  b.addEventListener("click", () => ouvrirPlagesJour(lireDate(p.jour), p.jour));
+  return b;
+}
+
+function ouvrirPlagesJour(jour, k) {
+  $("volet-ref").textContent = "Publications sur les réseaux sociaux";
+  const corps = $("volet-corps");
+  corps.replaceChildren();
+  const h = el("h3", "jour-titre", fmtJourLong.format(jour)); h.id = "volet-titre";
+  corps.append(h, el("p", "aide", "Indiquez quel service publie ce jour-là sur chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
+  const liste = el("div", "plages");
+  for (const plateforme of Object.keys(PLATEFORMES)) {
+    const actuelle = etat.publications.find(p => p.jour === k && p.plateforme === plateforme);
+    const lab = el("label", "plage");
+    const pt = el("span", "pt"); pt.style.background = PLATEFORMES[plateforme].c;
+    const nom = el("span", "plage-nom"); nom.append(pt, el("span", null, plateforme));
+    const sel = el("select");
+    const vide = el("option", null, "Aucun service"); vide.value = ""; sel.append(vide);
+    for (const s of ORDRE_SERVICES) { const o = el("option", null, s); o.value = s; sel.append(o); }
+    sel.value = actuelle ? actuelle.service : "";
+    const etatEnr = el("span", "plage-etat");
+    etatEnr.setAttribute("aria-live", "polite");
+    sel.addEventListener("change", async () => {
+      sel.disabled = true; etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
+      try {
+        await reserverPublication(k, plateforme, sel.value);
+        etatEnr.textContent = "Enregistré"; etatEnr.className = "plage-etat ok";
+        await rendrePublications();
+      } catch (e) {
+        etatEnr.textContent = e.message; etatEnr.className = "plage-etat ko";
+      } finally { sel.disabled = false; }
+    });
+    lab.append(nom, sel, etatEnr);
+    liste.append(lab);
+  }
+  corps.append(liste);
+  if (!$("volet").open) $("volet").showModal();
 }
 
 demarrer();

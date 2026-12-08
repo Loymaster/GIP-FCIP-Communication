@@ -30,7 +30,7 @@
   <div class="conteneur">
     <div class="surtitre"><span>Espace administrateur</span></div>
     <h1>Demandes de production</h1>
-    <p>Demandes de production de communication, en calendrier à leur échéance souhaitée ou en tableau à trier et filtrer.</p>
+    <p>Demandes de production de communication : avis, décisions et suivi de production. Et le calendrier des publications sur les réseaux sociaux.</p>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
@@ -42,9 +42,13 @@
 
     <div class="alerte erreur" id="erreur-chargement" role="alert" hidden></div>
 
-    <div class="vues" role="tablist" aria-label="Affichage des demandes">
-      <button type="button" role="tab" id="onglet-calendrier" aria-controls="vue-calendrier" aria-selected="true">Calendrier</button>
-      <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="false">Tableau</button>
+    <div class="barre-vues">
+      <div class="vues" role="tablist" aria-label="Affichage">
+        <button type="button" role="tab" id="onglet-calendrier" aria-controls="vue-calendrier" aria-selected="true">Calendrier</button>
+        <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="false">Tableau</button>
+        <button type="button" role="tab" id="onglet-publications" aria-controls="vue-publications" aria-selected="false">Publications réseaux</button>
+      </div>
+      <button type="button" class="badge-a-traiter" id="badge-a-traiter" hidden></button>
     </div>
 
     <section class="calendrier" id="vue-calendrier" role="tabpanel" aria-labelledby="onglet-calendrier">
@@ -56,6 +60,10 @@
           <button class="bouton secondaire petit" id="aujourdhui" type="button">Aujourd'hui</button>
         </div>
         <div class="filtres">
+          <div class="echelle" role="group" aria-label="Période affichée">
+            <button type="button" id="echelle-mois" aria-pressed="true">Mois</button>
+            <button type="button" id="echelle-annee" aria-pressed="false">Année</button>
+          </div>
           <label class="sr" for="filtre-service">Service demandeur</label>
           <select id="filtre-service"><option value="">Tous les services</option></select>
         </div>
@@ -64,6 +72,7 @@
       <div class="legende" id="legende" role="group" aria-label="Étapes affichées"></div>
 
       <div class="grille-cal" id="grille" role="grid" aria-labelledby="titre-mois"></div>
+      <div class="grille-annee" id="grille-annee" hidden></div>
       <ol class="agenda" id="agenda" aria-label="Demandes du mois"></ol>
       <p class="vide" id="vide" hidden>Aucune demande n'arrive à échéance ce mois-ci avec les filtres choisis.</p>
     </section>
@@ -83,6 +92,9 @@
         </label>
         <label class="t-champ"><span>Support</span>
           <select id="t-support"><option value="">Tous</option></select>
+        </label>
+        <label class="t-champ"><span>Avis</span>
+          <select id="t-avis"><option value="">Toutes</option><option value="moi">À traiter par moi</option><option value="en_cours">Avis en cours</option></select>
         </label>
         <label class="t-champ"><span>Urgence</span>
           <select id="t-urgence"><option value="">Toutes</option><option>Urgente</option><option>Normale</option></select>
@@ -112,6 +124,23 @@
         </table>
       </div>
       <p class="vide" id="t-vide" hidden>Aucune demande ne correspond aux filtres choisis.</p>
+    </section>
+
+    <section class="calendrier publications" id="vue-publications" role="tabpanel" aria-labelledby="onglet-publications" hidden>
+      <div class="barre">
+        <div class="nav-mois">
+          <button class="rond" id="pub-prec" type="button" aria-label="Mois précédent">‹</button>
+          <h2 id="pub-titre" aria-live="polite"></h2>
+          <button class="rond" id="pub-suiv" type="button" aria-label="Mois suivant">›</button>
+          <button class="bouton secondaire petit" id="pub-aujourdhui" type="button">Aujourd'hui</button>
+        </div>
+        <div class="pub-legende" id="pub-legende"></div>
+      </div>
+      <p class="aide pub-aide">Cliquez sur « + » dans un jour, ou sur une plage, pour indiquer quel service publie sur quelle plateforme. Ce calendrier est consultable par tous sur la page <a href="../outils/publications/index.html">Calendrier des publications</a>.</p>
+      <div class="alerte erreur" id="pub-erreur" role="alert" hidden></div>
+      <div class="grille-cal" id="pub-grille" role="grid" aria-labelledby="pub-titre"></div>
+      <ol class="agenda" id="pub-agenda" aria-label="Publications du mois"></ol>
+      <p class="vide" id="pub-vide" hidden>Aucune plage réservée ce mois-ci.</p>
     </section>
 
   </div>

@@ -67,15 +67,21 @@ async function ficheAdministrateur(sb, user) {
   if (!user) return null;
   const { data, error } = await sb
     .from("administrateurs")
-    .select("nom, fonction")
+    .select("nom, fonction, role")
     .eq("user_id", user.id)
     .maybeSingle();
   if (error || !data) return null;
-  return { nom: data.nom || user.email, fonction: data.fonction || "", email: user.email };
+  return { nom: data.nom || user.email, fonction: data.fonction || "", email: user.email, role: data.role || "charge" };
 }
 
+// En démonstration, le rôle se choisit dans le bandeau pour essayer les deux côtés du circuit.
+const CLE_ROLE_DEMO = "gipfcip-com-demo-role";
+export function roleDemo() { return sessionStorage.getItem(CLE_ROLE_DEMO) === "responsable" ? "responsable" : "charge"; }
+export function choisirRoleDemo(role) { sessionStorage.setItem(CLE_ROLE_DEMO, role === "responsable" ? "responsable" : "charge"); }
 function adminDemo() {
-  return { nom: "Compte de démonstration", fonction: "Chargé de communication", email: DEMO_IDENTIFIANT };
+  const role = roleDemo();
+  return { nom: "Compte de démonstration", fonction: role === "responsable" ? "Responsable de la communication" : "Chargé de communication",
+           email: DEMO_IDENTIFIANT, role };
 }
 
 // Administrateur connecté, ou null.
@@ -98,14 +104,16 @@ export async function deconnecter() {
 
 const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispositif, objet, description, " +
   "supports, autre_support, diffusion, public_cible, quantite, echeance, urgence, budget, mentions, " +
-  "elements, contraintes, statut, depose_le, maj_le";
+  "elements, contraintes, statut, depose_le, maj_le, avis_resp, avis_resp_motif, avis_resp_le, " +
+  "avis_charge, avis_charge_motif, avis_charge_le, arbitrage_demande_le, decision, decision_le, " +
+  "decision_motif, motif_visible, commentaires_charge_visibles";
 
 // Toutes les demandes lisibles par l'administrateur (volume : quelques
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
     const { demandesDemo } = await import("./demo.js");
-    return demandesDemo();
+    return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
   const { data, error } = await sb
@@ -115,4 +123,75 @@ export async function chargerDemandes() {
     .order("depose_le", { ascending: true });
   if (error) throw new Error(error.message || "Lecture des demandes impossible.");
   return data || [];
+}
+
+// ── Circuit de validation ──
+// Les règles sont appliquées par la base (fonctions donner_avis, arbitrer,
+// changer_statut). En démonstration, demo.js reproduit les mêmes règles.
+
+function erreurAction(error) {
+  const msg = (error && error.message) || "";
+  if (/fetch|network|failed to load/i.test(msg)) return new Error("Connexion au serveur impossible. Vérifiez votre accès à Internet.");
+  return new Error(msg || "L'opération a échoué.");
+}
+
+async function rpc(nom, args) {
+  if (DEMO) {
+    const demo = await import("./demo.js");
+    return demo.actionDemo(nom, args, roleDemo());
+  }
+  const sb = await supabase();
+  const { error } = await sb.rpc(nom, args);
+  if (error) throw erreurAction(error);
+}
+
+export const donnerAvis = (id, avis, motif, motifVisible) =>
+  rpc("donner_avis", { p_demande: id, p_avis: avis, p_motif: motif || "", p_motif_visible: !!motifVisible });
+export const arbitrer = (id, decision, motif, motifVisible, commentairesVisibles) =>
+  rpc("arbitrer", { p_demande: id, p_decision: decision, p_motif: motif || "", p_motif_visible: !!motifVisible,
+                    p_commentaires_charge_visibles: !!commentairesVisibles });
+export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: id, p_statut: statut });
+
+// Journal et mails d'une demande.
+export async function chargerSuivi(id) {
+  if (DEMO) {
+    const demo = await import("./demo.js");
+    return demo.suiviDemo(id);
+  }
+  const sb = await supabase();
+  const [j, c] = await Promise.all([
+    sb.from("demandes_journal").select("le, auteur, action").eq("demande_id", id).order("le", { ascending: true }),
+    sb.from("courriels").select("nature, destinataire, statut, cree_le, envoye_le, erreur").eq("demande_id", id).order("cree_le", { ascending: true })
+  ]);
+  if (j.error) throw erreurAction(j.error);
+  if (c.error) throw erreurAction(c.error);
+  return { journal: j.data || [], courriels: c.data || [] };
+}
+
+// ── Publications sur les réseaux sociaux ──
+export async function chargerPublications(du, au) {
+  if (DEMO) {
+    const demo = await import("./demo.js");
+    return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("publications_reseaux").select("id, jour, plateforme, service")
+    .gte("jour", du).lte("jour", au).order("jour");
+  if (error) throw erreurAction(error);
+  return data || [];
+}
+
+// Fixe le service d'une plateforme pour un jour ; service vide = libérer la plage.
+export async function reserverPublication(jour, plateforme, service) {
+  if (DEMO) {
+    const demo = await import("./demo.js");
+    return demo.reserverDemo(jour, plateforme, service);
+  }
+  const sb = await supabase();
+  const { error: e1 } = await sb.from("publications_reseaux").delete().eq("jour", jour).eq("plateforme", plateforme);
+  if (e1) throw erreurAction(e1);
+  if (service) {
+    const { error: e2 } = await sb.from("publications_reseaux").insert({ jour, plateforme, service });
+    if (e2) throw erreurAction(e2);
+  }
 }

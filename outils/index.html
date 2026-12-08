@@ -47,6 +47,11 @@
   .illu-mailing .bloc span{height:6px;width:85%;border-radius:3px;background:#C9CDD8}
   .illu-mailing strong{margin:2px 14px 0;height:20px;width:46%;border-radius:6px;background:var(--orange)}
   .illu-mailing .envoi{position:absolute;right:4px;top:96px;width:60px;height:60px;border-radius:16px;background:var(--bleu);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(21,65,148,.9)}
+  .illu-pub .cal{width:250px;height:170px;border-radius:14px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 36px -22px rgba(21,65,148,.75);display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:30px repeat(2,1fr);gap:6px;padding:10px}
+  .illu-pub .cal b{grid-column:1/-1;border-radius:6px;background:var(--bleu)}
+  .illu-pub .cal span{border-radius:6px;background:var(--fond)}
+  .illu-pub .cal .li{background:var(--bleu-pale);box-shadow:inset 3px 0 0 var(--bleu)}
+  .illu-pub .cal .ig{background:var(--orange-pale);box-shadow:inset 3px 0 0 #C2410C}
   .note{font-size:15px;line-height:1.5;color:var(--gris);margin:0}
 </style>
 </head>
@@ -113,6 +118,15 @@
           </div>
         </a>
 
+
+        <a class="carte" href="publications/index.html">
+          <div class="illu points"><div class="illu-pub" aria-hidden="true"><div class="cal"><b></b><span></span><span class="li"></span><span></span><span class="ig"></span><span></span><span></span><span class="li"></span><span></span><span></span><span class="ig"></span><span></span><span class="li"></span><span></span></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Calendrier des publications</div><span class="pastille p-bleu">Consultation</span></div>
+            <div class="desc">Les jours réservés à chaque service pour publier sur LinkedIn, Instagram et Facebook.</div>
+            <span class="action">Voir le calendrier</span>
+          </div>
+        </a>
       </div>
       <p class="note">Les ateliers enregistrent vos travaux dans ce navigateur uniquement : pensez à exporter ce que vous souhaitez garder. Seules les demandes de production sont transmises au service communication.</p>
     </section>
