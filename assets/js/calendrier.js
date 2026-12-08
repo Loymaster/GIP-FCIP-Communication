@@ -6,7 +6,8 @@
 
 import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
-  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, reserverPublication
+  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, reserverPublication,
+  changerMotDePasse
 } from "./session.js";
 
 export const STATUTS = {
@@ -103,6 +104,26 @@ function aTraiter(d) {
   return null;
 }
 
+// ── Changement du mot de passe ──
+function brancherMotDePasse() {
+  const dlg = $("dialogue-mdp"), form = $("form-mdp"), msg = $("message-mdp"), btn = $("valider-mdp");
+  const dire = (texte, ok) => { msg.textContent = texte; msg.className = "message-mdp" + (ok ? " ok" : texte ? " erreur" : ""); };
+  $("ouvrir-mdp").addEventListener("click", () => { form.reset(); dire(""); btn.disabled = false; dlg.showModal(); });
+  $("annuler-mdp").addEventListener("click", () => dlg.close());
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const m1 = form.querySelector('[name="mdp1"]').value, m2 = form.querySelector('[name="mdp2"]').value;
+    if (m1.length < 10) return dire("Le mot de passe doit compter au moins 10 caractères.");
+    if (m1 !== m2) return dire("Les deux saisies ne correspondent pas.");
+    btn.disabled = true; dire("Enregistrement…", true);
+    const r = await changerMotDePasse(m1);
+    btn.disabled = false;
+    if (!r.ok) return dire(r.erreur);
+    form.reset(); dire("Mot de passe modifié.", true);
+    setTimeout(() => dlg.close(), 1200);
+  });
+}
+
 // ── Démarrage ──
 async function demarrer() {
   const admin = await adminCourant();
@@ -113,6 +134,7 @@ async function demarrer() {
   afficherCompte();
   $("compte").hidden = false;
   $("deconnexion").addEventListener("click", async () => { await deconnecter(); location.replace("../index.html"); });
+  brancherMotDePasse();
 
   restaurerFiltres();
   brancherCommandes();

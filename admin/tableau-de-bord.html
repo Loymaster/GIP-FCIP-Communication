@@ -19,7 +19,8 @@
     <div class="droite">
       <div class="compte" id="compte" hidden>
         <span class="compte-nom" id="compte-nom"></span>
-        <button class="bouton secondaire petit" id="deconnexion" type="button">Se déconnecter</button>
+        <button class="bouton secondaire petit" id="ouvrir-mdp" type="button">Mot de passe</button>
+        <button class="bouton secondaire petit" id="deconnexion" type="button" aria-label="Se déconnecter"><span class="long">Se déconnecter</span><span class="court" aria-hidden="true">Quitter</span></button>
       </div>
       <img class="logo-gip" src="../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
     </div>
@@ -162,5 +163,22 @@
 </footer>
 
 <script type="module" src="../assets/js/calendrier.js"></script>
+<dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
+  <form id="form-mdp" method="dialog" novalidate>
+    <h2 id="titre-mdp">Changer mon mot de passe</h2>
+    <label class="champ">Nouveau mot de passe
+      <input type="password" name="mdp1" autocomplete="new-password" minlength="10" required>
+    </label>
+    <label class="champ">Confirmez-le
+      <input type="password" name="mdp2" autocomplete="new-password" minlength="10" required>
+    </label>
+    <p class="aide-mdp">10 caractères au moins.</p>
+    <p class="message-mdp" id="message-mdp" role="status"></p>
+    <div class="actions-mdp">
+      <button class="bouton secondaire petit" type="button" id="annuler-mdp">Annuler</button>
+      <button class="bouton petit" type="submit" id="valider-mdp">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

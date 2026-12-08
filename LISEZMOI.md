@@ -85,6 +85,14 @@ supabase/migrations/           schéma de la base, dans l'ordre d'application
 
    Un compte Supabase qui n'est pas dans cette table est refusé à la connexion.
 
+### Ajouter un administrateur
+
+Les adresses listées dans `prive.administrateurs_prevus` (nom, rôle) sont
+rattachées automatiquement à `administrateurs` dès que le compte est créé
+(étape 3 ci-dessus, mot de passe provisoire). La personne change ensuite son
+mot de passe avec le bouton « Mot de passe » du tableau de bord. Prévu :
+Anthony GRIMPLET, responsable.
+
 ## Mode démonstration
 
 Si `SUPABASE_URL` est vide dans `assets/js/config.js`, le site fonctionne

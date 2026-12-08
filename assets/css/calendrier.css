@@ -238,3 +238,17 @@ body.attente main,body.attente .hero p{visibility:hidden}
 @media (max-width:480px){ .grille-annee{grid-template-columns:1fr} }
 .t-table td .normale{color:var(--gris)}
 .t-table td .urg-tab{height:20px;font-size:11px;vertical-align:1px;margin-left:2px}
+
+/* Changement du mot de passe */
+.dialogue-mdp{border:none;border-radius:20px;padding:26px 26px 22px;width:min(420px,calc(100vw - 32px));box-shadow:var(--ombre),0 20px 60px -20px rgba(28,37,65,.35)}
+.dialogue-mdp::backdrop{background:rgba(28,37,65,.45)}
+.dialogue-mdp h2{margin:0 0 16px;font-size:20px;font-weight:800;color:var(--bleu)}
+.dialogue-mdp form{display:flex;flex-direction:column;gap:14px}
+.aide-mdp{margin:-4px 0 0;font-size:13px;color:var(--gris)}
+.message-mdp{margin:0;font-size:14px;min-height:1.2em}
+.message-mdp.erreur{color:var(--rouge);font-weight:700}
+.message-mdp.ok{color:var(--vert);font-weight:700}
+.actions-mdp{display:flex;justify-content:flex-end;gap:10px}
+.compte .bouton{white-space:nowrap}
+.compte .court{display:none}
+@media (max-width:520px){.entete .droite{gap:10px}.compte{gap:6px}.compte .bouton.petit{padding:0 10px;font-size:13px}.compte .long{display:none}.compte .court{display:inline}}

@@ -96,6 +96,22 @@ export async function adminCourant() {
   }
 }
 
+// Changement du mot de passe de l'administrateur connecté. Renvoie { ok, erreur }.
+export async function changerMotDePasse(nouveau) {
+  if (DEMO) return { ok: false, erreur: "Indisponible en démonstration." };
+  try {
+    const sb = await supabase();
+    const { error } = await sb.auth.updateUser({ password: nouveau });
+    if (!error) return { ok: true };
+    if (error.code === "same_password") return { ok: false, erreur: "Choisissez un mot de passe différent de l'actuel." };
+    if (error.code === "weak_password") return { ok: false, erreur: "Mot de passe trop faible : allongez-le ou variez les caractères." };
+    if (error.code === "reauthentication_needed") return { ok: false, erreur: "Reconnectez-vous puis recommencez." };
+    return { ok: false, erreur: messageErreur(error) };
+  } catch (e) {
+    return { ok: false, erreur: messageErreur(e) };
+  }
+}
+
 export async function deconnecter() {
   if (DEMO) { sessionStorage.removeItem(CLE_DEMO); return; }
   const sb = await supabase();
