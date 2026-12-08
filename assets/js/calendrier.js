@@ -10,9 +10,9 @@ import {
   changerMotDePasse
 } from "./session.js";
 import {
-  rendreSemestre, rendreLegende as rendreLegendeSemestre, semestreDe, decalerSemestre, bornesSemestre, titreSemestre,
-  CATEGORIES, PLATEFORMES, fmtJourLong as fmtJourSem
-} from "./semestre.js";
+  CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
+  pastillePlateforme
+} from "./publications-commun.js";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -57,8 +57,6 @@ const etat = {
   admin: null,
   demandes: [],
   publications: [],
-  semestre: semestreDe(new Date()),
-  pubPlateforme: "",
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
   echelle: "mois",
   service: "",
@@ -215,13 +213,9 @@ function brancherCommandes() {
 
   $("pub-prec").addEventListener("click", () => changerPeriode(-1));
   $("pub-suiv").addEventListener("click", () => changerPeriode(1));
-  $("pub-aujourdhui").addEventListener("click", () => { etat.semestre = semestreDe(new Date()); rendre(); });
-  for (const b of $("pub-pf").querySelectorAll("button"))
-    b.addEventListener("click", () => {
-      etat.pubPlateforme = b.dataset.pf;
-      for (const x of $("pub-pf").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
-      rendre();
-    });
+  $("pub-aujourdhui").addEventListener("click", () => {
+    const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre();
+  });
 
   $("volet-fermer").addEventListener("click", fermerVolet);
   $("volet").addEventListener("click", e => { if (e.target === $("volet")) fermerVolet(); });
@@ -239,7 +233,6 @@ function brancherCommandes() {
 function fermerVolet() { $("volet").close(); }
 
 function changerPeriode(delta) {
-  if (etat.vue === "publications") { etat.semestre = decalerSemestre(etat.semestre, delta); rendre(); return; }
   const annee = etat.vue === "calendrier" && etat.echelle === "annee";
   etat.mois = annee ? new Date(etat.mois.getFullYear() + delta, etat.mois.getMonth(), 1)
                     : new Date(etat.mois.getFullYear(), etat.mois.getMonth() + delta, 1);
@@ -359,7 +352,11 @@ function boutonDemande(d) {
 
 function grilleMois(conteneur, mois, contenu, options = {}) {
   conteneur.replaceChildren();
-  for (const j of JOURS) { const h = el("div", "jsem", j); h.setAttribute("role", "columnheader"); conteneur.append(h); }
+  const garder = options.joursSemaine || null;   // getDay à afficher, ex. [1, 3, 5]
+  JOURS.forEach((j, i) => {
+    if (garder && !garder.includes((i + 1) % 7)) return;
+    const h = el("div", "jsem", j); h.setAttribute("role", "columnheader"); conteneur.append(h);
+  });
   const decal = (mois.getDay() + 6) % 7;
   const debut = new Date(mois.getFullYear(), mois.getMonth(), 1 - decal);
   const dernier = new Date(mois.getFullYear(), mois.getMonth() + 1, 0);
@@ -367,6 +364,11 @@ function grilleMois(conteneur, mois, contenu, options = {}) {
   const auj = cle(new Date());
   for (let i = 0; i < nbCases; i++) {
     const jour = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + i);
+    if (garder && !garder.includes(jour.getDay())) continue;
+    if (garder && i % 7 === 0) {   // semaine sans jour gardé dans le mois : on la saute
+      const dansMois = garder.some(js => new Date(jour.getFullYear(), jour.getMonth(), jour.getDate() + (js + 6) % 7).getMonth() === mois.getMonth());
+      if (!dansMois) { i += 6; continue; }
+    }
     const k = cle(jour);
     const c = el("div", "case");
     c.setAttribute("role", "gridcell");
@@ -913,43 +915,79 @@ function exporterCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// ── Calendrier des publications (semestre, format du service communication) ──
+// ── Calendrier des publications (lundi, mercredi, vendredi) ──
 async function rendrePublications() {
-  const sem = etat.semestre;
-  $("pub-titre").textContent = "Calendrier de publications" + (etat.pubPlateforme ? " - " + etat.pubPlateforme : "");
-  $("pub-sous").textContent = titreSemestre(sem);
-  rendreLegendeSemestre($("pub-legende"));
-  const { du, au } = bornesSemestre(sem);
+  $("pub-titre").textContent = fmtMois.format(etat.mois);
+  rendreLegendePublications($("pub-legende"));
+  const debut = new Date(etat.mois.getFullYear(), etat.mois.getMonth(), -6);
+  const fin = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + 1, 7);
+  const demande = cle(etat.mois);
   try {
-    etat.publications = await chargerPublications(du, au);
+    etat.publications = await chargerPublications(cle(debut), cle(fin));
     $("pub-erreur").hidden = true;
   } catch (e) {
     $("pub-erreur").textContent = "Les publications n'ont pas pu être lues : " + e.message;
     $("pub-erreur").hidden = false;
     etat.publications = [];
   }
-  if (sem !== etat.semestre || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
-  rendreSemestre($("pub-grille"), sem, {
-    entrees: etat.publications, plateforme: etat.pubPlateforme, surClic: ouvrirPlagesJour
+  if (demande !== cle(etat.mois) || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  const parJour = new Map();
+  for (const p of etat.publications) {
+    if (!parJour.has(p.jour)) parJour.set(p.jour, []);
+    parJour.get(p.jour).push(p);
+  }
+  const ordreP = Object.keys(PLATEFORMES);
+  for (const l of parJour.values()) l.sort((a, b) => ordreP.indexOf(a.plateforme) - ordreP.indexOf(b.plateforme));
+
+  grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
+    for (const p of parJour.get(k) || []) c.append(puceePublication(p));
+  }, {
+    joursSemaine: JOURS_PUBLICATION,
+    ajout: (jour, k) => {
+      const b = el("button", "pub-ajout", "+");
+      b.type = "button";
+      b.title = "Réserver des plages le " + fmtJourLong.format(jour);
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => ouvrirPlagesJour(jour, k));
+      return b;
+    }
   });
+
+  const ol = $("pub-agenda");
+  ol.replaceChildren();
+  const jours = [...parJour.keys()].filter(k => k.slice(0, 7) === demande.slice(0, 7)).sort();
+  for (const k of jours) {
+    const li = el("li", "jour");
+    const t = el("button", "date pub-date", fmtJourLong.format(lireDate(k)));
+    t.type = "button";
+    t.addEventListener("click", () => ouvrirPlagesJour(lireDate(k), k));
+    li.append(t);
+    for (const p of parJour.get(k)) li.append(puceePublication(p));
+    ol.append(li);
+  }
+  $("pub-vide").hidden = jours.length > 0;
+}
+
+function puceePublication(p) {
+  const b = etiquettePublication(p, { bouton: true });
+  b.addEventListener("click", () => ouvrirPlagesJour(lireDate(p.jour), p.jour));
+  return b;
 }
 
 function ouvrirPlagesJour(jour, k) {
-  $("volet-ref").textContent = "Calendrier des publications";
+  $("volet-ref").textContent = "Publications sur les réseaux sociaux";
   const corps = $("volet-corps");
   corps.replaceChildren();
-  const h = el("h3", "jour-titre", fmtJourSem.format(jour)); h.id = "volet-titre";
-  corps.append(h, el("p", "aide", "Choisissez la plage de chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
+  const h = el("h3", "jour-titre", fmtJourLong.format(jour)); h.id = "volet-titre";
+  corps.append(h, el("p", "aide", "Indiquez quel service publie ce jour-là sur chaque plateforme. Chaque choix est enregistré et mis en ligne aussitôt."));
   const liste = el("div", "plages");
   for (const plateforme of Object.keys(PLATEFORMES)) {
     const actuelle = etat.publications.find(p => p.jour === k && p.plateforme === plateforme);
     const bloc = el("div", "plage");
-    const nom = el("span", "plage-nom");
-    const pf = el("span", "pf", plateforme); pf.style.setProperty("--pf", PLATEFORMES[plateforme].couleur);
-    nom.append(pf);
+    const nom = el("span", "plage-nom"); nom.append(pastillePlateforme(plateforme));
     const sel = el("select");
     sel.setAttribute("aria-label", "Plage " + plateforme);
-    const vide = el("option", null, "Aucune publication"); vide.value = ""; sel.append(vide);
+    const vide = el("option", null, "Aucun service"); vide.value = ""; sel.append(vide);
     for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; sel.append(o); }
     sel.value = actuelle ? actuelle.categorie : "";
     const lab = el("label", "plage-imp");

@@ -129,28 +129,20 @@
     </section>
 
     <section class="calendrier publications" id="vue-publications" role="tabpanel" aria-labelledby="onglet-publications" hidden>
-      <div class="sem-entete">
-        <h2 id="pub-titre">Calendrier de publications</h2>
-        <div class="sem-sous" id="pub-sous" aria-live="polite"></div>
-      </div>
-      <div class="sem-barre">
-        <div class="sem-nav">
-          <button class="rond" id="pub-prec" type="button" aria-label="Semestre précédent">‹</button>
-          <button class="rond" id="pub-suiv" type="button" aria-label="Semestre suivant">›</button>
-          <button class="bouton secondaire petit" id="pub-aujourdhui" type="button">Semestre en cours</button>
-        </div>
-        <div class="sem-filtres">
-          <div class="sem-pf" role="group" aria-label="Plateforme affichée" id="pub-pf">
-            <button type="button" data-pf="" aria-pressed="true">Toutes</button>
-            <button type="button" data-pf="LinkedIn" aria-pressed="false">LinkedIn</button>
-            <button type="button" data-pf="Instagram" aria-pressed="false">Instagram</button>
-          </div>
+      <div class="barre">
+        <div class="nav-mois">
+          <button class="rond" id="pub-prec" type="button" aria-label="Mois précédent">‹</button>
+          <h2 id="pub-titre" aria-live="polite"></h2>
+          <button class="rond" id="pub-suiv" type="button" aria-label="Mois suivant">›</button>
+          <button class="bouton secondaire petit" id="pub-aujourdhui" type="button">Aujourd'hui</button>
         </div>
       </div>
+      <div class="pub-legende" id="pub-legende"></div>
+      <p class="aide pub-aide">Cliquez sur « + » dans un jour, ou sur une plage, pour indiquer quel service publie sur LinkedIn et sur Instagram. Ce calendrier est consultable par tous sur la page <a href="../outils/publications/index.html">Calendrier des publications</a>.</p>
       <div class="alerte erreur" id="pub-erreur" role="alert" hidden></div>
-      <div class="sem-grille" id="pub-grille"></div>
-      <div class="sem-legende" id="pub-legende"></div>
-      <p class="aide sem-aide">Cliquez sur un jour pour choisir, pour LinkedIn et pour Instagram, la plage de la légende et le repère « publication importante ». Chaque choix est mis en ligne aussitôt sur la page publique <a href="../outils/publications/index.html">Calendrier des publications</a>.</p>
+      <div class="grille-cal trois" id="pub-grille" role="grid" aria-labelledby="pub-titre"></div>
+      <ol class="agenda" id="pub-agenda" aria-label="Publications du mois"></ol>
+      <p class="vide" id="pub-vide" hidden>Aucune plage réservée ce mois-ci.</p>
     </section>
 
   </div>

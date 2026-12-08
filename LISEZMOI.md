@@ -206,17 +206,16 @@ En démonstration, le bandeau permet d'essayer le rôle « Responsable » ou
 
 ## Publications sur les réseaux sociaux
 
-Format repris du calendrier du service communication (PDF « Calendrier de
-Publications », 2e semestre 2026) : un semestre par page, 6 mois sur deux
-rangées, jours de publication lundi, mercredi et vendredi, case colorée selon
-la légende (DAVA / DABM, PMSG, CAFOC, PEI, CFA-A, GIP FCIP, Republication /
-plage mobilisable), numéro rouge souligné pour une publication importante,
-pastille LinkedIn ou Instagram (case partagée en deux si les deux plateformes
-publient le même jour). Module commun `assets/js/semestre.js`.
+Vue mensuelle, colonnes lundi, mercredi et vendredi seulement (jours de
+publication). Chaque plage porte le service, une pastille LinkedIn ou
+Instagram et, le cas échéant, l'étiquette « Importante ». Couleurs (module
+commun `assets/js/publications-commun.js`) : CAFOC orange, PEI bleu clair et
+GIP FCIP bleu foncé de la charte ; DAVA / DABM rouge brique, PMSG vert sarcelle
+et CFA violet, hors charte ; gris pour « Republication / plage mobilisable ».
 
 Table `calendrier_publications` (jour, plateforme LinkedIn ou Instagram,
 catégorie, importante), une plage par plateforme et par jour. Lecture publique ;
 ajout, modification et suppression par les administrateurs (onglet
 « Publications réseaux » du tableau de bord). Le 2e semestre 2026 LinkedIn du
-PDF y a été saisi. L'ancienne table `publications_reseaux` (vide) n'est plus
-utilisée. La page publique a un bouton « Imprimer » (A4 paysage).
+calendrier PDF du service y a été saisi. L'ancienne table `publications_reseaux`
+(vide) n'est plus utilisée.

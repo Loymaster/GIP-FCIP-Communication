@@ -8,20 +8,11 @@
 <link rel="stylesheet" href="../../assets/css/gip.css">
 <link rel="stylesheet" href="../../assets/css/calendrier.css">
 <style>
-  @page{size:A4 landscape;margin:10mm}
-  @media print{
-    .bandeau-demo,.hero,.pied,.sem-barre,.sem-aide,.alerte{display:none!important}
-    .entete{border:0}
-    main .conteneur{padding:0;max-width:none}
-    .calendrier{box-shadow:none;border:0;padding:0;gap:10px}
-    .sem-grille{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px 16px}
-    .sem-mois .sem-titre{background:#3D3D8F!important}
-    .sem-mois.orange .sem-titre{background:#F39200!important}
-    .sem-case{height:34px;font-size:13px}.sem-table td{height:34px}
-    .sem-case.auj{box-shadow:none}
-    .sem-leg-case{min-height:38px;font-size:15px}
-    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  }
+  .pub{cursor:default}
+  .pub:hover{box-shadow:none}
+  .pub.estompe{opacity:.28}
+  .filtres select{height:40px;border:1px solid #C9D1EA;border-radius:10px;padding:0 36px 0 12px;font-size:14px;font-weight:600;color:var(--encre);background:#fff}
+  .agenda .date{font-size:13px;font-weight:700;color:var(--gris)}
 </style>
 </head>
 <body>
@@ -50,31 +41,23 @@
 <main>
   <div class="conteneur">
     <section class="calendrier" aria-label="Calendrier des publications">
-      <div class="sem-entete">
-        <h2 id="titre">Calendrier de publications</h2>
-        <div class="sem-sous" id="sous-titre" aria-live="polite"></div>
-      </div>
-      <div class="sem-barre">
-        <div class="sem-nav">
-          <button class="rond" id="prec" type="button" aria-label="Semestre précédent">‹</button>
-          <button class="rond" id="suiv" type="button" aria-label="Semestre suivant">›</button>
-          <button class="bouton secondaire petit" id="auj" type="button">Semestre en cours</button>
+      <div class="barre">
+        <div class="nav-mois">
+          <button class="rond" id="prec" type="button" aria-label="Mois précédent">‹</button>
+          <h2 id="titre" aria-live="polite"></h2>
+          <button class="rond" id="suiv" type="button" aria-label="Mois suivant">›</button>
+          <button class="bouton secondaire petit" id="auj" type="button">Aujourd'hui</button>
         </div>
-        <div class="sem-filtres">
-          <div class="sem-pf" role="group" aria-label="Plateforme affichée" id="plateformes">
-            <button type="button" data-pf="" aria-pressed="true">Toutes</button>
-            <button type="button" data-pf="LinkedIn" aria-pressed="false">LinkedIn</button>
-            <button type="button" data-pf="Instagram" aria-pressed="false">Instagram</button>
-          </div>
-          <label class="sr" for="service">Mettre en avant une plage</label>
-          <select id="service"><option value="">Toutes les plages</option></select>
-          <button class="bouton secondaire petit" id="imprimer" type="button">Imprimer</button>
+        <div class="filtres">
+          <label class="sr" for="service">Mettre en avant un service</label>
+          <select id="service"><option value="">Tous les services</option></select>
         </div>
       </div>
+      <div class="pub-legende" id="legende"></div>
       <div class="alerte erreur" id="erreur" role="alert" hidden></div>
-      <div class="sem-grille" id="grille"></div>
-      <div class="sem-legende" id="legende"></div>
-      <p class="aide sem-aide">Pour plus d'informations sur le fonctionnement des publications, consultez la charte éditoriale du GIP FCIP.</p>
+      <div class="grille-cal trois" id="grille" role="grid" aria-labelledby="titre"></div>
+      <ol class="agenda" id="agenda" aria-label="Publications du mois"></ol>
+      <p class="vide" id="vide" hidden>Aucune plage réservée ce mois-ci.</p>
     </section>
   </div>
 </main>
