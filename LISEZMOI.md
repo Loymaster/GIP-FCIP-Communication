@@ -85,6 +85,13 @@ supabase/migrations/           schéma de la base, dans l'ordre d'application
 
    Un compte Supabase qui n'est pas dans cette table est refusé à la connexion.
 
+### Navigation de l'administrateur
+
+Le tableau de bord propose un raccourci « Outils de communication ». Sur les
+pages publiques (outils, demande, publications), `assets/js/lien-admin.js`
+affiche « Tableau de bord administrateur » si une session est ouverte sur ce
+navigateur (simple repère local, le tableau de bord revérifie l'accès).
+
 ### Ajouter un administrateur
 
 Les adresses listées dans `prive.administrateurs_prevus` (nom, rôle) sont
