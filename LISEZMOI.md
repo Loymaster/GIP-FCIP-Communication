@@ -166,6 +166,19 @@ ni alerte au service.
   sélection sur la page, ⌘A ; déplacer à la souris ou aux flèches, aligner,
   répartir, dupliquer (⌘D), supprimer, grouper / dégrouper (⌘G / ⌘⇧G ; champ
   `groupe` des éléments, un clic sur un membre sélectionne le groupe).
+- Atelier mailing, « Mes mailings » (9 décembre 2026) : fenêtre de gestion
+  (recherche, ouvrir, renommer, dupliquer, exporter un mailing en .json,
+  supprimer avec confirmation, « Tout sauvegarder (.json) », « Importer… »).
+  L'import n'écrase rien : un mailing déjà présent à l'identique est ignoré,
+  une version différente arrive en copie « (importé) ».
+- Studio réseaux, « Mes visuels » : bibliothèque dans IndexedDB (base
+  `gipfcip-studio`, clé `lib` ; reprise automatique de l'ancienne clé
+  localStorage `gipfcip-studio-lib`), sans limite de nombre (photos : 300).
+  Un visuel enregistré ou rouvert reste lié à sa fiche (`libIds`, gardé avec le
+  visuel en cours) et s'y enregistre tout seul 2,5 s après chaque modification ;
+  « Enregistrer une copie » crée une nouvelle fiche. Recherche, filtre
+  LinkedIn / Instagram, renommer, dupliquer, exporter, supprimer, « Nouveau
+  visuel », « Tout sauvegarder (.json) » (visuels et photos), « Importer… ».
 - Les deux outils enregistrent les travaux dans le navigateur de chaque
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.

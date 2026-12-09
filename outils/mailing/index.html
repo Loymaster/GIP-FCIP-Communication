@@ -153,6 +153,15 @@ input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--trai
 .trouvaille code{flex:1 1 200px;overflow-wrap:anywhere;font-size:12px;color:var(--ardoise)}
 .fenetre{background:var(--blanc);border-radius:14px;width:min(640px,100%);max-height:100%;overflow-y:auto;display:grid;gap:14px;padding:20px}
 .fenetre h2{margin:0;font-size:19px;color:var(--bleu)}
+.fenetre.large{width:min(860px,100%)}
+.gestion input[type=search]{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--trait);border-radius:8px;font:inherit}
+.gestion-liste{display:grid;gap:8px}
+.gestion-ligne{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--brume);border-radius:10px;padding:10px 12px}
+.gestion-ligne.ouvert{border-color:var(--bleu);background:var(--fond)}
+.gestion-info{display:grid;gap:2px;min-width:0;flex:1} .gestion-info span{font-size:12.5px;color:var(--ardoise);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gestion .gestion-nom{font:inherit;font-weight:700;color:var(--bleu);border:1px solid transparent;border-radius:6px;padding:3px 6px;margin-left:-6px;background:transparent;width:100%;box-sizing:border-box}
+.gestion .gestion-nom:hover,.gestion .gestion-nom:focus{border-color:var(--trait);background:var(--blanc)}
+.gestion-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .etapes{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .etape{display:grid;grid-template-columns:30px 1fr;gap:12px}
 .num{width:30px;height:30px;border-radius:50%;background:var(--bleu);color:var(--blanc);font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -953,32 +962,101 @@ function ouvrir(m, existe) {
 }
 function garderCourant() { if (S.existe || S.touche) cache[S.m.id] = clone(S.m); }
 async function creer(m) { await vider(); garderCourant(); ouvrir(m, false); S.touche = true; planSauvegarde(); $("nom-mailing").focus(); $("nom-mailing").select(); }
-function panneauMailings() {
-  ouvrirPop(() => $("btn-mailings"), "Mes mailings", c => {
-    const tri = S.liste.filter(x => x.id !== S.m.id).sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""));
-    c.append(h("div", { class: "courant" }, [h("span", { text: "Ouvert en ce moment" }), h("strong", { text: S.m.titre || "Sans nom" })]));
-    c.append(h("button", { type: "button", class: "choix", onclick: () => { const m = clone(S.m); m.id = uid(); m.titre = "Copie de " + (m.titre || "Sans nom"); m.blocs.forEach(b => { b.id = uid(); (b.seances || []).forEach(s => s.id = uid()); }); creer(m); } }, [h("strong", { text: "Repartir de ce mailing" }), h("span", { text: "Une copie à adapter : le plus rapide pour le mois suivant." })]));
-    c.append(h("button", { type: "button", class: "choix", onclick: () => creer(mailingVierge()) }, [h("strong", { text: "Nouveau mailing vierge" }), h("span", { text: "Les logos, un mot d'accueil et une formation à remplir." })]));
-    if (tri.length) c.append(h("span", { class: "legende", text: "Rouvrir un mailing" }));
-    tri.forEach(x => {
-      const d = x.majLe ? new Date(x.majLe) : null;
-      c.append(h("button", { type: "button", class: "choix", onclick: async () => { await vider(); const m = cache[x.id]; if (!m) return; delete cache[x.id]; garderCourant(); ouvrir(clone(m), true); } }, [h("strong", { text: x.titre || "Sans nom" }), h("span", { text: d && !isNaN(d) ? "Modifié le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "" })]));
-    });
-    let arme = false;
-    const suppr = h("button", { type: "button", class: "btn mini danger", text: "Supprimer le mailing ouvert", onclick: async () => {
-      if (!arme) { arme = true; suppr.textContent = "Confirmer la suppression définitive"; suppr.classList.add("confirme"); return; }
-      clearTimeout(tSave); sale = false; if (pSave) await pSave;
-      const id = S.m.id;
-      try { if (S.existe) await store.supprimer(id); } catch (err) { statut(messageErreur(err), true); return; }
-      S.liste = S.liste.filter(x => x.id !== id); delete cache[id];
-      const reste = S.liste.slice().sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""))[0];
-      if (reste && cache[reste.id]) { const m = cache[reste.id]; delete cache[reste.id]; ouvrir(clone(m), true); } else ouvrir(mailingVierge(), false);
-      statut("Mailing supprimé.");
-    } });
-    c.append(suppr);
-  });
+/* Gestionnaire « Mes mailings » : ouvrir, dupliquer, renommer, supprimer, sauvegarder dans un fichier et réimporter */
+const nomFichier = t => (t || "mailing").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "mailing";
+function telechargerJson(objet, nom) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(objet, null, 1)], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$("btn-mailings").addEventListener("click", () => { if (pop && pop.ancre() === $("btn-mailings")) fermerPop(); else panneauMailings(); });
+const dateHeure = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; };
+function mailingDe(id) { return id === S.m.id ? clone(S.m) : (cache[id] ? clone(cache[id]) : null); }
+function nouveauxId(m) { m.id = uid(); m.blocs.forEach(b => { b.id = uid(); (b.seances || []).forEach(s => s.id = uid()); }); return m; }
+function apercusDe(m) { const r = {}; const txt = JSON.stringify(m); Object.keys(S.apercus || {}).forEach(k => { if (txt.includes(k)) r[k] = S.apercus[k]; }); return r; }
+function paquet(liste) { return { type: "mailings-gipfcip", version: 1, exporteLe: new Date().toISOString(), mailings: liste, apercus: Object.assign({}, ...liste.map(apercusDe)) }; }
+async function enregistrerAutre(m) {   // enregistre un mailing qui n'est pas celui ouvert
+  await store.mailing(clone(m)); cache[m.id] = clone(m);
+  const i = S.liste.findIndex(x => x.id === m.id), e = { id: m.id, titre: m.titre, majLe: m.majLe };
+  if (i < 0) S.liste.push(e); else S.liste[i] = e;
+}
+async function importerMailings(fichier) {
+  let o; try { o = JSON.parse(await fichier.text()); } catch (e) { toast("Ce fichier n'est pas une sauvegarde de mailings."); return 0; }
+  const L = Array.isArray(o) ? o : (o && Array.isArray(o.mailings) ? o.mailings : (o && o.blocs ? [o] : null));
+  if (!L) { toast("Ce fichier n'est pas une sauvegarde de mailings."); return 0; }
+  let n = 0;
+  for (const [k, v] of Object.entries((o && o.apercus) || {})) if (typeof v === "string" && !S.apercus[k]) { S.apercus[k] = v; try { await store.apercu(k, v); } catch (e) {} }
+  for (const brut of L) {
+    let m = mailingValide(brut, String((brut && brut.id) || uid()));
+    const deja = mailingDe(m.id);
+    if (deja && deja.majLe === m.majLe) continue;   // déjà présent, à l'identique
+    if (deja) { m = nouveauxId(m); m.titre += " (importé)"; }
+    m.majLe = m.majLe || new Date().toISOString();
+    try { await enregistrerAutre(m); n++; } catch (e) { statut(messageErreur(e), true); break; }
+  }
+  return n;
+}
+function panneauMailings() {
+  fermerPop(); garderCourant();
+  const ancienne = document.querySelector(".voile.gestion"); if (ancienne) ancienne.remove();
+  let filtre = "";
+  const fermer = () => voile.remove();
+  const liste = h("div", { class: "gestion-liste" });
+  const recherche = h("input", { type: "search", placeholder: "Rechercher un mailing (nom, objet)…", "aria-label": "Rechercher un mailing" });
+  recherche.addEventListener("input", () => { filtre = recherche.value; dessiner(); });
+  const fichier = h("input", { type: "file", accept: ".json,application/json", hidden: true });
+  fichier.addEventListener("change", async () => { const f = fichier.files[0]; fichier.value = ""; if (!f) return; const n = await importerMailings(f); toast(n > 1 ? n + " mailings importés." : n ? "1 mailing importé." : "Rien de nouveau : ces mailings sont déjà là."); dessiner(); });
+  function dessiner() {
+    liste.innerHTML = "";
+    const tous = S.liste.filter(x => x.id !== S.m.id).concat([{ id: S.m.id, titre: S.m.titre, majLe: S.m.majLe }]);
+    const q = filtre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    const vus = tous.filter(x => { if (!q) return true; const m = mailingDe(x.id) || x; return ((m.titre || "") + " " + (m.objet || "")).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q); })
+      .sort((a, b) => (a.id === S.m.id ? -1 : b.id === S.m.id ? 1 : (b.majLe || "").localeCompare(a.majLe || "")));
+    if (!vus.length) liste.append(h("p", { class: "aide", text: q ? "Aucun mailing ne correspond." : "Aucun mailing." }));
+    vus.forEach(x => {
+      const m = mailingDe(x.id); if (!m) return;
+      const ouvert = x.id === S.m.id;
+      let arme = false;
+      const suppr = bouton("btn mini danger", "Supprimer", { title: "Supprimer définitivement ce mailing", onclick: async () => {
+        if (!arme) { arme = true; suppr.textContent = "Confirmer"; suppr.classList.add("confirme"); return; }
+        try {
+          if (ouvert) { clearTimeout(tSave); sale = false; if (pSave) await pSave; if (S.existe) await store.supprimer(x.id); }
+          else await store.supprimer(x.id);
+        } catch (err) { statut(messageErreur(err), true); return; }
+        S.liste = S.liste.filter(y => y.id !== x.id); delete cache[x.id];
+        if (ouvert) { const reste = S.liste.slice().sort((a, b) => (b.majLe || "").localeCompare(a.majLe || ""))[0]; if (reste && cache[reste.id]) { const r = cache[reste.id]; delete cache[reste.id]; ouvrir(clone(r), true); } else ouvrir(mailingVierge(), false); }
+        statut("Mailing supprimé."); dessiner();
+      } });
+      const nom = h("input", { type: "text", class: "gestion-nom", "aria-label": "Nom du mailing", value: m.titre || "" });
+      nom.addEventListener("change", async () => {
+        const t = nom.value.trim() || "Sans nom";
+        if (ouvert) { S.m.titre = t; $("nom-mailing").value = t; S.touche = true; planSauvegarde(); }
+        else { const c = mailingDe(x.id); c.titre = t; c.majLe = new Date().toISOString(); try { await enregistrerAutre(c); } catch (err) { statut(messageErreur(err), true); } }
+      });
+      const nb = m.blocs.length, form = m.blocs.filter(b => b.type === "formation").length;
+      liste.append(h("div", { class: "gestion-ligne" + (ouvert ? " ouvert" : "") }, [
+        h("div", { class: "gestion-info" }, [nom,
+          h("span", { text: (m.objet ? "Objet : " + m.objet : "Sans objet") }),
+          h("span", { text: (ouvert ? "Ouvert · " : "") + (m.majLe ? "Modifié le " + dateHeure(m.majLe) : "Jamais enregistré") + " · " + nb + (nb > 1 ? " blocs" : " bloc") + (form ? " dont " + form + (form > 1 ? " formations" : " formation") : "") })]),
+        h("div", { class: "gestion-actions" }, [
+          ouvert ? null : bouton("btn mini primaire", "Ouvrir", { onclick: async () => { await vider(); const c = cache[x.id]; if (!c) return; delete cache[x.id]; garderCourant(); ouvrir(clone(c), true); fermer(); } }),
+          bouton("btn mini", "Dupliquer", { title: "Créer une copie à adapter et l'ouvrir", onclick: async () => { const c = nouveauxId(mailingDe(x.id)); c.titre = "Copie de " + (c.titre || "Sans nom"); await creer(c); fermer(); } }),
+          bouton("btn mini", "Exporter", { title: "Télécharger ce mailing (.json) pour le garder ou le transmettre", onclick: () => telechargerJson(paquet([mailingDe(x.id)]), nomFichier(m.titre) + ".mailing.json") }),
+          suppr])]));
+    });
+  }
+  const voile = h("div", { class: "voile gestion", onclick: e => { if (e.target === voile) fermer(); } }, h("div", { class: "fenetre large", role: "dialog", "aria-modal": "true", "aria-labelledby": "gestion-titre" }, [
+    h("div", { class: "entre" }, [h("h2", { id: "gestion-titre", text: "Mes mailings" }), bouton("btn", "Fermer", { onclick: fermer })]),
+    h("div", { class: "rangee" }, [
+      bouton("btn primaire", "Nouveau mailing vierge", { onclick: async () => { await creer(mailingVierge()); fermer(); } }),
+      bouton("btn", "Repartir du mailing ouvert", { title: "Une copie à adapter : le plus rapide pour le mois suivant", onclick: async () => { const c = nouveauxId(clone(S.m)); c.titre = "Copie de " + (c.titre || "Sans nom"); await creer(c); fermer(); } }),
+      bouton("btn", "Tout sauvegarder (.json)", { title: "Télécharger une copie de tous vos mailings : à garder en lieu sûr ou à réimporter sur un autre poste", onclick: async () => { await vider(); garderCourant(); const ids = [...new Set(S.liste.map(x => x.id).concat([S.m.id]))]; telechargerJson(paquet(ids.map(mailingDe).filter(Boolean)), "mailings-gip-fcip-" + new Date().toISOString().slice(0, 10) + ".json"); } }),
+      bouton("btn", "Importer…", { title: "Ajouter des mailings depuis une sauvegarde (.json) : rien n'est remplacé", onclick: () => fichier.click() }), fichier]),
+    recherche, liste,
+    h("p", { class: "aide", text: S.local ? "Vos mailings sont enregistrés dans ce navigateur, sur ce poste : pensez à « Tout sauvegarder » de temps en temps." : "Vos mailings sont enregistrés automatiquement." })
+  ]));
+  calques.append(voile); dessiner(); recherche.focus();
+}
+$("btn-mailings").addEventListener("click", () => panneauMailings());
 $("nom-mailing").addEventListener("input", e => { S.m.titre = e.target.value; S.touche = true; planSauvegarde(); });
 $("btn-annuler").addEventListener("click", annuler);
 $("btn-reglages").addEventListener("click", () => ouvrirReglages());
