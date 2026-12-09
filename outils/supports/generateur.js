@@ -1206,7 +1206,7 @@
     y += M.hM;
     for (const R of M.rangs) {
       const poser = (L, x) => { for (const i of L) { const l = i.l * M.s, h = i.h * M.s;
-        els.push(LOGO({ role: 'partenaire', verrou: false, x: c.X(x), y: c.Y(y + (M.hR - h) / 2), l: c.m(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (n + 1) })); n++; x += l + M.g; } };
+        els.push(LOGO({ role: 'partenaire', verrou: false, pid: i.x.id, x: c.X(x), y: c.Y(y + (M.hR - h) / 2), l: c.m(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (n + 1) })); n++; x += l + M.g; } };
       const larg = (L) => L.reduce((t, i) => t + i.l * M.s, 0) + M.g * Math.max(0, L.length - 1);
       const P = R.filter(i => i.pr), A = R.filter(i => !i.pr);
       if (M.al === 'gauche') poser(R, 9);

@@ -721,7 +721,7 @@
     const ids = new Set(elements.filter(e => e.photo).map(e => e.photo)), images = (etat.doc.images || []).filter(im => ids.has(im.id));
     presse = { elements, images: JSON.parse(JSON.stringify(images)), source: cleSource(), collages: 0 };
     try { sessionStorage.setItem('atelier-presse-papiers', JSON.stringify(presse)); } catch (e) { /* trop lourd : reste en mémoire */ }
-    if (couper) { const V = L.filter(x => !x.e.verrou); memoriser(); V.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; toutRendre(); }
+    if (couper) { const V = L.filter(x => !x.e.verrou); memoriser(); V.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; if (!oublierPartenaires(V.map(x => x.e))) toutRendre(); }
     toast(`${L.length > 1 ? L.length + ' éléments copiés' : 'Élément copié'}${couper ? ' (coupé)' : ''} : ⌘ / Ctrl + V pour coller, ici ou dans un autre support.`);
     return true;
   }
@@ -737,7 +737,7 @@
     const L = JSON.parse(JSON.stringify(presse.elements));
     L.forEach(c => {
       c.id = 'e' + Math.random().toString(36).slice(2, 9); c.verrou = false; delete c.cache;
-      ['gen', 'champ', 'liste', 'rang', 'part', 'derive', 'pile', 'exemple', 'tailleBase', 'lPile'].forEach(k => delete c[k]);
+      ['gen', 'champ', 'liste', 'rang', 'part', 'derive', 'pile', 'exemple', 'tailleBase', 'lPile', 'autoPart', 'pid'].forEach(k => delete c[k]);
       c.touche = true; c.x += dec; c.y += dec;
       if (c.groupe) c.groupe = gs[c.groupe] = gs[c.groupe] || 'g' + Math.random().toString(36).slice(2, 8);
     });
@@ -751,7 +751,7 @@
   }
   function supprimerSelection() {
     const L = idsSelection().map(trouver).filter(x => x && !x.e.verrou); if (!L.length) return;
-    memoriser(); L.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; toutRendre();
+    memoriser(); L.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; if (!oublierPartenaires(L.map(x => x.e))) toutRendre();
   }
   function ordreSelection(sens) {
     const L = idsSelection().map(trouver).filter(Boolean); if (!L.length) return;
@@ -897,7 +897,7 @@
   });
 
   function dupliquer(t) { memoriser(); const c = JSON.parse(JSON.stringify(t.e)); c.id = 'e' + Math.random().toString(36).slice(2, 9); c.x += 5; c.y += 5; c.verrou = false; if (c.role) c.role = c.role === 'partenaire' ? 'partenaire' : c.role; t.page.elements.push(c); etat.selection = c.id; toutRendre(); }
-  function supprimer(t) { memoriser(); t.page.elements.splice(t.page.elements.indexOf(t.e), 1); etat.selection = null; toutRendre(); }
+  function supprimer(t) { memoriser(); t.page.elements.splice(t.page.elements.indexOf(t.e), 1); etat.selection = null; if (!oublierPartenaires([t.e])) toutRendre(); }
 
   /* ================= Paragraphes et mise en forme fine (façon traitement de texte) ================= */
   // Une ligne du texte (séparée par <br>) est un paragraphe. Ses réglages propres sont gardés dans une
@@ -1416,7 +1416,8 @@
       d.blocMarque !== BLOC_RF ? el('p', { class: 'note avert-hc' }, 'Le GIP FCIP et ses services signent avec « République Française ». Ce bloc est réservé au rectorat.') : null];
     if (etat.mode === 'expert') {
       p.append(el('h2', {}, 'Projet'),
-        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite.filter(Boolean));
+        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite.filter(Boolean),
+        el('h2', {}, 'Logos partenaires'), ...blocPartenaires(partenairesDe(d), { format: d.format, avant: memoriser, apres: appliquerPartenaires }));
       return;
     }
     /* ----- Mode simple : contenu ----- */
@@ -1452,8 +1453,8 @@
     }
 
     /* ----- Logos partenaires ----- */
-    if (d.generation) p.append(el('h2', { style: { marginTop: '14px' } }, 'Logos partenaires'),
-      ...blocPartenaires(d.params, { format: d.format, avant: memoriser, apres: () => { recomposer(); toutRendre(); } }));
+    p.append(el('h2', { style: { marginTop: '14px' } }, 'Logos partenaires'),
+      ...blocPartenaires(partenairesDe(d), { format: d.format, avant: memoriser, apres: appliquerPartenaires }));
 
     /* ----- Photo ----- */
     const photos = d.pages.flatMap((pg, ip) => pg.elements.filter(e => e.type === 'image' && !e.texture && !e.cache).map(e => ({ e, ip })));
@@ -1714,6 +1715,7 @@
     const lignes = L().map((x, i) => el('div', { class: 'ligne-partenaire' }, el('img', { src: x.src, alt: '' }), el('span', { class: 'nom' }, x.nom || 'Logo ' + (i + 1)),
       el('button', { class: 'mini' + (x.principal ? ' actif' : ''), title: 'Partenaire principal ou co-émetteur : placé en bas à gauche. Les autres partenaires vont en bas à droite.', onclick: () => changer(() => { x.principal = !x.principal; }) }, x.principal ? '★' : '☆'),
       el('button', { class: 'mini', title: 'Avancer dans l’ordre', disabled: i === 0, onclick: () => changer(() => { const T = L(); [T[i - 1], T[i]] = [T[i], T[i - 1]]; }) }, '↑'),
+      el('button', { class: 'mini', title: 'Remplacer ce logo par un autre fichier (même place, même rang)', onclick: () => importerFichier(async (info) => { const r = await reduireLogo(info); changer(() => { Object.assign(x, { src: r.src, nw: r.w, nh: r.h, nom: r.nom || x.nom }); }); }) }, '⟳'),
       el('button', { class: 'mini', title: 'Retirer ce logo', onclick: () => changer(() => { L().splice(i, 1); }) }, '✕')));
     const res = [el('div', { class: 'liste-partenaires' }, lignes),
       el('div', { class: 'ligne-boutons' },
@@ -1727,6 +1729,76 @@
     }
     return res;
   }
+
+  /* ----- Logos partenaires placés automatiquement (charte de l'État, p. 36 à 39) -----
+     Visuel issu de la création guidée : la liste est dans d.params et la page se recompose (bande blanche en pied).
+     Autre visuel : la liste est dans d.partenaires ; les logos sont posés en zone basse, dans les marges de sécurité,
+     principaux ou co-émetteurs en bas à gauche, autres en bas à droite, jamais plus hauts que 55 % du bloc-marque. */
+  const partenairesDe = (d) => d.generation ? (d.params = d.params || {}) : d;
+  function idsPartenaires(P) { (P.partenaires = P.partenaires || []).forEach(x => { if (!x.id) x.id = 'pa' + Math.random().toString(36).slice(2, 9); }); }
+  function appliquerPartenaires() {
+    const d = etat.doc; idsPartenaires(partenairesDe(d));
+    if (d.generation) recomposer(); else placerPartenairesLibres(d);
+    toutRendre();
+  }
+  function placerPartenairesLibres(d) {
+    d.pages.forEach(pg => { pg.elements = pg.elements.filter(e => !e.autoPart); });
+    const P = d, L = (P.partenaires || []).filter(x => x && x.src && x.nw > 0 && x.nh > 0); if (!L.length) return;
+    const f = G.FORMATS[d.format], k = f.k || 1, n = d.pages.length;
+    const ip = n > 1 && (P.partenairesPage === 'verso' || P.partenairesPage === 'dos' || (f.type === 'depliant' && P.partenairesPage !== 'couverture')) ? n - 1 : 0, pg = d.pages[ip];
+    const bm = d.pages.flatMap(x => x.elements).find(e => e.type === 'logo' && e.role === 'blocmarque');
+    const lbm = bm ? bm.l : Math.max(22, 20.2 / k) * k, hbm = bm ? dimsLogo(bm).h : lbm / 1.15, zp = REGLES.zoneProtection * lbm;
+    const mx = Math.max(REGLES.margeSecurite + 3, 9 * k), bas = Math.max(REGLES.margeSecurite + 4, Math.max(6, 5 / k + 1.5) * k);
+    const hL = Math.min(0.55 * hbm, 11 * k, f.h * 0.12), g0 = Math.max(2 * zp, 0.6 * hL), larg = f.l - 2 * mx;
+    const al = ['gauche', 'centre', 'droite'].includes(P.partenairesAlign) ? P.partenairesAlign : 'charte';
+    const it = L.map(x => { const a = x.nw / x.nh, h = hL * Math.min(1, Math.sqrt(2 / a)); return { x, h, l: h * a, pr: al === 'charte' && !!x.principal }; }).sort((a, b) => (b.pr ? 1 : 0) - (a.pr ? 1 : 0));
+    const total = (R) => R.reduce((t, i) => t + i.l, 0) + g0 * (R.length - 1) + (R.some(i => i.pr) && R.some(i => !i.pr) ? g0 : 0);
+    let rangs = [it];
+    if (it.length >= 4 && total(it) > larg * 1.25) { let m = null; for (let i = 1; i < it.length; i++) { const v = Math.max(total(it.slice(0, i)), total(it.slice(i))); if (!m || v < m.v) m = { v, i }; } rangs = [it.slice(0, m.i), it.slice(m.i)]; }
+    const sc = Math.min(1, larg / Math.max(...rangs.map(total))), g = g0 * sc, hR = hL * sc, entre = 3 * k / 2;
+    const mention = texteBrut(P.partenairesMention || '').trim(), hM = mention ? Math.max(4.5, 3.6 * k) : 0;
+    let y = f.h - bas - rangs.length * hR - (rangs.length - 1) * entre;
+    const r2 = (v) => Math.round(v * 100) / 100, nouveaux = [], hautBande = y - (mention ? hM + 1 : 0) - 4 * k;
+    // bande blanche sur toute la largeur (fonds perdus compris) : les logos restent sur un fond clair et uni
+    nouveaux.push(FB.F({ x: -5, y: r2(hautBande), l: f.l + 10, h: r2(f.h - hautBande + 5), fond: 'blanc', verrou: true, autoPart: true, nom: 'Bande des partenaires' }),
+      FB.F({ x: r2(mx), y: r2(hautBande), l: r2(larg), h: 0.3, fond: 'bleu-pale', verrou: true, autoPart: true, nom: 'Filet des partenaires' }));
+    if (mention) nouveaux.push(FB.T({ x: r2(mx), y: r2(y - hM - 1), l: r2(larg), h: r2(hM), taille: 7, graisse: 500, couleur: 'gris-texte', valign: 'middle', align: al === 'gauche' ? 'left' : al === 'centre' ? 'center' : 'right', html: P.partenairesMention, nom: 'Mention partenaires', autoPart: true }));
+    let num = 0;
+    for (const R of rangs) {
+      const largeur = (Q) => Q.reduce((t, i) => t + i.l * sc, 0) + g * Math.max(0, Q.length - 1);
+      const poser = (Q, x) => { for (const i of Q) { const l = i.l * sc, h = i.h * sc; nouveaux.push(FB.LOGO({ role: 'partenaire', verrou: false, autoPart: true, pid: i.x.id, x: r2(x), y: r2(y + (hR - h) / 2), l: r2(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (++num) })); x += l + g; } };
+      const Pr = R.filter(i => i.pr), A = R.filter(i => !i.pr);
+      if (al === 'gauche') poser(R, mx); else if (al === 'centre') poser(R, (f.l - largeur(R)) / 2);
+      else { poser(Pr, mx); poser(A, f.l - mx - largeur(A)); }
+      y += hR + entre;
+    }
+    pg.elements.push(...nouveaux);
+  }
+  /* Un logo partenaire retiré de la page (Suppr, couper) sort aussi de la liste, sinon il reviendrait au prochain placement */
+  function oublierPartenaires(elements) {
+    const d = etat.doc, P = partenairesDe(d), ids = new Set(elements.filter(e => e.type === 'logo' && e.role === 'partenaire' && (e.pid || e.gen || e.autoPart)).map(e => e.pid).filter(Boolean));
+    const srcs = new Set(elements.filter(e => e.type === 'logo' && e.role === 'partenaire' && !e.pid && (e.gen || e.autoPart)).map(e => e.src));
+    const avant = (P.partenaires || []).length;
+    P.partenaires = (P.partenaires || []).filter(x => !ids.has(x.id) && !srcs.has(x.src));
+    if (P.partenaires.length !== avant) { appliquerPartenaires(); return true; }
+    return false;
+  }
+  function ajouterPartenaire(info) {
+    const d = etat.doc, P = partenairesDe(d);
+    reduireLogo(info).then(r => { memoriser(); idsPartenaires(P); P.partenaires.push({ id: 'pa' + Math.random().toString(36).slice(2, 9), src: r.src, nw: r.w, nh: r.h, nom: r.nom || 'Logo partenaire' });
+      appliquerPartenaires(); toast('Logo placé en bas de page selon la charte de l’État (★ dans « Logos partenaires » : partenaire principal, en bas à gauche).'); });
+  }
+  function reglagesPartenaire(e) {
+    const x = entreePartenaire(e);
+    if (!x) return [el('p', { class: 'note' }, 'Logo posé à la main : il n’est pas replacé automatiquement.'),
+      el('button', { class: 'btn', onclick: () => { memoriser(); const P = partenairesDe(etat.doc); idsPartenaires(P); P.partenaires.push({ id: 'pa' + Math.random().toString(36).slice(2, 9), src: e.src, nw: e.nw, nh: e.nh, nom: e.nom || 'Logo partenaire' }); const t = trouver(e.id); if (t) t.page.elements.splice(t.page.elements.indexOf(t.e), 1); etat.selection = null; appliquerPartenaires(); } }, 'Placer selon la charte')];
+    const P = partenairesDe(etat.doc);
+    return [el('div', { class: 'ligne-boutons' },
+      el('button', { class: 'btn plein', onclick: () => importerFichier(async (info) => { const r = await reduireLogo(info); memoriser(); Object.assign(x, { src: r.src, nw: r.w, nh: r.h, nom: r.nom || x.nom }); appliquerPartenaires(); }) }, 'Remplacer le logo…'),
+      el('button', { class: 'btn' + (x.principal ? ' actif' : ''), onclick: () => { memoriser(); x.principal = !x.principal; appliquerPartenaires(); } }, x.principal ? '★ Partenaire principal' : '☆ Partenaire principal')),
+      champSelect('Alignement des logos', { charte: 'Charte de l’État : principaux à gauche, autres à droite', gauche: 'Tous à gauche', centre: 'Tous centrés', droite: 'Tous à droite' }, P.partenairesAlign || 'charte', (v) => { memoriser(); P.partenairesAlign = v; appliquerPartenaires(); })];
+  }
+  function entreePartenaire(e) { const P = partenairesDe(etat.doc); return (P.partenaires || []).find(x => (e.pid && x.id === e.pid) || (!e.pid && x.src === e.src)) || null; }
 
   /* ================= Calques (mode expert) ================= */
   const TYPES = { texte: 'Texte', forme: 'Forme', vecteur: 'Forme vectorielle', image: 'Photo', icone: 'Pictogramme', logo: 'Logo', qr: 'QR code' };
@@ -1954,6 +2026,7 @@
     }
     if (e.type === 'qr') ajouterA(z, el('h2', {}, 'Réglages'), ...reglagesQr(e));
     if (e.type === 'logo' && e.role === 'logo') ajouterA(z, el('h2', {}, 'Réglages'), ...reglagesLogo(e));
+    if (e.type === 'logo' && e.role === 'partenaire') ajouterA(z, el('h2', {}, 'Réglages'), ...reglagesPartenaire(e));
     if (e.type === 'logo' && e.role === 'blocmarque') {
       
     }
@@ -2359,6 +2432,7 @@
     if (e.type === 'icone') ajouterA(z, el('button', { class: 'btn plein large', onclick: () => choisirIcone(e) }, 'Changer de pictogramme…'), champCouleur('Couleur', e.couleur, modif(v => e.couleur = v)));
     if (e.type === 'qr') ajouterA(z, ...reglagesQr(e));
     if (e.type === 'logo' && e.role === 'logo') ajouterA(z, ...reglagesLogo(e));
+    if (e.type === 'logo' && e.role === 'partenaire') ajouterA(z, ...reglagesPartenaire(e));
     if (e.type !== 'logo') ajouterA(z, champCurseur('Opacité', Math.round((e.opacite ?? 1) * 100), 0, 100, 5, v => e.opacite = v / 100, ' %'));
     if (e.verrou) ajouterA(z, el('p', { class: 'note' }, 'Élément verrouillé.'), el('button', { class: 'btn', onclick: () => { memoriser(); e.verrou = false; toutRendre(); } }, 'Déverrouiller'));
     else ajouterA(z, el('div', { class: 'outils', style: { marginTop: '8px' } },
@@ -2508,7 +2582,7 @@
     if (type === 'vague') e = FB.F({ forme: 'vague-pied', x: -5, y: f.h - 40, l: f.l + 10, h: 45, amplitude: f.l > 200 ? 22 : 12, fond: 'bleu', nom: 'Vague' });
     if (type === 'qr') e = FB.QR({ x: cx - 15, y: cy - 15, l: 30, h: 30, texte: (G.DISPOSITIFS[etat.doc.dispositif] || G.DISPOSITIFS.gip).qr });
     if (type === 'logo') {
-      importerFichier((info) => { memoriser(); const lo = FB.LOGO({ role: 'partenaire', verrou: false, x: cx - 15, y: cy - 10, l: 30, src: info.src, nw: info.w, nh: info.h, nom: 'Logo partenaire' }); pg.elements.push(lo); etat.selection = lo.id; toutRendre(); });
+      importerFichier((info) => ajouterPartenaire(info));
       return;
     }
     memoriser(); pg.elements.push(e); etat.selection = e.id; toutRendre();
@@ -2550,7 +2624,7 @@
       S('Logos et charte',
         'Le GIP FCIP et ses services signent avec le bloc-marque « République Française », toujours en haut à gauche, sur fond blanc, sans déformation ni recoloration. « Académie de Reims » est réservé au rectorat.',
         'Le logo du dispositif se place en haut à droite, jamais plus haut que le bloc-marque. Le logo en couleur se pose sur fond blanc ou très clair ; la version blanche n’existe que pour le logo GIP FCIP général, tolérée à la marge sur un fond foncé uni.',
-        'Logos partenaires : placés automatiquement en bas de page sur une bande blanche, plus petits que le bloc-marque, à écarts égaux ; ★ désigne un partenaire principal.',
+        'Logos partenaires (panneau de gauche, ou « Ajouter » › ◈) : placés automatiquement en bas de page sur une bande blanche, dans les marges, plus petits que le bloc-marque, à écarts égaux. ★ : partenaire principal ou co-émetteur, en bas à gauche ; les autres vont en bas à droite. ⟳ remplace un logo à la même place ; ✕ ou Suppr sur la page le retire et les autres se replacent.',
         'Contrôles de la charte (panneau de gauche) : contraste de 4,5:1 au minimum, 3:1 pour les gros titres (RGAA). Les corrections se font en un clic.'),
       S('Projets, supports et enregistrement',
         '« Projets » : tous les projets enregistrés dans ce navigateur. Un projet réunit une fiche d’informations (message, dates, images, coordonnées) et les supports qui en sont tirés.',
@@ -3725,5 +3799,5 @@
     try { const P = await chargerProjet(c.projet); if (P && P.supports.length) ouvrirSupport(P, P.supports.find(s => s.id === c.support) || P.supports[0], true); } catch (e) { pannesBase(e); }
   })();
   toutRendre();
-  window.__atelier = { etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
+  window.__atelier = { ajouterPartenaire, appliquerPartenaires, partenairesDe, supprimerSelection, etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
 })();
