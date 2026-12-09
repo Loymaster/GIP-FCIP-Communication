@@ -145,7 +145,7 @@
   const PHOTOS = {
     cfa: ['cfa-1/CFA apprenti 3', 'cfa-1/CFA apprentie 5', 'cfa-1/CFA apprenti 6', 'cfa-1/CFA apprentie 7', 'cfa-2/CFA apprentie casque', 'cfa-1/CFA apprentie 4'],
     dava: ['vae-1/VAE cuisinière', 'vae-1/VAE ouvrier', 'vae-1/VAE peintre', 'vae-1/VAE assistante'],
-    defaut: ['AdobeStock_686030122', 'AdobeStock_686051846', 'AdobeStock_686481799', 'AdobeStock_584165597', 'AdobeStock_631429312', 'souka 8up detour', 'cfp-1/CFP portrait']
+    defaut: ['AdobeStock_686030122', 'AdobeStock_686051846', 'AdobeStock_686481799', 'AdobeStock_584165597', 'AdobeStock_631429312', 'cfp-1/CFP portrait']
   };
 
   /* Générateur pseudo-aléatoire reproductible */
