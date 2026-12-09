@@ -1779,18 +1779,34 @@
   }
   /* Visuel de la création guidée qui a déjà sa bande : seuls les logos (et la mention) sont reposés, le reste de la page ne bouge pas */
   function placerDansBande(d) {
-    const P = partenairesDe(d), L = listePart(P);
-    const ip = d.pages.findIndex(pg => pg.elements.some(e => e.gen && e.nom === 'Bande des partenaires')); if (ip < 0 || !L.length) return false;
-    const pg = d.pages[ip], bande = pg.elements.find(e => e.gen && e.nom === 'Bande des partenaires'), filet = pg.elements.find(e => e.gen && e.nom === 'Filet des partenaires');
-    const f = G.FORMATS[d.format], k = f.k || 1;
-    const dans = (e) => e.y >= bande.y - 0.5 && e.y < bande.y + bande.h && e !== bande && e !== filet;
-    const ancien = pg.elements.filter(e => dans(e) && ((e.type === 'logo' && e.role === 'partenaire') || e.champ === 'partenairesMention'));
-    const autres = pg.elements.filter(e => dans(e) && !ancien.includes(e) && !e.cache);   // coordonnées et QR code des bandes communes
-    const x0 = filet ? filet.x : bande.x + 9 * k, l0 = filet ? filet.l : bande.l - 18 * k;
-    const xG = autres.length ? Math.max(...autres.map(e => e.x + (e.l || 0))) + 4 * k : x0;
-    const bas = bande.y + bande.h - 5 - Math.max(6, 5 / k + 1.5) * k;
-    const els = poserPartenaires(d, P, { x: xG, l: x0 + l0 - xG, yHaut: (filet ? filet.y : bande.y) + 4 * k, yBas: bas }, { gen: true }, autres.length ? 'droite' : null);
-    pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
+    const P = partenairesDe(d), L = listePart(P); if (!L.length) return false;
+    const f = G.FORMATS[d.format], k = f.k || 1, estPart = (e) => (e.type === 'logo' && e.role === 'partenaire') || e.champ === 'partenairesMention';
+    let ip = d.pages.findIndex(pg => pg.elements.some(e => e.gen && e.nom === 'Bande des partenaires'));
+    if (ip >= 0) {
+      const pg = d.pages[ip], bande = pg.elements.find(e => e.gen && e.nom === 'Bande des partenaires'), filet = pg.elements.find(e => e.gen && e.nom === 'Filet des partenaires');
+      const dans = (e) => e.y >= bande.y - 0.5 && e.y < bande.y + bande.h && e !== bande && e !== filet;
+      const ancien = pg.elements.filter(e => dans(e) && estPart(e));
+      const autres = pg.elements.filter(e => dans(e) && !ancien.includes(e) && !e.cache);   // coordonnées et QR code des bandes communes
+      const x0 = filet ? filet.x : bande.x + 9 * k, l0 = filet ? filet.l : bande.l - 18 * k;
+      const xG = autres.length ? Math.max(...autres.map(e => e.x + (e.l || 0))) + 4 * k : x0;
+      const bas = bande.y + bande.h - 5 - Math.max(6, 5 / k + 1.5) * k;
+      const els = poserPartenaires(d, P, { x: xG, l: x0 + l0 - xG, yHaut: (filet ? filet.y : bande.y) + 4 * k, yBas: bas }, { gen: true }, autres.length ? 'droite' : null);
+      pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
+    } else {
+      // logos déjà posés sans bande (pied de page, mise en page retouchée) : on les reprend là où ils sont, dans la même hauteur
+      ip = d.pages.findIndex(pg => pg.elements.some(e => e.type === 'logo' && e.role === 'partenaire' && !e.cache)); if (ip < 0) return false;
+      const pg = d.pages[ip], ancien = pg.elements.filter(estPart), logos = ancien.filter(e => e.type === 'logo');
+      const B = logos.map(e => ({ x: e.x, y: e.y, x2: e.x + e.l, y2: e.y + dimsLogo(e).h }));
+      const yH = Math.min(...B.map(b => b.y)), yB = Math.max(...B.map(b => b.y2)), lx = Math.min(...B.map(b => b.x)), rx = Math.max(...B.map(b => b.x2));
+      const mx = Math.max(REGLES.margeSecurite + 3, 9 * k);
+      // voisins sur la même hauteur (coordonnées, QR code) qui bornent la zone ; les fonds qui couvrent les logos ne comptent pas
+      const voisins = pg.elements.filter(e => !ancien.includes(e) && !e.cache && e.type !== 'forme' && e.type !== 'vecteur' && e.type !== 'image' && e.y < yB && e.y + (e.type === 'logo' ? dimsLogo(e).h : (e.h || 0)) > yH);
+      const gauche = voisins.filter(e => e.x + (e.l || 0) <= lx + 0.5), droite = voisins.filter(e => e.x >= rx - 0.5);
+      const xG = gauche.length ? Math.max(...gauche.map(e => e.x + (e.l || 0))) + 4 * k : mx, xD = droite.length ? Math.min(...droite.map(e => e.x)) - 4 * k : f.l - mx;
+      const mention = ancien.find(e => e.champ === 'partenairesMention');
+      const els = poserPartenaires(d, P, { x: xG, l: Math.max(xD - xG, rx - lx), yHaut: mention ? mention.y : yH, yBas: yB }, { gen: true });
+      pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
+    }
     d.params.partenaires = P.partenaires; d.sigPied = GEN.signaturePied(recolter(d));
     return true;
   }
