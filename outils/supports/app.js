@@ -1826,6 +1826,8 @@
   function reglagesPartenaire(e) {
     const x = entreePartenaire(e);
     if (!x) return [el('p', { class: 'note' }, 'Logo posé à la main : il n’est pas replacé automatiquement.'),
+      el('button', { class: 'btn plein', onclick: () => importerFichier(async (info) => { const r = await reduireLogo(info); const t = trouver(e.id); if (!t) return; memoriser();
+        const h = dimsLogo(t.e).h, cx = t.e.x + t.e.l / 2; Object.assign(t.e, { src: r.src, nw: r.w, nh: r.h, nom: r.nom || t.e.nom }); t.e.l = Math.round(h * r.w / r.h * 100) / 100; t.e.x = Math.round((cx - t.e.l / 2) * 100) / 100; toutRendre(); }) }, 'Remplacer l’image…'),
       el('button', { class: 'btn', onclick: () => { memoriser(); const P = partenairesDe(etat.doc); idsPartenaires(P); P.partenaires.push({ id: 'pa' + Math.random().toString(36).slice(2, 9), src: e.src, nw: e.nw, nh: e.nh, nom: e.nom || 'Logo partenaire' }); const t = trouver(e.id); if (t) t.page.elements.splice(t.page.elements.indexOf(t.e), 1); etat.selection = null; appliquerPartenaires(); } }, 'Placer selon la charte')];
     const P = partenairesDe(etat.doc);
     return [el('div', { class: 'ligne-boutons' },
