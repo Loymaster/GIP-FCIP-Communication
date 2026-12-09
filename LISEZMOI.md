@@ -16,6 +16,7 @@ vague bleue, cartes à coins ronds.
 | `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
 | `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
 | `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
+| `/outils/carte/` | Cartes de l'académie : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |
 | `/outils/publications/` | Calendrier des publications sur les réseaux sociaux (lecture seule) | public |
@@ -29,6 +30,7 @@ outils/demande/index.html      formulaire de demande de production
 outils/mailing/index.html      Atelier mailing (fichier autonome ; polices du site)
 outils/reseaux/                Studio visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
 outils/supports/               Atelier supports imprimés (app.js, gabarits.js, generateur.js…)
+outils/carte/                  Cartes de l'académie (index.html, app.js, donnees.js : contours et villes, apercu.svg)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
 assets/css/gip.css             charte et composants communs
@@ -268,3 +270,12 @@ performances par service (dernier relevé de chaque publication).
 GitHub Pages fait garder les fichiers 10 minutes par les navigateurs : après une
 modification de CSS ou de JS, changer le suffixe `?v=` des liens dans
 `admin/tableau-de-bord.html` et `outils/publications/index.html`.
+
+## Cartes de l'académie (`outils/carte/`)
+
+- Contours des quatre départements repris de la carte vectorielle « Carte Académie de Reims - GIP FCIP uniquement v2.ai » (unités de la carte, 1 unité ≈ 0,38 km), dans `donnees.js`.
+- Villes placées d'après leurs coordonnées géographiques : `geoVersCarte(lat, lon)` est un ajustement affine (longitude × cos 48,9°, latitude) calculé sur les 18 sites de la carte d'origine (écart moyen ≈ 3,5 km). Bar-sur-Aube était mal placée sur la carte d'origine (≈ 18 km trop à l'ouest) ; Wassy et Bar-sur-Seine sont ajoutées. Chaque ville est vérifiée dans son département (`depDuPoint`).
+- GRETA : Ardennes = Ardennes ; Marne = Marne ; Sud Champagne = Aube + Haute-Marne.
+- Noms en colonne : lignes au plus près de leur point (régression isotone avec écart minimal), puis échanges de voisins d'un même GRETA quand un trait passerait sur un autre point ou en croiserait un autre.
+- Palettes : charte de la carte d'origine (dégradés relevés dans le fichier .ai), GIP FCIP claire, GIP FCIP bleus, neutre ; toutes les couleurs restent modifiables.
+- Export SVG et PNG avec les polices Marianne Bold et ExtraBold embarquées. Cartes enregistrées dans `localStorage` (`gipfcip-cartes`, carte en cours `gipfcip-carte-courante`), sauvegarde .json de type `cartes-gipfcip`.

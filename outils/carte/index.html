@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartes de l'académie · GIP FCIP de l'académie de Reims</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Marianne";src:url("../../assets/fonts/Marianne-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+:root{
+  --bleu:#154194; --cyan:#5BC1DC; --orange:#F39200; --brume:#E3E5F1; --ardoise:#5A5E67;
+  --blanc:#FFFFFF; --encre:#1A2444; --fond:#F3F4FA; --alerte:#B3261E; --trait:#C9CEE2;
+  --f:"Marianne",Arial,Helvetica,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:var(--encre);font-family:var(--f);font-size:14.5px;line-height:1.4;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+.bande{height:6px;flex:none;background:linear-gradient(90deg,var(--bleu),var(--cyan))}
+.tete{flex:none;background:var(--blanc);border-bottom:1px solid var(--brume);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 20px}
+.retour-outils{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--trait);border-radius:8px;font-size:14px;font-weight:700;color:var(--bleu);text-decoration:none;background:var(--blanc)}
+.retour-outils:hover{border-color:var(--bleu);background:var(--fond)}
+.marque{font-size:18px;font-weight:800;color:var(--bleu);letter-spacing:-.01em;line-height:1.1;margin:0}
+.marque::after{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--orange);margin-top:4px}
+#nom-carte{flex:0 1 300px;min-width:120px;border:1px solid transparent;background:none;font-weight:700;font-size:15px;padding:6px 8px;border-radius:8px;min-height:36px}
+#nom-carte:hover{border-color:var(--trait)} #nom-carte:focus{background:var(--blanc);border-color:var(--trait)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+#statut{font-size:12.5px;color:var(--ardoise)}
+.btn{border:1px solid var(--trait);background:var(--blanc);border-radius:8px;padding:7px 12px;font-weight:500;color:var(--bleu);line-height:1.2}
+.btn:hover:not(:disabled){background:var(--fond);border-color:var(--bleu)}
+.btn.primaire{background:var(--bleu);border-color:var(--bleu);color:var(--blanc);font-weight:700}
+.btn.primaire:hover{background:#0F3276}
+.btn.mini{padding:4px 9px;font-size:12.5px;border-radius:6px}
+.btn.danger{color:var(--alerte)} .btn.danger.confirme{background:var(--alerte);border-color:var(--alerte);color:var(--blanc)}
+.btn.rond{width:36px;height:36px;padding:0;border-radius:50%;font-weight:800}
+.menu{position:relative}
+.menu-liste{position:absolute;right:0;top:calc(100% + 6px);background:var(--blanc);border:1px solid var(--trait);border-radius:10px;box-shadow:0 12px 30px -12px rgba(26,36,68,.35);padding:6px;display:grid;min-width:230px;z-index:20}
+.menu-liste button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:6px;color:var(--encre)}
+.menu-liste button:hover{background:var(--fond)}
+.menu-liste hr{border:0;border-top:1px solid var(--brume);margin:4px 0}
+
+.plan{flex:1;min-height:0;display:grid;grid-template-columns:350px 1fr}
+.reglages{min-height:0;overflow-y:auto;background:var(--blanc);border-right:1px solid var(--brume);padding:8px 0 60px}
+details.acc{border-bottom:1px solid var(--brume)}
+details.acc>summary{list-style:none;cursor:pointer;padding:12px 18px;font-weight:800;color:var(--bleu);display:flex;align-items:center;gap:8px;font-size:14px;letter-spacing:.01em}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ardoise);border-bottom:2px solid var(--ardoise);transform:rotate(45deg);transition:transform .15s}
+details.acc[open]>summary::after{transform:rotate(-135deg)}
+.acc-corps{padding:0 18px 16px;display:grid;gap:12px}
+.ligne{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ligne>label,.lib{font-size:13px;color:var(--ardoise);font-weight:500}
+.ligne .pousse{margin-left:auto}
+.segment{display:flex;border:1px solid #B7BDD6;border-radius:8px;overflow:hidden;background:var(--blanc)}
+.segment button{flex:1;border:0;background:none;padding:6px 8px;font-weight:700;color:var(--ardoise);font-size:12.5px}
+.segment button+button{border-left:1px solid #DDE0EC}
+.segment button[aria-pressed=true]{background:var(--bleu);color:var(--blanc)}
+.cases{display:grid;gap:4px}
+.case{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.case input{width:16px;height:16px;accent-color:var(--bleu)}
+input[type=text],input[type=number],select{border:1px solid var(--trait);border-radius:7px;background:var(--blanc);padding:5px 8px;min-height:32px}
+input[type=color]{width:34px;height:30px;padding:2px;border:1px solid var(--trait);border-radius:7px;background:var(--blanc);cursor:pointer;flex:none}
+input[type=range]{flex:1;accent-color:var(--bleu);min-width:90px}
+.valeur{font-size:12px;color:var(--ardoise);min-width:34px;text-align:right}
+.groupe{border:1px solid var(--brume);border-radius:10px;overflow:hidden}
+.groupe-tete{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--fond);font-weight:800;font-size:13px}
+.pastille{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(26,36,68,.15)}
+.ville{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 10px}
+.ville+.ville{border-top:1px solid #F0F1F7}
+.ville input[type=checkbox]{width:16px;height:16px;accent-color:var(--bleu);flex:none}
+.ville input[type=text]{flex:1;min-width:0;border-color:transparent;background:none;min-height:28px;padding:3px 6px;font-size:13.5px}
+.ville input[type=text]:hover{border-color:var(--trait)} .ville input[type=text]:focus{border-color:var(--trait);background:var(--blanc)}
+.ville select{min-height:28px;padding:2px 4px;font-size:13px;width:44px}
+.ville .neuf{font-size:10.5px;font-weight:800;color:#8A4F00;background:#FDF0DC;border-radius:4px;padding:1px 5px}
+.ville .suppr{border:0;background:none;color:var(--ardoise);font-size:16px;line-height:1;padding:2px 4px;border-radius:4px}
+.ville .suppr:hover{color:var(--alerte);background:#FDE8E8}
+.couleur-dep{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:6px;font-size:13.5px}
+.couleur-dep select{font-size:12.5px;min-height:30px;padding:2px 4px}
+.lieu{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lieu input,.lieu select{width:100%}
+.lieu .plein{grid-column:1/-1}
+
+.scene{min-height:0;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center}
+.feuille{background-color:#fff;background-image:linear-gradient(45deg,#EEF0F6 25%,transparent 25%),linear-gradient(-45deg,#EEF0F6 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#EEF0F6 75%),linear-gradient(-45deg,transparent 75%,#EEF0F6 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;box-shadow:0 1px 2px rgba(26,36,68,.12),0 12px 32px -12px rgba(26,36,68,.28);border-radius:4px;line-height:0}
+.feuille svg{display:block;width:100%;height:auto}
+.feuille text[data-dep]{cursor:move}
+.zoom{position:fixed;right:18px;bottom:16px;display:flex;gap:4px;background:var(--blanc);border:1px solid var(--trait);border-radius:999px;padding:4px;box-shadow:0 8px 20px -10px rgba(26,36,68,.4)}
+.zoom button{border:0;background:none;border-radius:999px;min-width:32px;height:30px;font-weight:700;color:var(--bleu)}
+.zoom button:hover{background:var(--fond)}
+
+.voile{position:fixed;inset:0;background:rgba(26,36,68,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.fenetre{background:var(--blanc);border-radius:14px;width:min(640px,100%);max-height:100%;overflow-y:auto;display:grid;gap:12px;padding:20px}
+.fenetre h2{margin:0;font-size:19px;color:var(--bleu)}
+.fenetre h3{margin:6px 0 0;font-size:14.5px;color:var(--encre)}
+.fenetre p,.fenetre li{margin:0;color:#3B4157;font-size:14px;line-height:1.5}
+.fenetre ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.fenetre .pied{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.liste-cartes{display:grid;gap:6px}
+.carte-ligne{display:flex;align-items:center;gap:8px;border:1px solid var(--brume);border-radius:10px;padding:8px 10px}
+.carte-ligne.courante{border-color:var(--bleu);box-shadow:inset 3px 0 0 var(--bleu)}
+.carte-ligne input{flex:1;min-width:0;border-color:transparent;font-weight:700}
+.carte-ligne input:hover{border-color:var(--trait)}
+.carte-ligne small{color:var(--ardoise);white-space:nowrap}
+.vide{color:var(--ardoise);font-style:italic}
+@media (max-width:860px){.plan{grid-template-columns:1fr;grid-template-rows:auto 1fr}.reglages{max-height:46vh;border-right:0;border-bottom:1px solid var(--brume)}}
+</style>
+</head>
+<body>
+<div class="bande"></div>
+<header class="tete">
+  <a class="retour-outils" href="../index.html" title="Revenir aux outils de communication">← Outils</a>
+  <h1 class="marque">Cartes de l'académie</h1>
+  <input id="nom-carte" type="text" aria-label="Nom de la carte" placeholder="Carte sans nom">
+  <div class="actions">
+    <span id="statut" aria-live="polite"></span>
+    <button class="btn" id="btn-mes-cartes" type="button" title="Ouvrir, renommer, dupliquer, sauvegarder vos cartes">Mes cartes</button>
+    <button class="btn" id="btn-enregistrer" type="button" title="Enregistrer cette carte dans ce navigateur">Enregistrer</button>
+    <div class="menu">
+      <button class="btn primaire" id="btn-exporter" type="button" aria-haspopup="true" aria-expanded="false">Exporter</button>
+      <div class="menu-liste" id="menu-export" hidden>
+        <button type="button" data-export="png-2000">Image PNG (2 000 px de large)</button>
+        <button type="button" data-export="png-4000">Image PNG haute définition (4 000 px)</button>
+        <button type="button" data-export="svg">Vectoriel SVG (Illustrator, Word, PowerPoint)</button>
+        <hr>
+        <button type="button" data-export="copier">Copier l'image</button>
+      </div>
+    </div>
+    <button class="btn rond" id="btn-aide" type="button" title="Aide" aria-label="Aide">?</button>
+  </div>
+</header>
+
+<div class="plan">
+  <aside class="reglages" id="reglages" aria-label="Réglages de la carte">
+
+    <details class="acc" open>
+      <summary>Périmètre</summary>
+      <div class="acc-corps">
+        <div class="segment" id="seg-perimetre" role="group" aria-label="Périmètre">
+          <button type="button" data-v="academie">Académie</button>
+          <button type="button" data-v="greta">Par GRETA</button>
+          <button type="button" data-v="departement">Par département</button>
+        </div>
+        <div class="cases" id="choix-perimetre"></div>
+        <div class="ligne" id="ligne-hors">
+          <label for="hors">Autres départements</label>
+          <select id="hors" class="pousse"><option value="masque">Masqués</option><option value="grise">Grisés</option></select>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" open>
+      <summary>Villes</summary>
+      <div class="acc-corps" id="liste-villes"></div>
+    </details>
+
+    <details class="acc">
+      <summary>Couleurs</summary>
+      <div class="acc-corps">
+        <div class="ligne"><label for="theme">Palette</label>
+          <select id="theme" class="pousse">
+            <option value="origine">Charte de la carte d'origine</option>
+            <option value="clair">GIP FCIP, teintes claires</option>
+            <option value="bleu">GIP FCIP, bleus</option>
+            <option value="gris">Neutre (gris)</option>
+            <option value="perso" disabled>Personnalisée</option>
+          </select></div>
+        <div class="lib">Départements (aplat ou dégradé, nom)</div>
+        <div class="cases" id="couleurs-deps"></div>
+        <div class="lib">GRETA (points, traits, noms)</div>
+        <div class="cases" id="couleurs-gretas"></div>
+        <div class="ligne"><label for="c-contour">Contours</label><input type="color" id="c-contour" class="pousse">
+          <input type="range" id="contour-ep" min="0" max="4" step="0.25"><span class="valeur" id="v-contour-ep"></span></div>
+        <div class="ligne"><label for="fond">Fond</label>
+          <select id="fond" class="pousse"><option value="transparent">Transparent</option><option value="blanc">Blanc</option><option value="couleur">Couleur</option></select>
+          <input type="color" id="c-fond"></div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>Étiquettes et titre</summary>
+      <div class="acc-corps">
+        <div class="lib">Noms des villes</div>
+        <div class="segment" id="seg-villes" role="group" aria-label="Noms des villes">
+          <button type="button" data-v="colonne">En colonne</button>
+          <button type="button" data-v="cote">À côté du point</button>
+          <button type="button" data-v="aucun">Sans</button>
+        </div>
+        <div class="ligne"><label for="taille-villes">Taille</label><input type="range" id="taille-villes" min="9" max="28" step="1"><span class="valeur" id="v-taille-villes"></span></div>
+        <div class="ligne"><label for="couleur-villes">Couleur</label>
+          <select id="couleur-villes" class="pousse"><option value="greta">Celle du GRETA</option><option value="fixe">Une seule couleur</option></select>
+          <input type="color" id="c-villes"></div>
+        <div class="ligne" data-mode="cote"><label class="case"><input type="checkbox" id="halo"> Liseré autour des noms</label><input type="color" id="c-halo" class="pousse"></div>
+        <div class="ligne" data-mode="colonne"><label for="ecart-colonne">Écart de la colonne</label><input type="range" id="ecart-colonne" min="-120" max="80" step="2"><span class="valeur" id="v-ecart-colonne"></span></div>
+        <label class="case" data-mode="colonne"><input type="checkbox" id="titres-greta"> Accolades et noms des GRETA</label>
+        <label class="case" data-mode="cote"><input type="checkbox" id="legende"> Légende des GRETA</label>
+        <div class="ligne"><label for="rayon">Points</label><input type="range" id="rayon" min="2" max="12" step="0.5"><span class="valeur" id="v-rayon"></span></div>
+        <div class="ligne"><label class="case"><input type="checkbox" id="noms-deps"> Noms des départements</label><button class="btn mini pousse" type="button" id="replacer-deps" title="Remettre les noms des départements à leur place d'origine" hidden>Replacer</button></div>
+        <div class="ligne"><label for="taille-deps">Taille</label><input type="range" id="taille-deps" min="10" max="36" step="1"><span class="valeur" id="v-taille-deps"></span></div>
+        <div class="lib">Titre de la carte</div>
+        <input type="text" id="titre" placeholder="Sans titre">
+        <div class="ligne"><input type="color" id="c-titre"><input type="range" id="taille-titre" min="14" max="48" step="1"><span class="valeur" id="v-taille-titre"></span></div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>Ajouter un lieu</summary>
+      <div class="acc-corps">
+        <div class="lieu">
+          <input class="plein" type="text" id="lieu-nom" placeholder="Nom du lieu">
+          <input type="text" id="lieu-lat" placeholder="Latitude (49,2583)" inputmode="decimal">
+          <input type="text" id="lieu-lon" placeholder="Longitude (4,0317)" inputmode="decimal">
+          <button class="btn plein" type="button" id="lieu-ajouter">Placer sur la carte</button>
+        </div>
+        <div class="lib" id="lieu-msg" role="status"></div>
+      </div>
+    </details>
+  </aside>
+
+  <main class="scene" id="scene">
+    <div class="feuille" id="feuille"></div>
+  </main>
+</div>
+<div class="zoom" role="group" aria-label="Zoom de l'aperçu">
+  <button type="button" id="zoom-moins" title="Réduire l'aperçu">−</button>
+  <button type="button" id="zoom-ajuste" title="Ajuster à la fenêtre">Ajuster</button>
+  <button type="button" id="zoom-plus" title="Agrandir l'aperçu">+</button>
+</div>
+
+<input type="file" id="fichier-import" accept=".json,application/json" hidden>
+
+<script type="module" src="app.js?v=20261209a"></script>
+</body>
+</html>
