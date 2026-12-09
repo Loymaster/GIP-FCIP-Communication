@@ -424,7 +424,9 @@
   }
 
   function rendrePlan() {
-    const plan = $('#plan'); plan.innerHTML = '';
+    // la vue ne bouge pas : nouveau contenu construit à part, posé d'un coup, défilement conservé
+    const zone = $('#zone-travail'), haut = zone.scrollTop, gauche = zone.scrollLeft;
+    const vrai = $('#plan'), plan = document.createDocumentFragment();
     const f = fmt(), b = etat.doc.fondsPerdus, z = etat.zoom;
     etat.doc.pages.forEach((pg, i) => {
       plan.append(el('div', { class: 'etiquette-page' }, `Page ${i + 1} · ${pg.libelle || f.libellesPages[i] || ''}`));
@@ -434,6 +436,9 @@
       const feuille = el('div', { class: 'feuille-ecran', style: { width: (f.l + 2 * b) * PX * z + 'px', height: (f.h + 2 * b) * PX * z + 'px' } }, page);
       plan.append(feuille);
     });
+    vrai.replaceChildren(plan);
+    if (zone.scrollTop !== haut) zone.scrollTop = haut;
+    if (zone.scrollLeft !== gauche) zone.scrollLeft = gauche;
     $('#niveau-zoom').textContent = Math.round(z * 100) + ' %';
     $('#info-format').textContent = `${f.nom} · format fini ${f.l} × ${f.h} mm · fonds perdus ${b} mm` + (f.pli ? ` · pli à ${f.pli} mm` : '');
   }
@@ -442,7 +447,7 @@
     document.body.classList.toggle('mode-simple', etat.mode === 'simple');
     document.body.classList.toggle('mode-expert', etat.mode === 'expert');
     document.querySelectorAll('#bascule-mode button').forEach(b => b.classList.toggle('actif', b.dataset.mode === etat.mode));
-    rendrePlan(); rendreInspecteur(); rendreProjet(); rendreCalques(); rendreBarreProjet();
+    rendrePlan(); rendreInspecteur(); rendreProjet(); rendreCalques(); rendreBarreProjet(); montrerBarre(!!etat.edition);
     clearTimeout(toutRendre.t); toutRendre.t = setTimeout(controler, 150);
     sauverLocal();
   }
@@ -495,18 +500,30 @@
     }
     return null;
   }
-  let geste = null;
+  // Redessine un seul élément du plan (sélection, poignées) sans toucher au reste ni à la vue
+  function redessiner(id) {
+    const t = trouver(id); if (!t) return;
+    document.querySelectorAll(`#plan .el[data-id="${id}"]`).forEach(n => n.replaceWith(rendreElement(t.e, etat.doc.fondsPerdus, true)));
+  }
+  let geste = null, clicEntree = null;
   $('#plan').addEventListener('pointerdown', (ev) => {
-    if (etat.edition) { if (ev.target.closest('.contenu[contenteditable]')) return; terminerEdition(); }
+    if (etat.edition) {
+      if (ev.target.closest('.contenu[contenteditable]')) return;
+      // clic dans le cadre du texte en cours, hors des lignes : le curseur va au plus près, on reste dans le texte
+      const cadre = ev.target.closest('.el');
+      if (cadre && cadre.dataset.id === etat.edition && !ev.target.closest('[data-poignee]')) { ev.preventDefault(); curseurAuPlusPres(ev); return; }
+      terminerEdition();
+    }
     const pageEl = ev.target.closest('.page'); if (!pageEl) return;
     etat.page = +pageEl.dataset.page;
     const eEl = cibleSous(ev);
-    if (!eEl) { etat.selection = null; toutRendre(); return; }
+    if (!eEl) { const avant = etat.selection; etat.selection = null; if (avant) { redessiner(avant); rendreInspecteur(); rendreCalques(); } return; }
     const t = trouver(eEl.dataset.id); if (!t) return;
-    const deja = etat.selection === t.e.id;
+    const deja = etat.selection === t.e.id, avant = etat.selection;
     etat.selection = t.e.id;
-    if (etat.recadrage && etat.recadrage !== t.e.id) etat.recadrage = null;
-    if (!deja) { rendrePlan(); rendreInspecteur(); rendreCalques(); }
+    if (etat.recadrage && etat.recadrage !== t.e.id) { const r0 = etat.recadrage; etat.recadrage = null; redessiner(r0); }
+    if (!deja) { if (avant) redessiner(avant); redessiner(t.e.id); rendreInspecteur(); rendreCalques(); }
+    clicEntree = deja && t.e.type === 'texte' && !ev.target.closest('[data-poignee]') ? t.e.id : null;   // clic sur un texte déjà sélectionné : on écrit
     if (t.e.type === 'image' && (ev.altKey || etat.recadrage === t.e.id)) {      // la photo glisse dans son cadre
       geste = { mode: 'cadrer', x0: ev.clientX, y0: ev.clientY, e: t.e, dx0: t.e.dx || 0, dy0: t.e.dy || 0, memo: false };
       ev.preventDefault(); return;
@@ -522,7 +539,7 @@
     const k = 1 / (PX * etat.zoom);
     let dx = (ev.clientX - geste.x0) * k, dy = (ev.clientY - geste.y0) * k;
     if (!geste.memo && Math.abs(dx) + Math.abs(dy) < 0.5) return;
-    if (!geste.memo) { memoriser(); geste.memo = true; if (geste.mode !== 'cadrer') { delete geste.e.pile; geste.e.touche = true; } }
+    if (!geste.memo) { clicEntree = null; memoriser(); geste.memo = true; if (geste.mode !== 'cadrer') { delete geste.e.pile; geste.e.touche = true; } }
     const e = geste.e, pas = ev.altKey ? 0.1 : 0.5, arr = (v) => Math.round(v / pas) * pas;
     let guides = null;
     if (geste.mode === 'cadrer') { e.dx = Math.round((geste.dx0 + dx) * 10) / 10; e.dy = Math.round((geste.dy0 + dy) * 10) / 10; }
@@ -572,7 +589,15 @@
     memoriser(); etat.recadrage = e.id; toutRendre();
     toast('Faites glisser la photo dans son cadre, molette pour zoomer. Échap pour terminer. (Raccourci : Alt + glisser, à tout moment.)', 6000);
   }
+  // Un clic (sans glisser) sur un texte déjà sélectionné place le curseur ; deux clics sélectionnent le mot
+  $('#plan').addEventListener('click', (ev) => {
+    const id = clicEntree; clicEntree = null;
+    if (!id || etat.edition || ev.button !== 0) return;
+    const node = document.querySelector(`#plan .el[data-id="${id}"]`), t = trouver(id);
+    if (node && t) commencerEdition(t.e, node, ev);
+  });
   $('#plan').addEventListener('dblclick', (ev) => {
+    if (etat.edition) { const n = ev.target.closest && ev.target.closest('.el'); if (n && n.dataset.id === etat.edition) return; }   // le navigateur sélectionne le mot
     const eEl = cibleSous(ev); if (!eEl) return;
     const t = trouver(eEl.dataset.id); if (!t) return;
     if (t.e.type === 'texte') commencerEdition(t.e, eEl, ev);
@@ -589,7 +614,7 @@
     const pt = ev && document.caretRangeFromPoint ? document.caretRangeFromPoint(ev.clientX, ev.clientY) : null, s = getSelection();
     if (pt && c.contains(pt.startContainer)) {
       s.removeAllRanges(); s.addRange(pt);
-      if (pt.startContainer.nodeType === 3 && s.modify) { s.modify('move', 'backward', 'word'); s.modify('extend', 'forward', 'word'); }
+      if (ev.detail !== 1 && pt.startContainer.nodeType === 3 && s.modify) { s.modify('move', 'backward', 'word'); s.modify('extend', 'forward', 'word'); }
     } else { const r = document.createRange(); r.selectNodeContents(c); s.removeAllRanges(); s.addRange(r); }
     if (s.rangeCount) etat.plage = s.getRangeAt(0).cloneRange();
     const sortie = (evt) => {
@@ -600,6 +625,7 @@
     c.addEventListener('keydown', clavierTexte);
     c.addEventListener('paste', collerTexte);
     c.addEventListener('beforeinput', avantSaisie);
+    c.addEventListener('mousedown', clicsTexte);
     c.addEventListener('input', () => { normaliser(c); rafraichirLignes(c, e); });
     montrerBarre(true);
   }
@@ -840,6 +866,30 @@
     effacerSelection(c, e, r);
     if (ev.inputType.startsWith('delete')) ev.preventDefault();
   }
+  // Triple clic : tout le paragraphe (sans la puce, sans déborder sur la ligne suivante), comme dans Word
+  function clicsTexte(ev) {
+    if (ev.detail < 3 || ev.button !== 0) return;
+    const c = ev.currentTarget, d = ligneDe(ev.target, c) || ligneDe(document.caretRangeFromPoint?.(ev.clientX, ev.clientY)?.startContainer, c);
+    if (!d) return;
+    ev.preventDefault();
+    const r = debutContenu(d); r.setEnd(d, d.childNodes.length);
+    if (d.lastChild && d.lastChild.nodeName === 'BR') r.setEndBefore(d.lastChild);
+    choisirPlage(r); majBarre();
+  }
+  function curseurAuPlusPres(ev) {
+    const c = editeur(); if (!c) return;
+    let r = document.caretRangeFromPoint ? document.caretRangeFromPoint(ev.clientX, ev.clientY) : null;
+    if (!r || !c.contains(r.startContainer)) {
+      const L = c.querySelectorAll(':scope > .lp'), b = c.getBoundingClientRect(); if (!L.length) return;
+      // au-dessus du texte : début ; sinon fin de la ligne la plus proche verticalement
+      let d = L[L.length - 1];
+      if (ev.clientY < b.top) d = L[0];
+      else for (const x of L) { const q = x.getBoundingClientRect(); if (ev.clientY <= q.bottom) { d = x; break; } }
+      r = ev.clientY < b.top ? debutContenu(d) : document.createRange();
+      if (ev.clientY >= b.top) { r.selectNodeContents(d); if (d.lastChild && d.lastChild.nodeName === 'BR') r.setEndBefore(d.lastChild); r.collapse(false); }
+    }
+    c.focus({ preventScroll: true }); choisirPlage(r); majBarre();
+  }
   function clavierTexte(ev) {
     const c = ev.currentTarget, e = elementEdite(); if (!e) return;
     const cmd = ev.metaKey || ev.ctrlKey, k = ev.key.toLowerCase();
@@ -1073,7 +1123,7 @@
         num('ap', 'Espace après le paragraphe (mm)', 'Après', v => majLignes(p => { if (+v > 0) p.ap = String(Math.round(v * 10) / 10); else delete p.ap; })),
         sel('interligne', 'Interligne du paragraphe', { '': 'Interligne…', 1: '1', 1.1: '1,1', 1.2: '1,2', 1.3: '1,3', 1.5: '1,5', 2: '2' }, v => majLignes(p => { if (v) p.h = v; else delete p.h; })),
         b('colonne', '⫼', 'Saut de colonne : ce paragraphe commence la colonne suivante (bloc en plusieurs colonnes)', () => majLignes(p => { if (p.k) delete p.k; else p.k = '1'; }))),
-      el('div', { class: 'aide-bt' }, 'Entrée : nouveau paragraphe · Maj + Entrée : à la ligne dans le même point · Tab / Maj + Tab : niveau · Échap : terminer'));
+      el('div', { class: 'aide-bt' }));
     // les boutons ne prennent pas le focus : la sélection reste dans le texte
     barreTexte.addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
   }
@@ -1105,13 +1155,14 @@
   }
   const graisses_ = (g) => ['100', '300', '400', '500', '700', '800', '900'].includes(g) ? g : (g === '600' ? '700' : g === '200' ? '100' : '');
   function montrerBarre(oui) {
-    // la barre prend place au-dessus du plan ; le défilement compense pour que le texte ne bouge pas à l'écran
-    const zone = $('#zone-travail');
-    if (oui && etat.mode === 'expert') {
-      construireBarre(); const avant = barreTexte.hidden; barreTexte.hidden = false; barreTexte.style.top = ($('#barre-pages').offsetHeight || 0) + 'px';
-      if (avant) { barreTexte.dataset.h = barreTexte.offsetHeight; zone.scrollTop += barreTexte.offsetHeight; }
-      majBarre();
-    } else if (!barreTexte.hidden) { barreTexte.hidden = true; zone.scrollTop -= +barreTexte.dataset.h || 0; }
+    // Comme un ruban : toujours à sa place en mode expert (rien ne se décale), active seulement pendant la saisie
+    if (etat.mode === 'expert') {
+      construireBarre(); barreTexte.hidden = false; barreTexte.style.top = ($('#barre-pages').offsetHeight || 0) + 'px';
+      barreTexte.classList.toggle('inactif', !oui);
+      barreTexte.querySelector('.aide-bt').textContent = oui ? 'Entrée : nouveau paragraphe · Maj + Entrée : à la ligne dans le même point · Tab / Maj + Tab : niveau · double clic : mot · triple clic : paragraphe · Échap : terminer'
+        : 'Double-cliquez dans un texte pour le modifier : cette barre s’applique aux mots ou aux paragraphes sélectionnés.';
+      if (oui) majBarre();
+    } else barreTexte.hidden = true;
   }
   document.addEventListener('selectionchange', () => {
     const c = editeur(); if (!c) return;
@@ -2767,7 +2818,7 @@
   /* ================= Zoom ================= */
   function ajusterZoom() {
     const f = fmt(), b = etat.doc.fondsPerdus, zone = $('#zone-travail');
-    const zl = (zone.clientWidth - 60) / ((f.l + 2 * b) * PX), zh = (zone.clientHeight - 110) / ((f.h + 2 * b) * PX);
+    const zl = (zone.clientWidth - 60) / ((f.l + 2 * b) * PX), zh = (zone.clientHeight - 110 - (barreTexte.hidden ? 0 : barreTexte.offsetHeight)) / ((f.h + 2 * b) * PX);
     etat.zoom = Math.max(0.1, Math.min(2, Math.min(zl, zh)));
   }
   $('#b-zoom-plus').onclick = () => { etat.zoom = Math.min(3, etat.zoom * 1.2); rendrePlan(); };
@@ -3402,6 +3453,7 @@
   } else if (repris && repris.pages && G.FORMATS[repris.format]) { blocCorrige = corrigerBloc(repris); etat.doc = repris; }
   else etat.doc = docGenere('affiche-A3', { dispositif: 'gip', blocMarque: BLOC_RF, titre: 'Formations, apprentissage, VAE', sousTitre: 'Des solutions pour chacun', accroche: 'Des solutions pour votre avenir', texte: 'Le GIP FCIP de l’académie de Reims vous accompagne dans votre projet de <mark>formation</mark>, d’<mark>apprentissage</mark> ou de <mark>VAE</mark>.', date: '', public: '', photo: { photo: GEN.photoParDefaut('gip', 1), detouree: true } }, { layout: 'vague', schema: 'bleu', inv: false });
   if (params.get('mode')) etat.mode = params.get('mode') === 'expert' ? 'expert' : 'simple';
+  montrerBarre(false);
   if (params.get('zoom')) etat.zoom = +params.get('zoom'); else ajusterZoom();
   const premiereVisite = !params.get('gabarit') && !(repris && repris.pages);
   document.fonts.ready.then(() => { toutRendre(); if (premiereVisite) assistant(); else if (blocCorrige) toast('Bloc-marque remplacé par « République Française », celui du GIP FCIP et de ses services.'); });

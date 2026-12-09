@@ -119,6 +119,7 @@ body.mode-expert .simple-seul{display:none!important}
 /* ---------- Barre de mise en forme du texte (mode expert) ---------- */
 #barre-texte{position:sticky;z-index:6;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;padding:5px 10px 6px;background:#fff;border-bottom:1px solid var(--ui-line);box-shadow:0 3px 10px rgba(20,30,70,.08)}
 #barre-texte[hidden]{display:none}
+#barre-texte.inactif .groupe{opacity:.4;pointer-events:none}
 #barre-texte .groupe{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
 #barre-texte .gt{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--ui-mute);font-weight:700}
 #barre-texte .gc{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
@@ -129,7 +130,7 @@ body.mode-expert .simple-seul{display:none!important}
 #barre-texte .bn{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--ui-mute);border:1px solid var(--ui-line);border-radius:6px;padding:0 0 0 6px;height:28px;background:#fff}
 #barre-texte .bn input{width:40px;border:0;height:26px;border-radius:0 6px 6px 0;padding:0 3px}
 #barre-texte .pastille-c{width:14px;height:14px;border-radius:50%;border:1px solid var(--ui-line);display:inline-block;margin-left:4px}
-#barre-texte .aide-bt{flex-basis:100%;font-size:11px;color:var(--ui-mute)}
+#barre-texte .aide-bt{flex-basis:100%;font-size:11px;color:var(--ui-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
 /* ---------- Plan de travail ---------- */
 main{overflow:auto;position:relative}
@@ -417,6 +418,6 @@ header button{padding:7px 9px}
 <script src="complements.js"></script>
 <script src="gabarits.js"></script>
 <script src="generateur.js"></script>
-<script src="app.js?v=20261208e"></script>
+<script src="app.js?v=20261209a"></script>
 </body>
 </html>
