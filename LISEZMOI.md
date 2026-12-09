@@ -16,6 +16,7 @@ vague bleue, cartes à coins ronds.
 | `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
 | `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
 | `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
+| `/outils/synthesia/` | Demande de vidéo Synthesia : accès aux formulaires Syren (`Gestionnaire-Synthesia/v2/syren.html`) et classique (`v2/index.html?formulaire`), hébergés par le dépôt Loymaster/Gestionnaire-Synthesia | public |
 | `/outils/carte/` | Cartes de l'académie : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |

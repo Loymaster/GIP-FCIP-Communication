@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande de vidéo Synthesia · GIP FCIP de l'académie de Reims</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/gip.css">
+<style>
+  .illu-video{position:relative;width:280px;height:180px}
+  .illu-video .ecran{position:absolute;left:10px;top:14px;width:220px;height:140px;border-radius:14px;background:linear-gradient(135deg,var(--bleu),var(--bleu-moyen));box-shadow:0 18px 36px -20px rgba(21,65,148,.8);overflow:hidden}
+  .illu-video .ecran::after{content:"";position:absolute;left:-30px;right:-30px;bottom:-60px;height:100px;border-radius:50%;background:#fff;opacity:.95}
+  .illu-video .tete{position:absolute;left:84px;top:26px;width:52px;height:52px;border-radius:50%;background:#F6D7B8;box-shadow:0 46px 0 6px var(--cyan)}
+  .illu-video .lecture{position:absolute;right:16px;bottom:8px;width:60px;height:60px;border-radius:16px;background:var(--orange);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(138,79,0,.8)}
+  .illu-video .etoile{position:absolute;right:28px;top:0;width:46px;height:46px;border-radius:14px;background:#fff;border:1px solid var(--gris-clair);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px -14px rgba(21,65,148,.7)}
+  .illu-fiche{position:relative;width:260px;height:190px}
+  .illu-fiche .fiche{position:absolute;left:20px;top:6px;width:170px;height:178px;border-radius:14px;background:#fff;border:1px solid var(--gris-clair);box-shadow:0 18px 36px -22px rgba(21,65,148,.75);padding:16px 14px;display:flex;flex-direction:column;gap:9px}
+  .illu-fiche .fiche span{height:6px;width:46%;border-radius:3px;background:var(--gris)}
+  .illu-fiche .fiche em{height:18px;border-radius:6px;border:1.5px solid #CDD1E0}
+  .illu-fiche .fiche strong{margin-top:auto;height:22px;width:60%;border-radius:7px;background:var(--bleu)}
+  .illu-fiche .lecture{position:absolute;right:14px;top:92px;width:60px;height:60px;border-radius:16px;background:var(--cyan);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(31,110,133,.8)}
+  .note{font-size:15px;line-height:1.5;color:var(--gris);margin:0}
+</style>
+</head>
+<body>
+
+<header class="entete">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="../../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="conteneur">
+    <a class="retour" href="../index.html">Outils de communication</a>
+    <div class="surtitre"><span>Vidéos Synthesia</span></div>
+    <h1>Demande de vidéo Synthesia</h1>
+    <p>Deux formulaires pour demander une vidéo pédagogique Synthesia. Après l'envoi, vous recevez par courriel le lien de suivi, puis la vidéo à valider.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main>
+  <div class="conteneur">
+    <section class="section" aria-labelledby="titre-formulaires">
+      <h2 class="titre-section" id="titre-formulaires">Choisissez votre formulaire</h2>
+      <div class="grille">
+
+        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/syren.html">
+          <div class="illu points"><div class="illu-video" aria-hidden="true"><div class="ecran"><div class="tete"></div></div><div class="etoile"><svg width="24" height="24" viewBox="0 0 24 24" fill="#F39200"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"></path></svg></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Formulaire Syren</div><span class="pastille p-orange">Syren</span></div>
+            <div class="desc">Décrivez votre besoin et joignez vos documents : la vidéo est produite à partir de vos réponses, puis vous est envoyée pour validation.</div>
+            <span class="action">Ouvrir le formulaire Syren</span>
+          </div>
+        </a>
+
+        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/index.html?formulaire">
+          <div class="illu"><div class="illu-fiche" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
+          <div class="corps">
+            <div class="ligne-titre"><div class="nom">Formulaire classique</div><span class="pastille p-cyan">Classique</span></div>
+            <div class="desc">Précisez vous-même le titre, le public visé, la durée, les avatars et le contenu de la vidéo.</div>
+            <span class="action">Ouvrir le formulaire classique</span>
+          </div>
+        </a>
+      </div>
+      <p class="note">Les formulaires s'ouvrent sur l'outil de gestion des vidéos Synthesia du réseau GRETA. Aucun compte n'est nécessaire.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <span>Service communication · GIP FCIP de l'académie de Reims</span>
+    <span>17 boulevard de la Paix, 51100 Reims</span>
+  </div>
+</footer>
+
+</body>
+</html>
