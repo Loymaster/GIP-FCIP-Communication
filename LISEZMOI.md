@@ -155,6 +155,17 @@ ni alerte au service.
   un paragraphe ; ses réglages sont gardés dans une balise vide en tête de
   ligne (`<span data-p="l:rond;n:2;a:c"></span>`), que le générateur ignore.
   Les passages mis en forme sont des `<span data-c|g|i|t|u|x|e>`.
+- Supports imprimés, interface (9 décembre 2026) : barre du haut avec
+  « Projets » (tous les projets enregistrés dans ce navigateur), « Supports »
+  (documents du projet ouvert, visible seulement dans un projet), menu
+  d'affichage (format, zoom, repères ; Ctrl/⌘ + molette = zoom) et « ? »
+  (Aide, qui réunit toutes les explications : plus aucun texte d'aide dans les
+  panneaux). Panneaux en accordéons (état gardé dans `atelier-accordeons`),
+  boutons à icônes avec étiquette au survol (`data-tip`).
+- Sélection multiple : Ctrl/⌘/Maj + clic (aussi dans les calques), cadre de
+  sélection sur la page, ⌘A ; déplacer à la souris ou aux flèches, aligner,
+  répartir, dupliquer (⌘D), supprimer, grouper / dégrouper (⌘G / ⌘⇧G ; champ
+  `groupe` des éléments, un clic sur un membre sélectionne le groupe).
 - Les deux outils enregistrent les travaux dans le navigateur de chaque
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.
