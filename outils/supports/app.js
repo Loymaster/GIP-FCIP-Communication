@@ -1737,42 +1737,77 @@
   const partenairesDe = (d) => d.generation ? (d.params = d.params || {}) : d;
   function idsPartenaires(P) { (P.partenaires = P.partenaires || []).forEach(x => { if (!x.id) x.id = 'pa' + Math.random().toString(36).slice(2, 9); }); }
   function appliquerPartenaires() {
-    const d = etat.doc; idsPartenaires(partenairesDe(d));
-    if (d.generation) recomposer(); else placerPartenairesLibres(d);
+    const d = etat.doc, P = partenairesDe(d); idsPartenaires(P);
+    if (!d.generation) placerPartenairesLibres(d);
+    else if (!placerDansBande(d)) {   // première bande ou dernière retirée : la page se recompose pour faire / rendre la place
+      if (d.pages.some(pg => pg.elements.some(e => e.gen && e.touche)) && !window.confirm(listePart(P).length
+        ? 'Pour accueillir les logos partenaires, la page se recompose : une bande blanche est créée en bas et les éléments que vous avez déplacés à la main reprennent leur place (les textes sont gardés). Continuer ?'
+        : 'Sans logo partenaire, la page se recompose pour récupérer la place de la bande : les éléments que vous avez déplacés à la main reprennent leur place (les textes sont gardés). Continuer ?')) { annuler(); return; }
+      recomposer();
+    }
     toutRendre();
   }
-  function placerPartenairesLibres(d) {
-    d.pages.forEach(pg => { pg.elements = pg.elements.filter(e => !e.autoPart); });
-    const P = d, L = (P.partenaires || []).filter(x => x && x.src && x.nw > 0 && x.nh > 0); if (!L.length) return;
-    const f = G.FORMATS[d.format], k = f.k || 1, n = d.pages.length;
-    const ip = n > 1 && (P.partenairesPage === 'verso' || P.partenairesPage === 'dos' || (f.type === 'depliant' && P.partenairesPage !== 'couverture')) ? n - 1 : 0, pg = d.pages[ip];
+  const listePart = (P) => (P.partenaires || []).filter(x => x && x.src && x.nw > 0 && x.nh > 0);
+  /* Pose les logos dans une zone { x, l, yHaut, yBas } d'une page ; renvoie les éléments créés */
+  function poserPartenaires(d, P, zone, marque, forcer) {
+    const f = G.FORMATS[d.format], k = f.k || 1, L = listePart(P);
     const bm = d.pages.flatMap(x => x.elements).find(e => e.type === 'logo' && e.role === 'blocmarque');
     const lbm = bm ? bm.l : Math.max(22, 20.2 / k) * k, hbm = bm ? dimsLogo(bm).h : lbm / 1.15, zp = REGLES.zoneProtection * lbm;
-    const mx = Math.max(REGLES.margeSecurite + 3, 9 * k), bas = Math.max(REGLES.margeSecurite + 4, Math.max(6, 5 / k + 1.5) * k);
-    const hL = Math.min(0.55 * hbm, 11 * k, f.h * 0.12), g0 = Math.max(2 * zp, 0.6 * hL), larg = f.l - 2 * mx;
-    const al = ['gauche', 'centre', 'droite'].includes(P.partenairesAlign) ? P.partenairesAlign : 'charte';
+    const al = forcer || (['gauche', 'centre', 'droite'].includes(P.partenairesAlign) ? P.partenairesAlign : 'charte');
+    const mention = texteBrut(P.partenairesMention || '').trim(), hM = mention ? Math.max(4.5, 3.6 * k) : 0, entre = 1.5 * k;
+    const hDispo = zone.yBas - zone.yHaut - hM;
+    const hL = Math.min(0.55 * hbm, 11 * k, f.h * 0.12), g0 = Math.max(2 * zp, 0.6 * hL), larg = zone.l;
     const it = L.map(x => { const a = x.nw / x.nh, h = hL * Math.min(1, Math.sqrt(2 / a)); return { x, h, l: h * a, pr: al === 'charte' && !!x.principal }; }).sort((a, b) => (b.pr ? 1 : 0) - (a.pr ? 1 : 0));
     const total = (R) => R.reduce((t, i) => t + i.l, 0) + g0 * (R.length - 1) + (R.some(i => i.pr) && R.some(i => !i.pr) ? g0 : 0);
     let rangs = [it];
-    if (it.length >= 4 && total(it) > larg * 1.25) { let m = null; for (let i = 1; i < it.length; i++) { const v = Math.max(total(it.slice(0, i)), total(it.slice(i))); if (!m || v < m.v) m = { v, i }; } rangs = [it.slice(0, m.i), it.slice(m.i)]; }
-    const sc = Math.min(1, larg / Math.max(...rangs.map(total))), g = g0 * sc, hR = hL * sc, entre = 3 * k / 2;
-    const mention = texteBrut(P.partenairesMention || '').trim(), hM = mention ? Math.max(4.5, 3.6 * k) : 0;
-    let y = f.h - bas - rangs.length * hR - (rangs.length - 1) * entre;
-    const r2 = (v) => Math.round(v * 100) / 100, nouveaux = [], hautBande = y - (mention ? hM + 1 : 0) - 4 * k;
-    // bande blanche sur toute la largeur (fonds perdus compris) : les logos restent sur un fond clair et uni
-    nouveaux.push(FB.F({ x: -5, y: r2(hautBande), l: f.l + 10, h: r2(f.h - hautBande + 5), fond: 'blanc', verrou: true, autoPart: true, nom: 'Bande des partenaires' }),
-      FB.F({ x: r2(mx), y: r2(hautBande), l: r2(larg), h: 0.3, fond: 'bleu-pale', verrou: true, autoPart: true, nom: 'Filet des partenaires' }));
-    if (mention) nouveaux.push(FB.T({ x: r2(mx), y: r2(y - hM - 1), l: r2(larg), h: r2(hM), taille: 7, graisse: 500, couleur: 'gris-texte', valign: 'middle', align: al === 'gauche' ? 'left' : al === 'centre' ? 'center' : 'right', html: P.partenairesMention, nom: 'Mention partenaires', autoPart: true }));
+    if (it.length >= 4 && total(it) > larg * 1.25 && hDispo > 2 * hL * 0.6) { let m = null; for (let i = 1; i < it.length; i++) { const v = Math.max(total(it.slice(0, i)), total(it.slice(i))); if (!m || v < m.v) m = { v, i }; } rangs = [it.slice(0, m.i), it.slice(m.i)]; }
+    const hBesoin = rangs.length * hL + (rangs.length - 1) * entre;
+    const sc = Math.min(1, larg / Math.max(...rangs.map(total)), hDispo > 0 ? hDispo / hBesoin : 1), g = g0 * sc, hR = hL * sc;
+    const r2 = (v) => Math.round(v * 100) / 100, els = [];
+    let y = zone.yHaut + hM + Math.max(0, (hDispo - (rangs.length * hR + (rangs.length - 1) * entre)) / 2);
+    if (mention) els.push(FB.T(Object.assign({ x: r2(zone.x), y: r2(y - hM), l: r2(larg), h: r2(hM), taille: 7, graisse: 500, couleur: 'gris-texte', valign: 'middle', align: al === 'gauche' ? 'left' : al === 'centre' ? 'center' : 'right', html: P.partenairesMention, nom: 'Mention partenaires', champ: 'partenairesMention' }, marque)));
     let num = 0;
     for (const R of rangs) {
       const largeur = (Q) => Q.reduce((t, i) => t + i.l * sc, 0) + g * Math.max(0, Q.length - 1);
-      const poser = (Q, x) => { for (const i of Q) { const l = i.l * sc, h = i.h * sc; nouveaux.push(FB.LOGO({ role: 'partenaire', verrou: false, autoPart: true, pid: i.x.id, x: r2(x), y: r2(y + (hR - h) / 2), l: r2(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (++num) })); x += l + g; } };
+      const poser = (Q, x) => { for (const i of Q) { const l = i.l * sc, h = i.h * sc; els.push(FB.LOGO(Object.assign({ role: 'partenaire', verrou: false, pid: i.x.id, x: r2(x), y: r2(y + (hR - h) / 2), l: r2(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (++num) }, marque))); x += l + g; } };
       const Pr = R.filter(i => i.pr), A = R.filter(i => !i.pr);
-      if (al === 'gauche') poser(R, mx); else if (al === 'centre') poser(R, (f.l - largeur(R)) / 2);
-      else { poser(Pr, mx); poser(A, f.l - mx - largeur(A)); }
+      if (al === 'gauche') poser(R, zone.x); else if (al === 'centre') poser(R, zone.x + (larg - largeur(R)) / 2);
+      else { poser(Pr, zone.x); poser(A, zone.x + larg - largeur(A)); }
       y += hR + entre;
     }
-    pg.elements.push(...nouveaux);
+    return els;
+  }
+  /* Visuel de la création guidée qui a déjà sa bande : seuls les logos (et la mention) sont reposés, le reste de la page ne bouge pas */
+  function placerDansBande(d) {
+    const P = partenairesDe(d), L = listePart(P);
+    const ip = d.pages.findIndex(pg => pg.elements.some(e => e.gen && e.nom === 'Bande des partenaires')); if (ip < 0 || !L.length) return false;
+    const pg = d.pages[ip], bande = pg.elements.find(e => e.gen && e.nom === 'Bande des partenaires'), filet = pg.elements.find(e => e.gen && e.nom === 'Filet des partenaires');
+    const f = G.FORMATS[d.format], k = f.k || 1;
+    const dans = (e) => e.y >= bande.y - 0.5 && e.y < bande.y + bande.h && e !== bande && e !== filet;
+    const ancien = pg.elements.filter(e => dans(e) && ((e.type === 'logo' && e.role === 'partenaire') || e.champ === 'partenairesMention'));
+    const autres = pg.elements.filter(e => dans(e) && !ancien.includes(e) && !e.cache);   // coordonnées et QR code des bandes communes
+    const x0 = filet ? filet.x : bande.x + 9 * k, l0 = filet ? filet.l : bande.l - 18 * k;
+    const xG = autres.length ? Math.max(...autres.map(e => e.x + (e.l || 0))) + 4 * k : x0;
+    const bas = bande.y + bande.h - 5 - Math.max(6, 5 / k + 1.5) * k;
+    const els = poserPartenaires(d, P, { x: xG, l: x0 + l0 - xG, yHaut: (filet ? filet.y : bande.y) + 4 * k, yBas: bas }, { gen: true }, autres.length ? 'droite' : null);
+    pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
+    d.params.partenaires = P.partenaires; d.sigPied = GEN.signaturePied(recolter(d));
+    return true;
+  }
+  function placerPartenairesLibres(d) {
+    d.pages.forEach(pg => { pg.elements = pg.elements.filter(e => !e.autoPart); });
+    const P = d; if (!listePart(P).length) return;
+    const f = G.FORMATS[d.format], k = f.k || 1, n = d.pages.length;
+    const ip = n > 1 && (P.partenairesPage === 'verso' || P.partenairesPage === 'dos' || (f.type === 'depliant' && P.partenairesPage !== 'couverture')) ? n - 1 : 0;
+    const mx = Math.max(REGLES.margeSecurite + 3, 9 * k), bas = Math.max(REGLES.margeSecurite + 4, Math.max(6, 5 / k + 1.5) * k);
+    const bm = d.pages.flatMap(x => x.elements).find(e => e.type === 'logo' && e.role === 'blocmarque');
+    const hL = Math.min(0.55 * (bm ? dimsLogo(bm).h : 20), 11 * k, f.h * 0.12), mention = texteBrut(P.partenairesMention || '').trim();
+    const hZone = hL * (listePart(P).length >= 4 ? 2 : 1) + (mention ? Math.max(4.5, 3.6 * k) + 1 : 0) + 2, yHaut = f.h - bas - hZone, r2 = (v) => Math.round(v * 100) / 100;
+    const bandeTop = yHaut - 4 * k;
+    // bande blanche sur toute la largeur (fonds perdus compris) : les logos restent sur un fond clair et uni
+    d.pages[ip].elements.push(FB.F({ x: -5, y: r2(bandeTop), l: f.l + 10, h: r2(f.h - bandeTop + 5), fond: 'blanc', verrou: true, autoPart: true, nom: 'Bande des partenaires' }),
+      FB.F({ x: r2(mx), y: r2(bandeTop), l: r2(f.l - 2 * mx), h: 0.3, fond: 'bleu-pale', verrou: true, autoPart: true, nom: 'Filet des partenaires' }),
+      ...poserPartenaires(d, P, { x: mx, l: f.l - 2 * mx, yHaut, yBas: f.h - bas }, { autoPart: true }));
   }
   /* Un logo partenaire retiré de la page (Suppr, couper) sort aussi de la liste, sinon il reviendrait au prochain placement */
   function oublierPartenaires(elements) {
