@@ -19,6 +19,7 @@
   .illu-fiche .fiche em{height:18px;border-radius:6px;border:1.5px solid #CDD1E0}
   .illu-fiche .fiche strong{margin-top:auto;height:22px;width:60%;border-radius:7px;background:var(--bleu)}
   .illu-fiche .lecture{position:absolute;right:14px;top:92px;width:60px;height:60px;border-radius:16px;background:var(--cyan);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(31,110,133,.8)}
+  a.carte[target=_blank] .action::after{content:"↗"}
   .note{font-size:15px;line-height:1.5;color:var(--gris);margin:0}
 </style>
 </head>
@@ -49,7 +50,7 @@
       <h2 class="titre-section" id="titre-formulaires">Choisissez votre formulaire</h2>
       <div class="grille">
 
-        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/syren.html">
+        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/syren.html" target="_blank" rel="noopener" title="S'ouvre dans une nouvelle fenêtre">
           <div class="illu points"><div class="illu-video" aria-hidden="true"><div class="ecran"><div class="tete"></div></div><div class="etoile"><svg width="24" height="24" viewBox="0 0 24 24" fill="#F39200"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"></path></svg></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
           <div class="corps">
             <div class="ligne-titre"><div class="nom">Formulaire Syren</div><span class="pastille p-orange">Syren</span></div>
@@ -58,7 +59,7 @@
           </div>
         </a>
 
-        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/index.html?formulaire">
+        <a class="carte" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/index.html?formulaire" target="_blank" rel="noopener" title="S'ouvre dans une nouvelle fenêtre">
           <div class="illu"><div class="illu-fiche" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
           <div class="corps">
             <div class="ligne-titre"><div class="nom">Formulaire classique</div><span class="pastille p-cyan">Classique</span></div>
@@ -67,7 +68,7 @@
           </div>
         </a>
       </div>
-      <p class="note">Les formulaires s'ouvrent sur l'outil de gestion des vidéos Synthesia du réseau GRETA. Aucun compte n'est nécessaire.</p>
+      <p class="note">Les formulaires s'ouvrent dans une nouvelle fenêtre, sur l'outil de gestion des vidéos Synthesia du réseau GRETA. Aucun compte n'est nécessaire.</p>
     </section>
   </div>
 </main>
