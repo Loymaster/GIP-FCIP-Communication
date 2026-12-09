@@ -1089,9 +1089,9 @@
     if (barreTexte.dataset.pret) return;
     barreTexte.dataset.pret = '1';
     const b = (r, html, titre, fn) => { const x = el('button', { class: 'bt', type: 'button', 'data-r': r, title: titre, onclick: () => { fn(); majBarre(); } }); x.innerHTML = html; return x; };
-    const sel = (r, titre, opts, fn) => el('select', { 'data-r': r, title: titre, onchange: (ev) => { const v = ev.target.value; retourEditeur(); fn(v); majBarre(); } }, Object.entries(opts).map(([k, v]) => el('option', { value: k }, v)));
+    const sel = (r, titre, opts, fn) => el('select', { 'data-r': r, title: titre, onchange: (ev) => { const v = ev.target.value; retourEditeur(); fn(v); majBarre(); } }, (Array.isArray(opts) ? opts : Object.entries(opts)).map(([k, v]) => el('option', { value: k }, v)));   // tableau : l'ordre est garanti
     const num = (r, titre, lib, fn, pas = 0.5) => el('label', { class: 'bn', title: titre }, lib, el('input', { type: 'number', 'data-r': r, step: pas, min: 0, onchange: (ev) => { const v = ev.target.value; retourEditeur(); fn(v); majBarre(); } }));
-    const graisses = { '': 'Graisse…', 100: 'Fin', 300: 'Léger', 400: 'Normal', 500: 'Moyen', 700: 'Gras', 800: 'Extra-gras', 900: 'Noir' };
+    const graisses = [['', 'Graisse…'], ['100', 'Fin'], ['300', 'Léger'], ['400', 'Normal'], ['500', 'Moyen'], ['700', 'Gras'], ['800', 'Extra-gras'], ['900', 'Noir']];
     const couleurs = Object.assign({ '': 'Couleur…' }, Object.fromEntries(Object.entries(COULEURS).map(([k, v]) => [k, k + (v.etat ? ' (État)' : '')])));
     const groupe = (titre, ...enfants) => el('div', { class: 'groupe' }, el('span', { class: 'gt' }, titre), el('div', { class: 'gc' }, ...enfants));
     barreTexte.append(
@@ -1121,7 +1121,7 @@
         num('retrait', 'Retrait à gauche du paragraphe (mm)', 'Retrait', v => majLignes(p => { if (+v > 0) p.r = String(Math.round(v * 10) / 10); else delete p.r; })),
         num('av', 'Espace avant le paragraphe (mm)', 'Avant', v => majLignes(p => { if (v !== '' && +v >= 0) p.av = String(Math.round(v * 10) / 10); else delete p.av; })),
         num('ap', 'Espace après le paragraphe (mm)', 'Après', v => majLignes(p => { if (+v > 0) p.ap = String(Math.round(v * 10) / 10); else delete p.ap; })),
-        sel('interligne', 'Interligne du paragraphe', { '': 'Interligne…', 1: '1', 1.1: '1,1', 1.2: '1,2', 1.3: '1,3', 1.5: '1,5', 2: '2' }, v => majLignes(p => { if (v) p.h = v; else delete p.h; })),
+        sel('interligne', 'Interligne du paragraphe', [['', 'Interligne…'], ['1', '1'], ['1.1', '1,1'], ['1.2', '1,2'], ['1.3', '1,3'], ['1.5', '1,5'], ['2', '2']], v => majLignes(p => { if (v) p.h = v; else delete p.h; })),
         b('colonne', '⫼', 'Saut de colonne : ce paragraphe commence la colonne suivante (bloc en plusieurs colonnes)', () => majLignes(p => { if (p.k) delete p.k; else p.k = '1'; }))),
       el('div', { class: 'aide-bt' }));
     // les boutons ne prennent pas le focus : la sélection reste dans le texte
@@ -1162,6 +1162,11 @@
       barreTexte.querySelector('.aide-bt').textContent = oui ? 'Entrée : nouveau paragraphe · Maj + Entrée : à la ligne dans le même point · Tab / Maj + Tab : niveau · double clic : mot · triple clic : paragraphe · Échap : terminer'
         : 'Double-cliquez dans un texte pour le modifier : cette barre s’applique aux mots ou aux paragraphes sélectionnés.';
       if (oui) majBarre();
+      else {   // hors saisie : rien n'est affiché comme actif
+        barreTexte.querySelectorAll('select').forEach(x => { if (x.querySelector('option[value=""]')) x.value = ''; });
+        barreTexte.querySelectorAll('input').forEach(x => { x.value = ''; });
+        barreTexte.querySelectorAll('.actif').forEach(x => x.classList.remove('actif'));
+      }
     } else barreTexte.hidden = true;
   }
   document.addEventListener('selectionchange', () => {
