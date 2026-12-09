@@ -1787,10 +1787,14 @@
       const dans = (e) => e.y >= bande.y - 0.5 && e.y < bande.y + bande.h && e !== bande && e !== filet;
       const ancien = pg.elements.filter(e => dans(e) && estPart(e));
       const autres = pg.elements.filter(e => dans(e) && !ancien.includes(e) && !e.cache);   // coordonnées et QR code des bandes communes
-      const x0 = filet ? filet.x : bande.x + 9 * k, l0 = filet ? filet.l : bande.l - 18 * k;
+      // bornes horizontales : le filet, sinon la bande ramenée au format fini (elle déborde dans les fonds perdus) moins les marges
+      const x0 = filet ? filet.x : Math.max(bande.x, 0) + 9 * k, xMax = filet ? filet.x + filet.l : Math.min(bande.x + bande.l, f.l) - 9 * k;
       const xG = autres.length ? Math.max(...autres.map(e => e.x + (e.l || 0))) + 4 * k : x0;
-      const bas = bande.y + bande.h - 5 - Math.max(6, 5 / k + 1.5) * k;
-      const els = poserPartenaires(d, P, { x: xG, l: x0 + l0 - xG, yHaut: (filet ? filet.y : bande.y) + 4 * k, yBas: bas }, { gen: true }, autres.length ? 'droite' : null);
+      // bornes verticales : celles des logos en place (la hauteur de la rangée ne change pas), sinon celles de la bande
+      const vieux = ancien.filter(e => e.type === 'logo'), men = ancien.find(e => e.champ === 'partenairesMention');
+      const yHaut = vieux.length ? (men ? men.y : Math.min(...vieux.map(e => e.y))) : (filet ? filet.y : bande.y) + 4 * k;
+      const yBas = vieux.length ? Math.max(...vieux.map(e => e.y + dimsLogo(e).h)) : Math.min(bande.y + bande.h, f.h + 5) - 5 - Math.max(6, 5 / k + 1.5) * k;
+      const els = poserPartenaires(d, P, { x: xG, l: xMax - xG, yHaut, yBas }, { gen: true }, autres.length ? 'droite' : null);
       pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
     } else {
       // logos déjà posés sans bande (pied de page, mise en page retouchée) : on les reprend là où ils sont, dans la même hauteur
