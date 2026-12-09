@@ -680,6 +680,7 @@
       el('div', { class: 'actions-element' },
         ic(groupe ? '⊟' : '⊞', groupe ? 'Dégrouper' : 'Grouper (⌘G)', () => grouperSelection(!groupe)),
         ic('⧉', 'Dupliquer (⌘D)', () => dupliquerSelection()),
+        ic('⎘', 'Copier (⌘C), puis coller ici ou dans un autre support (⌘V)', () => copierSelection()),
         ic('⤒', 'Premier plan', () => ordreSelection(1)), ic('⤓', 'Arrière-plan', () => ordreSelection(-1)),
         ic('🔒', 'Verrouiller', () => { memoriser(); L.forEach(x => x.e.verrou = true); toutRendre(); }),
         ic('🗑', 'Supprimer (Suppr)', () => supprimerSelection(), 'danger')),
@@ -708,6 +709,45 @@
     L.forEach(x => { const c = JSON.parse(JSON.stringify(x.e)); c.id = 'e' + Math.random().toString(36).slice(2, 9); c.x += 5; c.y += 5; c.verrou = false;
       if (c.groupe) c.groupe = gs[c.groupe] = gs[c.groupe] || 'g' + Math.random().toString(36).slice(2, 8); x.page.elements.push(c); ids.push(c.id); });
     choisirSelection(ids); toutRendre();
+  }
+  /* Presse-papiers de l'atelier : copier / couper / coller des éléments, y compris d'un support ou d'un projet à l'autre.
+     Gardé en mémoire (et dans sessionStorage pour survivre à un rechargement de l'onglet), avec les photos du document qu'il utilise. */
+  let presse = null;
+  try { presse = JSON.parse(sessionStorage.getItem('atelier-presse-papiers') || 'null'); } catch (e) { presse = null; }
+  const cleSource = () => (etat.support ? etat.support.id : 'visuel') + ':' + etat.page;
+  function copierSelection(couper) {
+    const L = idsSelection().map(trouver).filter(Boolean); if (!L.length) return false;
+    const elements = JSON.parse(JSON.stringify(L.map(x => x.e)));
+    const ids = new Set(elements.filter(e => e.photo).map(e => e.photo)), images = (etat.doc.images || []).filter(im => ids.has(im.id));
+    presse = { elements, images: JSON.parse(JSON.stringify(images)), source: cleSource(), collages: 0 };
+    try { sessionStorage.setItem('atelier-presse-papiers', JSON.stringify(presse)); } catch (e) { /* trop lourd : reste en mémoire */ }
+    if (couper) { const V = L.filter(x => !x.e.verrou); memoriser(); V.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; toutRendre(); }
+    toast(`${L.length > 1 ? L.length + ' éléments copiés' : 'Élément copié'}${couper ? ' (coupé)' : ''} : ⌘ / Ctrl + V pour coller, ici ou dans un autre support.`);
+    return true;
+  }
+  function collerSelection() {
+    if (!presse || !presse.elements || !presse.elements.length) return false;
+    memoriser();
+    const f = fmt(), pg = pageCourante(), gs = {}, ids = [];
+    // photos du document d'origine qui manquent ici
+    const imgs = etat.doc.images = etat.doc.images || [];
+    for (const im of presse.images || []) if (!imgs.some(x => x.id === im.id)) imgs.push(JSON.parse(JSON.stringify(im)));
+    const memePage = presse.source === cleSource(); presse.collages = (presse.collages || 0) + 1;
+    const dec = memePage ? 5 * presse.collages : 0;
+    const L = JSON.parse(JSON.stringify(presse.elements));
+    L.forEach(c => {
+      c.id = 'e' + Math.random().toString(36).slice(2, 9); c.verrou = false; delete c.cache;
+      ['gen', 'champ', 'liste', 'rang', 'part', 'derive', 'pile', 'exemple', 'tailleBase', 'lPile'].forEach(k => delete c[k]);
+      c.touche = true; c.x += dec; c.y += dec;
+      if (c.groupe) c.groupe = gs[c.groupe] = gs[c.groupe] || 'g' + Math.random().toString(36).slice(2, 8);
+    });
+    // l'ensemble reste dans la page (format plus petit, par exemple)
+    const B = L.map(boite), X = Math.min(...B.map(b => b.x)), Y = Math.min(...B.map(b => b.y)), X2 = Math.max(...B.map(b => b.x2)), Y2 = Math.max(...B.map(b => b.y2));
+    const dx = X2 > f.l ? Math.max(f.l - X2, -X) : (X < 0 ? -X : 0), dy = Y2 > f.h ? Math.max(f.h - Y2, -Y) : (Y < 0 ? -Y : 0);
+    L.forEach(c => { c.x = Math.round((c.x + dx) * 100) / 100; c.y = Math.round((c.y + dy) * 100) / 100; pg.elements.push(c); ids.push(c.id); });
+    try { sessionStorage.setItem('atelier-presse-papiers', JSON.stringify(presse)); } catch (e) { /* reste en mémoire */ }
+    choisirSelection(ids); toutRendre();
+    return true;
   }
   function supprimerSelection() {
     const L = idsSelection().map(trouver).filter(x => x && !x.e.verrou); if (!L.length) return;
@@ -831,6 +871,12 @@
     if (cmd && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? retablir() : annuler(); return; }
     if (cmd && ev.key.toLowerCase() === 'a' && !ev.shiftKey) {   // tout sélectionner sur la page (sauf verrouillés et masqués)
       ev.preventDefault(); choisirSelection(pageCourante().elements.filter(e => !e.verrou && !e.cache).map(e => e.id)); toutRendre(); return;
+    }
+    if (cmd && !ev.shiftKey && !ev.altKey && ['c', 'x', 'v'].includes(ev.key.toLowerCase())) {
+      const k = ev.key.toLowerCase();
+      if (window.getSelection && String(window.getSelection()).trim() && k !== 'v') return;   // texte sélectionné dans l'interface : copie normale
+      if (k === 'v' ? collerSelection() : copierSelection(k === 'x')) ev.preventDefault();
+      return;
     }
     if (selectionMultiple()) {
       if (ev.key === 'Escape') { etat.multi = []; etat.selection = null; toutRendre(); return; }
@@ -1828,7 +1874,7 @@
     // actions courantes en icônes, étiquette au survol
     const ic = (symbole, tip, fn, cls = '') => el('button', { class: 'btn icone-action ' + cls, 'data-tip': tip, 'aria-label': tip, onclick: fn }, symbole);
     if (!e.verrou) ajouterA(z, el('div', { class: 'actions-element' },
-      ic('⤒', 'Premier plan', () => ordre(t, 1)), ic('⤓', 'Arrière-plan', () => ordre(t, -1)), ic('⧉', 'Dupliquer (⌘D)', () => dupliquer(t)),
+      ic('⤒', 'Premier plan', () => ordre(t, 1)), ic('⤓', 'Arrière-plan', () => ordre(t, -1)), ic('⧉', 'Dupliquer (⌘D)', () => dupliquer(t)), ic('⎘', 'Copier (⌘C), puis coller ici ou dans un autre support (⌘V)', () => copierSelection()),
       ic('🔒', 'Verrouiller : empêche tout déplacement accidentel', () => { memoriser(); e.verrou = true; toutRendre(); }),
       ic('◌', 'Masquer sans supprimer (non exporté)', () => { memoriser(); e.cache = true; etat.selection = null; toutRendre(); }),
       ic('🗑', 'Supprimer (Suppr)', () => supprimer(t), 'danger')));
@@ -2493,7 +2539,8 @@
         '⌘ / Ctrl / Maj + clic : ajouter ou retirer un élément de la sélection (aussi dans la liste des calques). Glisser dans le vide : cadre de sélection. ⌘ / Ctrl + A : tout sélectionner.',
         'Glisser l’un des éléments sélectionnés déplace l’ensemble ; les flèches aussi.',
         'Panneau de droite : aligner les éléments entre eux, les répartir à espaces égaux, aligner l’ensemble sur la zone de sécurité, dupliquer, verrouiller, supprimer, changer de plan.',
-        'Grouper : ⌘ / Ctrl + G (dégrouper : ⌘ / Ctrl + Maj + G). Un clic sur un membre sélectionne tout le groupe ; le double-clic modifie toujours le texte visé.'),
+        'Grouper : ⌘ / Ctrl + G (dégrouper : ⌘ / Ctrl + Maj + G). Un clic sur un membre sélectionne tout le groupe ; le double-clic modifie toujours le texte visé.',
+        'Copier : ⌘ / Ctrl + C (couper : ⌘ / Ctrl + X), puis ⌘ / Ctrl + V pour coller, sur la même page, sur une autre page ou dans un autre support (ouvert par « Supports » ou « Projets »). Les éléments gardent leur place ; dans un format plus petit, ils sont ramenés dans la page. Collés sur la même page, ils sont décalés de 5 mm.'),
       S('Photos, pictogrammes et formes',
         'Glissez une image depuis le Finder sur le visuel pour l’ajouter. Les photos du kit sont allégées (1600 px) : pour une affiche A3, importez l’original haute définition. Vérifiez les droits (licence, droit à l’image).',
         'Recadrer : Alt + glisser la photo dans son cadre, molette pour zoomer, Échap pour terminer.',
