@@ -395,7 +395,9 @@
       case 'logo': d.append(el('img', { src: srcLogo(e) || '', alt: '', draggable: 'false' })); break;
       case 'qr': d.style.height = e.l + 'mm'; d.innerHTML = qrSvg(e.texte, e.couleur, e.fond, e.marge ?? 2); break;
     }
-    if (interactif && etat.selection === e.id) {
+    const multi = interactif && selectionMultiple();
+    if (multi && multi.includes(e.id)) d.classList.add('multi');
+    else if (interactif && etat.selection === e.id) {
       d.classList.add('selection');
       if (!e.verrou) d.append(el('div', { class: 'poignee', 'data-poignee': '1' }));
     }
@@ -440,6 +442,8 @@
     if (zone.scrollTop !== haut) zone.scrollTop = haut;
     if (zone.scrollLeft !== gauche) zone.scrollLeft = gauche;
     $('#niveau-zoom').textContent = Math.round(z * 100) + ' %';
+    $('#vue-lib').textContent = `${f.court || f.nom} · ${Math.round(z * 100)} %`;
+    $('#b-vue').title = (etat.projet ? `Projet « ${etat.projet.nom} » : changer de support. ` : '') + 'Zoom et repères.';
     $('#info-format').textContent = `${f.nom} · format fini ${f.l} × ${f.h} mm · fonds perdus ${b} mm` + (f.pli ? ` · pli à ${f.pli} mm` : '');
   }
 
@@ -447,7 +451,7 @@
     document.body.classList.toggle('mode-simple', etat.mode === 'simple');
     document.body.classList.toggle('mode-expert', etat.mode === 'expert');
     document.querySelectorAll('#bascule-mode button').forEach(b => b.classList.toggle('actif', b.dataset.mode === etat.mode));
-    rendrePlan(); rendreInspecteur(); rendreProjet(); rendreCalques(); rendreBarreProjet(); montrerBarre(!!etat.edition);
+    rendrePlan(); rendreInspecteur(); rendreProjet(); accordeons($('#panneau-projet'), 'gauche'); rendreCalques(); rendreBarreProjet(); montrerBarre(!!etat.edition);
     clearTimeout(toutRendre.t); toutRendre.t = setTimeout(controler, 150);
     sauverLocal();
   }
@@ -514,12 +518,43 @@
       if (cadre && cadre.dataset.id === etat.edition && !ev.target.closest('[data-poignee]')) { ev.preventDefault(); curseurAuPlusPres(ev); return; }
       terminerEdition();
     }
-    const pageEl = ev.target.closest('.page'); if (!pageEl) return;
+    const pageEl = ev.target.closest('.page');
+    if (!pageEl) {   // clic sur le fond gris : tout désélectionner
+      if (!(ev.metaKey || ev.ctrlKey || ev.shiftKey)) { const avant = idsSelection(); if (avant.length) { etat.selection = null; etat.multi = []; avant.forEach(redessiner); rendreInspecteur(); rendreCalques(); } }
+      return;
+    }
     etat.page = +pageEl.dataset.page;
     const eEl = cibleSous(ev);
-    if (!eEl) { const avant = etat.selection; etat.selection = null; if (avant) { redessiner(avant); rendreInspecteur(); rendreCalques(); } return; }
+    const ajout = ev.metaKey || ev.ctrlKey || ev.shiftKey;
+    if (!eEl) {
+      // clic dans le vide : on désélectionne et on peut tracer un cadre de sélection (lasso)
+      const avant = idsSelection(); if (!ajout) { etat.selection = null; etat.multi = []; if (avant.length) { avant.forEach(redessiner); rendreInspecteur(); rendreCalques(); } }
+      geste = { mode: 'lasso', x0: ev.clientX, y0: ev.clientY, pageEl, base: ajout ? avant : [], memo: false };
+      ev.preventDefault(); return;
+    }
     const t = trouver(eEl.dataset.id); if (!t) return;
-    const deja = etat.selection === t.e.id, avant = etat.selection;
+    if (ajout) {   // ⌘ / Ctrl / Maj + clic : ajoute ou retire l'élément (ou son groupe) de la sélection
+      const ids = membresGroupe(t.e), avant = idsSelection(), dedans = ids.every(i => avant.includes(i));
+      const nouv = dedans ? avant.filter(i => !ids.includes(i)) : avant.concat(ids);
+      choisirSelection(nouv, dedans ? nouv[nouv.length - 1] : t.e.id);
+      new Set(avant.concat(nouv)).forEach(redessiner); rendreInspecteur(); rendreCalques();
+      ev.preventDefault(); return;
+    }
+    const multi = selectionMultiple();
+    if (multi && multi.includes(t.e.id)) {   // glisser un élément de la sélection déplace tout l'ensemble
+      if (etat.recadrage) { const r0 = etat.recadrage; etat.recadrage = null; redessiner(r0); }
+      geste = { mode: 'deplacer', x0: ev.clientX, y0: ev.clientY, e: t.e, ex: t.e.x, ey: t.e.y, memo: false, autres: multi.map(trouver).filter(x => x && x.e !== t.e && !x.e.verrou).map(x => ({ e: x.e, x: x.e.x, y: x.e.y })) };
+      if (t.e.verrou) { geste.e = null; }
+      ev.preventDefault(); return;
+    }
+    if (t.e.groupe) {   // un clic sur un membre d'un groupe sélectionne tout le groupe
+      const avant = idsSelection(), ids = membresGroupe(t.e);
+      choisirSelection(ids, t.e.id); new Set(avant.concat(ids)).forEach(redessiner); rendreInspecteur(); rendreCalques();
+      geste = { mode: 'deplacer', x0: ev.clientX, y0: ev.clientY, e: t.e.verrou ? null : t.e, ex: t.e.x, ey: t.e.y, memo: false, autres: ids.map(trouver).filter(x => x && x.e !== t.e && !x.e.verrou).map(x => ({ e: x.e, x: x.e.x, y: x.e.y })) };
+      ev.preventDefault(); return;
+    }
+    const deja = etat.selection === t.e.id && !multi, avant = etat.selection;
+    if (multi) { etat.multi = []; multi.forEach(redessiner); }
     etat.selection = t.e.id;
     if (etat.recadrage && etat.recadrage !== t.e.id) { const r0 = etat.recadrage; etat.recadrage = null; redessiner(r0); }
     if (!deja) { if (avant) redessiner(avant); redessiner(t.e.id); rendreInspecteur(); rendreCalques(); }
@@ -539,13 +574,17 @@
     const k = 1 / (PX * etat.zoom);
     let dx = (ev.clientX - geste.x0) * k, dy = (ev.clientY - geste.y0) * k;
     if (!geste.memo && Math.abs(dx) + Math.abs(dy) < 0.5) return;
+    if (geste.mode === 'lasso') { if (!geste.memo && Math.abs(dx) + Math.abs(dy) < 1) return; geste.memo = true; dessinerLasso(ev); return; }
     if (!geste.memo) { clicEntree = null; memoriser(); geste.memo = true; if (geste.mode !== 'cadrer') { delete geste.e.pile; geste.e.touche = true; } }
     const e = geste.e, pas = ev.altKey ? 0.1 : 0.5, arr = (v) => Math.round(v / pas) * pas;
     let guides = null;
     if (geste.mode === 'cadrer') { e.dx = Math.round((geste.dx0 + dx) * 10) / 10; e.dy = Math.round((geste.dy0 + dy) * 10) / 10; }
     else if (geste.mode === 'deplacer') {
-      e.x = arr(geste.ex + dx); e.y = arr(geste.ey + dy);
-      if (!ev.altKey) guides = aimanter(e);
+      if (e) { e.x = arr(geste.ex + dx); e.y = arr(geste.ey + dy); if (!ev.altKey && !geste.autres) guides = aimanter(e); }
+      if (geste.autres) {   // l'ensemble suit le même déplacement
+        const ddx = e ? e.x - geste.ex : arr(dx), ddy = e ? e.y - geste.ey : arr(dy);
+        for (const o of geste.autres) { o.e.x = Math.round((o.x + ddx) * 100) / 100; o.e.y = Math.round((o.y + ddy) * 100) / 100; delete o.e.pile; o.e.touche = true; const n = document.querySelector(`.page[data-page="${etat.page}"] .el[data-id="${o.e.id}"]`); if (n) n.replaceWith(rendreElement(o.e, etat.doc.fondsPerdus, true)); }
+      }
     }
     else {
       const garder = e.type === 'logo' || e.type === 'qr' || e.type === 'icone' || ev.shiftKey;
@@ -554,7 +593,7 @@
       else if (garder) e.h = Math.max(2, arr(geste.eh * e.l / geste.el));
       else e.h = Math.max(2, arr(geste.eh + dy));
     }
-    const node = document.querySelector(`.page[data-page="${etat.page}"] .el[data-id="${e.id}"]`);
+    const node = e && document.querySelector(`.page[data-page="${etat.page}"] .el[data-id="${e.id}"]`);
     if (node) { node.replaceWith(rendreElement(e, etat.doc.fondsPerdus, true)); }
     const pageEl = document.querySelector(`.page[data-page="${etat.page}"]`);
     if (pageEl) {
@@ -575,7 +614,110 @@
     if (sy) e.y = Math.round((e.y + sy.d) * 100) / 100;
     return { x: sx ? [sx.c] : [], y: sy ? [sy.c] : [] };
   }
-  window.addEventListener('pointerup', () => { if (geste) { const m = geste.memo; geste = null; if (m) toutRendre(); } });
+  window.addEventListener('pointerup', (ev) => {
+    if (!geste) return;
+    const g = geste; geste = null;
+    if (g.mode === 'lasso') { if (g.memo) finirLasso(g, ev); return; }
+    if (g.memo) toutRendre();
+  });
+  /* ----- Sélection multiple ----- */
+  function selectionMultiple() { return etat.multi && etat.multi.length > 1 ? etat.multi : null; }
+  function idsSelection() { return selectionMultiple() ? etat.multi.slice() : (etat.selection ? [etat.selection] : []); }
+  function membresGroupe(e) { return e.groupe ? pageCourante().elements.filter(x => x.groupe === e.groupe).map(x => x.id) : [e.id]; }
+  function choisirSelection(ids, principal) {
+    ids = [...new Set(ids)]; etat.multi = ids.length > 1 ? ids : [];
+    etat.selection = ids.includes(principal) ? principal : (ids[ids.length - 1] || null);
+  }
+  function rectLasso(g, ev) { return { x: Math.min(g.x0, ev.clientX), y: Math.min(g.y0, ev.clientY), x2: Math.max(g.x0, ev.clientX), y2: Math.max(g.y0, ev.clientY) }; }
+  function dessinerLasso(ev) {
+    let c = document.getElementById('lasso'); if (!c) { c = el('div', { id: 'lasso' }); document.body.append(c); }
+    const r = rectLasso(geste, ev); Object.assign(c.style, { left: r.x + 'px', top: r.y + 'px', width: (r.x2 - r.x) + 'px', height: (r.y2 - r.y) + 'px' });
+  }
+  function finirLasso(g, ev) {
+    const c = document.getElementById('lasso'); if (c) c.remove();
+    const r = rectLasso(g, ev), pageEl = g.pageEl; if (!pageEl) return;
+    const ip = +pageEl.dataset.page, pg = etat.doc.pages[ip]; etat.page = ip;
+    // les éléments touchés par le cadre (sauf verrouillés et masqués), groupes complets
+    const ids = [];
+    pageEl.querySelectorAll('.el[data-id]').forEach(n => {
+      const e = pg.elements.find(x => x.id === n.dataset.id); if (!e || e.verrou || e.cache) return;
+      const q = n.getBoundingClientRect();
+      if (q.right >= r.x && q.left <= r.x2 && q.bottom >= r.y && q.top <= r.y2) ids.push(...membresGroupe(e));
+    });
+    choisirSelection(g.base.concat(ids)); toutRendre();
+  }
+  // Aligne ou répartit les éléments sélectionnés les uns par rapport aux autres
+  function alignerSelection(mode) {
+    const L = idsSelection().map(trouver).filter(x => x && !x.e.verrou).map(x => x.e); if (L.length < 2) return;
+    memoriser();
+    const B = L.map(boite), X = Math.min(...B.map(b => b.x)), Y = Math.min(...B.map(b => b.y)), X2 = Math.max(...B.map(b => b.x2)), Y2 = Math.max(...B.map(b => b.y2));
+    const r2 = (v) => Math.round(v * 100) / 100;
+    L.forEach((e, i) => {
+      const b = B[i], l = b.x2 - b.x, h = b.y2 - b.y;
+      if (mode === 'g') e.x = r2(X); if (mode === 'd') e.x = r2(X2 - l); if (mode === 'c') e.x = r2((X + X2) / 2 - l / 2);
+      if (mode === 'h') e.y = r2(Y); if (mode === 'b') e.y = r2(Y2 - h); if (mode === 'm') e.y = r2((Y + Y2) / 2 - h / 2);
+      delete e.pile; e.touche = true;
+    });
+    if (mode === 'rh' || mode === 'rv') {   // répartir : espaces égaux entre les éléments
+      const hz = mode === 'rh', o = L.map((e, i) => ({ e, b: B[i] })).sort((a, b) => hz ? a.b.x - b.b.x : a.b.y - b.b.y);
+      const total = o.reduce((s, x) => s + (hz ? x.b.x2 - x.b.x : x.b.y2 - x.b.y), 0), ecart = ((hz ? X2 - X : Y2 - Y) - total) / (o.length - 1);
+      let pos = hz ? X : Y;
+      o.forEach(x => { if (hz) x.e.x = r2(pos); else x.e.y = r2(pos); pos += (hz ? x.b.x2 - x.b.x : x.b.y2 - x.b.y) + ecart; });
+    }
+    toutRendre();
+  }
+  function grouperSelection(oui) {
+    const L = idsSelection().map(trouver).filter(Boolean); if (!L.length) return;
+    memoriser(); const g = 'g' + Math.random().toString(36).slice(2, 8);
+    L.forEach(x => { if (oui) x.e.groupe = g; else delete x.e.groupe; });
+    toast(oui ? `${L.length} éléments groupés : un clic sur l’un sélectionne le groupe, ⌘ / Ctrl + clic pour l’ajouter à une sélection.` : 'Groupe défait.');
+    toutRendre();
+  }
+  function inspecteurMultiple(z) {
+    const L = idsSelection().map(trouver).filter(Boolean), groupe = L.length && L[0].e.groupe && L.every(x => x.e.groupe === L[0].e.groupe);
+    const ic = (symbole, tip, fn, cls = '') => el('button', { class: 'btn icone-action ' + cls, 'data-tip': tip, 'aria-label': tip, onclick: fn }, symbole);
+    ajouterA(z, el('h2', { class: 'fixe' }, `${L.length} éléments sélectionnés` + (groupe ? ' · groupe' : '')),
+      el('div', { class: 'actions-element' },
+        ic(groupe ? '⊟' : '⊞', groupe ? 'Dégrouper' : 'Grouper (⌘G)', () => grouperSelection(!groupe)),
+        ic('⧉', 'Dupliquer (⌘D)', () => dupliquerSelection()),
+        ic('⤒', 'Premier plan', () => ordreSelection(1)), ic('⤓', 'Arrière-plan', () => ordreSelection(-1)),
+        ic('🔒', 'Verrouiller', () => { memoriser(); L.forEach(x => x.e.verrou = true); toutRendre(); }),
+        ic('🗑', 'Supprimer (Suppr)', () => supprimerSelection(), 'danger')),
+      el('div', { class: 'champ' }, el('span', { class: 'note' }, 'Aligner les éléments entre eux'),
+        el('div', { class: 'barre-outils' }, [['g', '⇤', 'Bords gauches'], ['c', '↔', 'Centres (horizontal)'], ['d', '⇥', 'Bords droits'], ['h', '⤒', 'Hauts'], ['m', '↕', 'Milieux (vertical)'], ['b', '⤓', 'Bas']]
+          .map(([k, sy, tip]) => el('button', { class: 'btn', 'data-tip': tip, 'aria-label': tip, onclick: () => alignerSelection(k) }, sy)))),
+      L.length > 2 ? el('div', { class: 'champ' }, el('span', { class: 'note' }, 'Répartir avec des espaces égaux'),
+        el('div', { class: 'barre-outils' }, el('button', { class: 'btn', onclick: () => alignerSelection('rh') }, '⟷ Horizontalement'), el('button', { class: 'btn', onclick: () => alignerSelection('rv') }, '↕ Verticalement'))) : null,
+      el('div', { class: 'champ' }, el('span', { class: 'note' }, 'Aligner l’ensemble sur la zone de sécurité'), barreAlignementEnsemble()));
+  }
+  function barreAlignementEnsemble() {
+    const f = fmt(), m = REGLES.margeSecurite;
+    const deplacer = (k) => {
+      const L = idsSelection().map(trouver).filter(x => x && !x.e.verrou).map(x => x.e); if (!L.length) return;
+      memoriser(); const B = L.map(boite), X = Math.min(...B.map(b => b.x)), Y = Math.min(...B.map(b => b.y)), X2 = Math.max(...B.map(b => b.x2)), Y2 = Math.max(...B.map(b => b.y2));
+      const dx = { g: m - X, c: (f.l - (X2 - X)) / 2 - X, d: f.l - m - X2 }[k] ?? 0, dy = { h: m - Y, m: (f.h - (Y2 - Y)) / 2 - Y, b: f.h - m - Y2 }[k] ?? 0;
+      L.forEach(e => { e.x = Math.round((e.x + dx) * 100) / 100; e.y = Math.round((e.y + dy) * 100) / 100; delete e.pile; e.touche = true; });
+      toutRendre();
+    };
+    return el('div', { class: 'barre-outils' }, [['g', '⇤', 'À gauche'], ['c', '↔', 'Centrer horizontalement'], ['d', '⇥', 'À droite'], ['h', '⤒', 'En haut'], ['m', '↕', 'Centrer verticalement'], ['b', '⤓', 'En bas']]
+      .map(([k, sy, tip]) => el('button', { class: 'btn', 'data-tip': tip, 'aria-label': tip, onclick: () => deplacer(k) }, sy)));
+  }
+  function dupliquerSelection() {
+    const L = idsSelection().map(trouver).filter(Boolean); if (!L.length) return;
+    memoriser(); const gs = {}, ids = [];
+    L.forEach(x => { const c = JSON.parse(JSON.stringify(x.e)); c.id = 'e' + Math.random().toString(36).slice(2, 9); c.x += 5; c.y += 5; c.verrou = false;
+      if (c.groupe) c.groupe = gs[c.groupe] = gs[c.groupe] || 'g' + Math.random().toString(36).slice(2, 8); x.page.elements.push(c); ids.push(c.id); });
+    choisirSelection(ids); toutRendre();
+  }
+  function supprimerSelection() {
+    const L = idsSelection().map(trouver).filter(x => x && !x.e.verrou); if (!L.length) return;
+    memoriser(); L.forEach(x => x.page.elements.splice(x.page.elements.indexOf(x.e), 1)); etat.selection = null; etat.multi = []; toutRendre();
+  }
+  function ordreSelection(sens) {
+    const L = idsSelection().map(trouver).filter(Boolean); if (!L.length) return;
+    memoriser(); const E = L[0].page.elements, garde = E.filter(e => L.some(x => x.e === e)), autres = E.filter(e => !garde.includes(e));
+    E.length = 0; E.push(...(sens > 0 ? autres.concat(garde) : garde.concat(autres))); toutRendre();
+  }
 
   $('#plan').addEventListener('wheel', (ev) => {
     if (!etat.recadrage) return;
@@ -687,7 +829,20 @@
     if (ev.key === 'Escape' && etat.recadrage) { etat.recadrage = null; toutRendre(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     if (cmd && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? retablir() : annuler(); return; }
+    if (cmd && ev.key.toLowerCase() === 'a' && !ev.shiftKey) {   // tout sélectionner sur la page (sauf verrouillés et masqués)
+      ev.preventDefault(); choisirSelection(pageCourante().elements.filter(e => !e.verrou && !e.cache).map(e => e.id)); toutRendre(); return;
+    }
+    if (selectionMultiple()) {
+      if (ev.key === 'Escape') { etat.multi = []; etat.selection = null; toutRendre(); return; }
+      if (cmd && ev.key.toLowerCase() === 'd') { ev.preventDefault(); dupliquerSelection(); return; }
+      if (cmd && ev.key.toLowerCase() === 'g') { ev.preventDefault(); grouperSelection(!ev.shiftKey); return; }
+      if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); supprimerSelection(); return; }
+      const pas = ev.shiftKey ? 5 : 0.5, d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[ev.key];
+      if (d) { ev.preventDefault(); memoriser(); idsSelection().map(trouver).forEach(x => { if (x && !x.e.verrou) { delete x.e.pile; x.e.touche = true; x.e.x += d[0]; x.e.y += d[1]; } }); toutRendre(); }
+      return;
+    }
     const t = etat.selection && trouver(etat.selection); if (!t) return;
+    if (cmd && ev.key.toLowerCase() === 'g' && t.e.groupe && ev.shiftKey) { ev.preventDefault(); grouperSelection(false); return; }
     if (cmd && ev.key.toLowerCase() === 'd') { ev.preventDefault(); dupliquer(t); return; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && !t.e.verrou) { ev.preventDefault(); supprimer(t); return; }
     const pas = ev.shiftKey ? 5 : 0.5;
@@ -1122,8 +1277,7 @@
         num('av', 'Espace avant le paragraphe (mm)', 'Avant', v => majLignes(p => { if (v !== '' && +v >= 0) p.av = String(Math.round(v * 10) / 10); else delete p.av; })),
         num('ap', 'Espace après le paragraphe (mm)', 'Après', v => majLignes(p => { if (+v > 0) p.ap = String(Math.round(v * 10) / 10); else delete p.ap; })),
         sel('interligne', 'Interligne du paragraphe', [['', 'Interligne…'], ['1', '1'], ['1.1', '1,1'], ['1.2', '1,2'], ['1.3', '1,3'], ['1.5', '1,5'], ['2', '2']], v => majLignes(p => { if (v) p.h = v; else delete p.h; })),
-        b('colonne', '⫼', 'Saut de colonne : ce paragraphe commence la colonne suivante (bloc en plusieurs colonnes)', () => majLignes(p => { if (p.k) delete p.k; else p.k = '1'; }))),
-      el('div', { class: 'aide-bt' }));
+        b('colonne', '⫼', 'Saut de colonne : ce paragraphe commence la colonne suivante (bloc en plusieurs colonnes)', () => majLignes(p => { if (p.k) delete p.k; else p.k = '1'; }))));
     // les boutons ne prennent pas le focus : la sélection reste dans le texte
     barreTexte.addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
   }
@@ -1157,10 +1311,8 @@
   function montrerBarre(oui) {
     // Comme un ruban : toujours à sa place en mode expert (rien ne se décale), active seulement pendant la saisie
     if (etat.mode === 'expert') {
-      construireBarre(); barreTexte.hidden = false; barreTexte.style.top = ($('#barre-pages').offsetHeight || 0) + 'px';
+      construireBarre(); barreTexte.hidden = false; barreTexte.style.top = '0px';
       barreTexte.classList.toggle('inactif', !oui);
-      barreTexte.querySelector('.aide-bt').textContent = oui ? 'Entrée : nouveau paragraphe · Maj + Entrée : à la ligne dans le même point · Tab / Maj + Tab : niveau · double clic : mot · triple clic : paragraphe · Échap : terminer'
-        : 'Double-cliquez dans un texte pour le modifier : cette barre s’applique aux mots ou aux paragraphes sélectionnés.';
       if (oui) majBarre();
       else {   // hors saisie : rien n'est affiché comme actif
         barreTexte.querySelectorAll('select').forEach(x => { if (x.querySelector('option[value=""]')) x.value = ''; });
@@ -1195,6 +1347,20 @@
   const sansEnveloppe = (e) => (e.enveloppe === 'mark' ? (e.html || '').replace(/^<mark>/, '').replace(/<\/mark>$/, '') : (e.html || ''));
   const avecEnveloppe = (e, h) => (e.enveloppe === 'mark' ? '<mark>' + h + '</mark>' : h);
 
+  /* ----- Accordéons : chaque titre h2 (sauf .fixe) ouvre ou ferme sa partie ; l'état est retenu ----- */
+  const ETAT_ACC = (() => { try { return JSON.parse(localStorage.getItem('atelier-accordeons') || '{}'); } catch (e) { return {}; } })();
+  function accordeons(z, cle, defaut = () => true) {
+    const titre = (n) => n && n.nodeName === 'H2' && !n.classList.contains('fixe');
+    [...z.children].filter(titre).forEach((h, i) => {
+      const nom = h.textContent.trim(), k = cle + ':' + nom;
+      const d = el('details', { class: 'acc' }, el('summary', {}, nom));
+      d.open = k in ETAT_ACC ? ETAT_ACC[k] : defaut(nom, i);
+      let n = h.nextSibling;
+      while (n && !titre(n)) { const x = n.nextSibling; d.append(n); n = x; }
+      h.replaceWith(d);
+      d.addEventListener('toggle', () => { ETAT_ACC[k] = d.open; try { localStorage.setItem('atelier-accordeons', JSON.stringify(ETAT_ACC)); } catch (e) { /* stockage indisponible */ } });
+    });
+  }
   function rendreProjet() {
     const d = etat.doc, p = $('#panneau-projet'); p.innerHTML = '';
     const g = G.GABARITS.find(x => x.id === d.gabarit);
@@ -1204,8 +1370,7 @@
       d.blocMarque !== BLOC_RF ? el('p', { class: 'note avert-hc' }, 'Le GIP FCIP et ses services signent avec « République Française ». Ce bloc est réservé au rectorat.') : null];
     if (etat.mode === 'expert') {
       p.append(el('h2', {}, 'Projet'),
-        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite.filter(Boolean),
-        el('div', { class: 'note' }, 'Les textes se modifient directement sur le visuel (double-clic).'));
+        el('div', { class: 'note', style: { marginBottom: '8px' } }, `${g ? g.nom : 'Création guidée'} · ${fmt().nom}`), ...identite.filter(Boolean));
       return;
     }
     /* ----- Mode simple : contenu ----- */
@@ -1237,9 +1402,8 @@
     if (!champs.length) {
       // gabarit sans champs repérés (reproductions) : accès direct aux textes de la page
       const textes = pageCourante().elements.filter(e => e.type === 'texte' && !e.cache && texteBrut(e.html).trim().length > 1).slice(0, 40);
-      p.append(el('p', { class: 'note' }, 'Cliquez sur un texte de la liste pour le retrouver sur la page, puis double-cliquez dessus pour l’écrire.'),
-        el('div', { class: 'liste-textes' }, textes.map(e => el('button', { class: 'ligne-texte' + (etat.selection === e.id ? ' actif' : ''), onclick: () => selectionner(e.id, etat.page) }, texteBrut(e.html).replace(/\s+/g, ' ').slice(0, 46)))));
-    } else p.append(el('p', { class: 'note' }, 'Astuce : sur le visuel, sélectionnez un mot puis « Mettre en valeur » pour le colorer.'));
+      p.append(el('div', { class: 'liste-textes' }, textes.map(e => el('button', { class: 'ligne-texte' + (etat.selection === e.id ? ' actif' : ''), onclick: () => selectionner(e.id, etat.page) }, texteBrut(e.html).replace(/\s+/g, ' ').slice(0, 46)))));
+    }
 
     /* ----- Logos partenaires ----- */
     if (d.generation) p.append(el('h2', { style: { marginTop: '14px' } }, 'Logos partenaires'),
@@ -1252,19 +1416,16 @@
       const ph = principale.e.photo ? photo(principale.e.photo) : null, src = ph ? ph.src : principale.e.src;
       p.append(el('h2', { style: { marginTop: '14px' } }, 'Photo'),
         el('div', { class: 'carte-photo' }, src ? el('img', { src, alt: '' }) : el('div', { class: 'note' }, 'Aucune photo'),
-          el('div', {}, el('button', { class: 'btn plein', onclick: () => choisirPhoto(principale.e) }, 'Changer la photo…'),
-            el('p', { class: 'note', style: { margin: '6px 0 0' } }, 'Ou glissez une image depuis le Finder sur le visuel.'))));
+          el('div', {}, el('button', { class: 'btn plein', onclick: () => choisirPhoto(principale.e) }, 'Changer la photo…'))));
     }
     const autres = photos.filter(x => /^photo\d$/.test(x.e.champ || '')).filter((x, i, L) => L.findIndex(y => y.e.champ === x.e.champ) === i).sort((a, b) => a.e.champ.localeCompare(b.e.champ));
-    if (autres.length) p.append(el('div', { class: 'ligne-boutons' }, autres.map(x => el('button', { class: 'btn', onclick: () => choisirPhoto(x.e) }, 'Photo ' + x.e.champ.slice(5) + '…'))),
-      el('p', { class: 'note' }, 'Cette mise en page utilise plusieurs photos : changez chacune ici, ou par un double-clic sur le visuel.'));
+    if (autres.length) p.append(el('div', { class: 'ligne-boutons' }, autres.map(x => el('button', { class: 'btn', onclick: () => choisirPhoto(x.e) }, 'Photo ' + x.e.champ.slice(5) + '…'))));
     /* ----- Livret : nombre de pages et modèle de chaque page ----- */
     if (d.generation && G.FORMATS[d.format].type === 'livret') {
       const plan = GEN.planLivret(d.params);
       p.append(el('h2', { style: { marginTop: '14px' } }, 'Pages du livret'),
         champSelect('Nombre de pages', { 4: '4 pages', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(GEN.pagesLivret(d.params)), (v) => { memoriser(); recomposer({ livretPages: +v, livretPlan: null }); toutRendre(); }),
-        el('div', { class: 'plan-livret' }, plan.map((t, i) => champSelect('Page ' + (i + 2), GEN.PAGES_LIVRET, t, (v) => { memoriser(); const pl = GEN.planLivret(d.params); pl[i] = v; recomposer({ livretPlan: pl }); etat.page = i + 1; toutRendre(); }))),
-        el('p', { class: 'note' }, 'Page 1 : couverture, dont la mise en page se choisit plus bas. Dernière page : dos, avec vos coordonnées. Les textes écrits sur une page sont conservés tant que son modèle ne change pas. Le PDF sort page à page, dans l’ordre de lecture : l’imprimeur fait l’imposition.'));
+        el('div', { class: 'plan-livret' }, plan.map((t, i) => champSelect('Page ' + (i + 2), GEN.PAGES_LIVRET, t, (v) => { memoriser(); const pl = GEN.planLivret(d.params); pl[i] = v; recomposer({ livretPlan: pl }); etat.page = i + 1; toutRendre(); }))));
     }
 
     /* ----- Style ----- */
@@ -1282,7 +1443,7 @@
         puces('Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
         puces('Couleurs de la charte', charte, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
         puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => regenerer(Object.assign({}, v, { degrade: k }))),
-        champCase('Proposer aussi des couleurs hors charte', hors, (on) => { definirHorsCharte(on); if (!on && S.hc) regenerer(Object.assign({}, v, { schema: 'bleu' })); else rendreProjet(); }),
+        champCase('Proposer aussi des couleurs hors charte', hors, (on) => { definirHorsCharte(on); if (!on && S.hc) regenerer(Object.assign({}, v, { schema: 'bleu' })); else { rendreProjet(); accordeons($('#panneau-projet'), 'gauche'); } }),
         hors ? el('div', { class: 'hors-charte' },
           puces('Couleurs hors charte', dehors, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
           el('label', { class: 'champ ligne-couleur' }, el('span', { class: 'note' }, 'Couleur libre'),
@@ -1293,8 +1454,7 @@
         champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k]) => k !== d.format).map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     } else {
-      p.append(el('p', { class: 'note' }, (g && g.original ? 'Ce visuel reproduit un de vos supports : sa mise en page est fixe. ' : 'Ce gabarit a une mise en page fixe. ') + 'Pour obtenir des propositions de mises en page et de couleurs, passez par la création pas à pas.'),
-        el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
+      p.append(el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     }
   }
@@ -1519,7 +1679,6 @@
       if (f && f.type === 'rv') res.push(champSelect('Page', { recto: 'Recto', verso: 'Verso' }, P.partenairesPage === 'verso' ? 'verso' : 'recto', (v) => changer(() => { P.partenairesPage = v; })));
       if (f && f.type === 'depliant') res.push(champSelect('Page', { dos: 'Dos du dépliant', couverture: 'Couverture' }, P.partenairesPage === 'couverture' ? 'couverture' : 'dos', (v) => changer(() => { P.partenairesPage = v; })));
     }
-    res.push(el('p', { class: 'note' }, L().length ? 'Les logos sont placés en bas de page sur une bande blanche, plus petits que le bloc-marque de l’État, à la même hauteur visuelle et à écarts égaux. ★ désigne un partenaire principal.' : 'Les logos ajoutés ici sont placés automatiquement en bas de page, aux bonnes tailles et aux bons écarts.'));
     return res;
   }
 
@@ -1530,13 +1689,15 @@
     const z = $('#calques'); if (!z) return; z.innerHTML = '';
     if (etat.mode !== 'expert') return;
     const pg = pageCourante(), L = pg.elements;
-    const lignes = L.map((e, i) => el('div', { class: 'calque' + (etat.selection === e.id ? ' actif' : '') + (e.cache ? ' cache' : ''), 'data-id': e.id },
-      el('button', { class: 'nom', title: TYPES[e.type], onclick: () => { etat.selection = e.id; toutRendre(); } }, el('i', {}, { texte: 'T', forme: '▭', vecteur: '◆', image: '▣', icone: '★', logo: '◈', qr: '▦' }[e.type] || '·'), ' ', nomElement(e) || TYPES[e.type]),
+    const lignes = L.map((e, i) => el('div', { class: 'calque' + (etat.selection === e.id || (selectionMultiple() || []).includes(e.id) ? ' actif' : '') + (e.cache ? ' cache' : ''), 'data-id': e.id },
+      el('button', { class: 'nom', title: TYPES[e.type] + ' (⌘ / Ctrl + clic : sélection multiple)', onclick: (ev) => {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { const a = idsSelection(); choisirSelection(a.includes(e.id) ? a.filter(i => i !== e.id) : a.concat(e.id), e.id); } else { etat.multi = []; etat.selection = e.id; }
+        toutRendre(); } }, el('i', {}, { texte: 'T', forme: '▭', vecteur: '◆', image: '▣', icone: '★', logo: '◈', qr: '▦' }[e.type] || '·'), ' ', nomElement(e) || TYPES[e.type]),
       el('button', { title: e.cache ? 'Afficher' : 'Masquer (non exporté)', onclick: () => { memoriser(); e.cache = !e.cache; toutRendre(); } }, e.cache ? '○' : '●'),
       el('button', { title: e.verrou ? 'Déverrouiller' : 'Verrouiller', onclick: () => { memoriser(); e.verrou = !e.verrou; toutRendre(); } }, e.verrou ? '🔒' : '·'),
       el('button', { title: 'Monter d’un cran', disabled: i === L.length - 1, onclick: () => { memoriser(); L.splice(i, 1); L.splice(i + 1, 0, e); toutRendre(); } }, '↑'),
       el('button', { title: 'Descendre d’un cran', disabled: i === 0, onclick: () => { memoriser(); L.splice(i, 1); L.splice(i - 1, 0, e); toutRendre(); } }, '↓'))).reverse();
-    z.append(el('p', { class: 'note', style: { marginTop: 0 } }, `Page ${etat.page + 1} · ${L.length} éléments, du premier plan vers le fond.`), el('div', { class: 'calques' }, lignes));
+    z.append(el('div', { class: 'calques' }, lignes));
   }
 
   /* ================= Inspecteur (droite) ================= */
@@ -1583,8 +1744,7 @@
     const propres = decouperLignes(e.html).filter(x => x.p.l || x.p.n || x.p.a || x.p.r || x.p.av || x.p.ap || x.p.h || x.p.k).length;
     const listes = !!tp || decouperLignes(e.html).some(x => x.p.l && x.p.l !== 'non');
     const auto = !!(e.pile || e.auto);
-    return el('div', { class: 'champ cadre-degrade' },
-      el('span', { class: 'note' }, 'Paragraphes, listes et colonnes'),
+    return el('div', { class: 'champ' },
       el('div', { class: 'ligne' },
         champSelect('Liste sur tout le bloc', { '': 'Aucune', rond: '• Puce ronde', carre: '■ Puce carrée', tiret: '– Tiret', fleche: '› Flèche', numero: '1. Numérotée', picto: 'Pictogramme' }, tp,
           modif(v => { retirerReglageLignes(e, ['l', 's']); if (!v) { delete e.puceType; delete e.puces; } else if (v === 'picto') { e.puceType = 'picto'; e.puces = e.puces || 'Coche'; } else { e.puceType = v; delete e.puces; } })),
@@ -1604,7 +1764,6 @@
         if (v) { e.auto = true; e.tailleBase = e.taille; ajusterTextes(etat.doc, (x) => x === e); }
         else { delete e.pile; e.auto = false; e.grandir = 1; e.touche = true; }
       })),
-      el('p', { class: 'note' }, 'Double-cliquez dans le texte pour le modifier : la barre de mise en forme apparaît au-dessus du plan de travail. Sélectionnez des mots pour les mettre en gras, en couleur, à une autre taille… ou des paragraphes pour leur donner une liste, un niveau (Tab), un alignement ou des espacements propres.'),
       auto ? el('p', { class: 'note' }, 'Ajustement automatique actif : l’outil peut changer la taille et la place de ce texte. Décochez pour garder exactement votre mise en page.') : null);
   }
   function champCouleurCompacte(val, cb) {
@@ -1652,69 +1811,69 @@
     if (!t) {
       const pg = pageCourante();
       if (etat.mode === 'simple') {
-        ajouterA(z, el('h2', {}, 'Modifier un élément'),
-          el('p', { class: 'note' }, 'Cliquez sur un élément du visuel pour le modifier ici.'),
-          el('ul', { class: 'note aide' },
-            el('li', {}, 'Double-clic sur un texte : l’écrire directement.'),
-            el('li', {}, 'Double-clic sur une photo : la remplacer.'),
-            el('li', {}, 'Glissez une image du Finder sur le visuel pour l’ajouter.'),
-            el('li', {}, 'Les couleurs, la mise en page et les logos se règlent à gauche, dans « Style ».')),
-          el('p', { class: 'note' }, 'Besoin de régler une position au millimètre, un dégradé ou l’ordre des calques ? Passez en mode Expert, en haut de la fenêtre.'));
+        ajouterA(z, el('h2', {}, 'Modifier un élément'));
         return;
       }
       ajouterA(z, el('h2', {}, `Page ${etat.page + 1} · fond`),
         champCouleur('Couleur du fond', pg.fond, modif(v => pg.fond = v)),
         champCouleur('Dégradé vers', pg.fond2, modif(v => pg.fond2 = v), true),
-        pg.fond2 ? champNombre('Angle du dégradé (°)', pg.angle || 90, modif(v => pg.angle = v), 5, 0, 360) : null,
-        el('p', { class: 'note' }, false
-          ? ''
-          : 'Cliquez sur un élément pour le modifier. Double-clic : éditer un texte, changer une photo ou un pictogramme. Flèches : déplacer (Maj : 5 mm). Glisser : l’élément s’aimante sur les marges et les autres éléments (Alt : libre, pas de 0,1 mm). ⌘D : dupliquer. Suppr : effacer.'));
+        pg.fond2 ? champNombre('Angle du dégradé (°)', pg.angle || 90, modif(v => pg.angle = v), 5, 0, 360) : null);
       return;
     }
+    if (selectionMultiple()) { inspecteurMultiple(z); return; }
     if (etat.mode === 'simple') { inspecteurSimple(z, t); return; }
     const e = t.e;
     const noms = { vecteur: 'Forme vectorielle', texte: 'Texte', forme: 'Forme', image: 'Photo', icone: 'Pictogramme', logo: e.role === 'blocmarque' ? 'Bloc-marque de l’État' : (e.role === 'logo' ? 'Logo GIP / dispositif' : 'Logo partenaire'), qr: 'QR code' };
-    ajouterA(z, el('h2', {}, noms[e.type] + (e.nom ? ' · ' + e.nom : '')));
+    ajouterA(z, el('h2', { class: 'fixe' }, noms[e.type] + (e.nom ? ' · ' + e.nom : '')));
+    // actions courantes en icônes, étiquette au survol
+    const ic = (symbole, tip, fn, cls = '') => el('button', { class: 'btn icone-action ' + cls, 'data-tip': tip, 'aria-label': tip, onclick: fn }, symbole);
+    if (!e.verrou) ajouterA(z, el('div', { class: 'actions-element' },
+      ic('⤒', 'Premier plan', () => ordre(t, 1)), ic('⤓', 'Arrière-plan', () => ordre(t, -1)), ic('⧉', 'Dupliquer (⌘D)', () => dupliquer(t)),
+      ic('🔒', 'Verrouiller : empêche tout déplacement accidentel', () => { memoriser(); e.verrou = true; toutRendre(); }),
+      ic('◌', 'Masquer sans supprimer (non exporté)', () => { memoriser(); e.cache = true; etat.selection = null; toutRendre(); }),
+      ic('🗑', 'Supprimer (Suppr)', () => supprimer(t), 'danger')));
     if (e.verrou) {
-      ajouterA(z, el('p', { class: 'note' }, 'Élément protégé par la charte : il est verrouillé pour éviter un déplacement accidentel.'),
+      ajouterA(z, el('p', { class: 'note' }, 'Élément verrouillé.'),
         el('button', { class: 'btn', onclick: () => { memoriser(); e.verrou = false; toutRendre(); } }, 'Déverrouiller'));
     }
     const pos = el('div', { class: 'ligne' }, champNombre('X (mm)', e.x, modif(v => e.x = v)), champNombre('Y (mm)', e.y, modif(v => e.y = v)));
     const dim = el('div', { class: 'ligne' }, champNombre('Largeur', e.l, modif(v => { if (e.type === 'qr' || e.type === 'icone') e.h = v; e.l = v; }), 0.5, 1),
       e.type === 'logo' || e.type === 'qr' ? null : champNombre('Hauteur', e.h || 0, modif(v => e.h = v), 0.5, 1));
-    if (!e.verrou) ajouterA(z, pos, dim, barreAlignement(e));
+    if (!e.verrou) ajouterA(z, el('h2', {}, 'Position et taille'), pos, dim, champNombre('Rotation (°)', e.rotation || 0, modif(v => e.rotation = v), 1, -180, 180), barreAlignement(e));
 
     if (e.type === 'texte') {
-      ajouterA(z, 
-        el('p', { class: 'note' }, 'Double-cliquez sur le texte pour l’écrire. ⌘B : gras. Sélectionnez un mot puis « Couleur d’accent » pour le mettre en valeur.'),
+      ajouterA(z, el('h2', {}, 'Caractères'),
         el('div', { class: 'ligne' },
           champSelect('Police', { marianne: 'Marianne', roustel: 'Roustel (manuscrite)' }, e.police, modif(v => e.police = v)),
           champSelect('Graisse', { 100: 'Thin', 300: 'Light', 400: 'Regular', 500: 'Medium', 700: 'Bold', 800: 'ExtraBold' }, String(e.graisse), modif(v => e.graisse = +v))),
         el('div', { class: 'ligne' },
           champNombre('Taille (pt)', e.taille, modif(v => { e.taille = v; e.tailleBase = v; e.grandir = 1; }), 0.5, 4, 400),
           champNombre('Interligne', e.interligne, modif(v => e.interligne = v), 0.05, 0.7, 3)),
-        el('div', { class: 'ligne' },
-          champSelect('Alignement', { left: 'Gauche', center: 'Centré', right: 'Droite', justify: 'Justifié' }, e.align, modif(v => e.align = v)),
-          champSelect('Vertical', { top: 'Haut', middle: 'Milieu', bottom: 'Bas' }, e.valign || 'top', modif(v => e.valign = v))),
         el('div', { class: 'ligne' }, champCase('Majuscules', e.majuscules, modif(v => e.majuscules = v)), champCase('Italique', e.italique, modif(v => e.italique = v))),
         champNombre('Approche (espacement, em)', e.espacement || 0, modif(v => e.espacement = v), 0.005, -0.2, 1),
         champCouleur('Couleur du texte', e.couleur, modif(v => e.couleur = v)),
+        el('h2', {}, 'Paragraphes, listes et colonnes'),
+        el('div', { class: 'ligne' },
+          champSelect('Alignement', { left: 'Gauche', center: 'Centré', right: 'Droite', justify: 'Justifié' }, e.align, modif(v => e.align = v)),
+          champSelect('Vertical', { top: 'Haut', middle: 'Milieu', bottom: 'Bas' }, e.valign || 'top', modif(v => e.valign = v))),
+        reglagesParagraphes(e),
+        el('h2', {}, 'Mise en valeur et dégradé'),
         editeurDegrade(e, 'degrade', 'Texte en dégradé'),
         champSelect('Mise en valeur', { couleur: 'Mot en couleur', surligne: 'Mot surligné (cartouche)' }, e.accentStyle || 'couleur', modif(v => { e.accentStyle = v; if (v === 'surligne' && !e.accentTexte) e.accentTexte = 'bleu'; })),
         champCouleur(e.accentStyle === 'surligne' ? 'Couleur du surlignage' : 'Couleur d’accent', e.accent, modif(v => e.accent = v)),
         e.accentStyle === 'surligne' ? champCouleur('Texte surligné', e.accentTexte, modif(v => e.accentTexte = v)) : null,
         el('button', { class: 'btn', style: { marginBottom: '8px' }, onmousedown: (ev) => ev.preventDefault(), onclick: mettreEnAccent }, 'Mettre la sélection en valeur'),
+        el('h2', {}, 'Cartouche (fond du texte)'),
         champCouleur('Fond (cartouche)', e.fond, modif(v => e.fond = v), true),
         e.fond ? el('div', { class: 'ligne' }, champNombre('Arrondi (mm)', e.arrondi || 0, modif(v => e.arrondi = v), 0.5, 0), champNombre('Marge interne', e.marge || 0, modif(v => e.marge = v), 0.5, 0)) : null);
-      ajouterA(z, reglagesParagraphes(e));
     }
     if (e.type === 'forme') {
-      ajouterA(z, champSelect('Forme', Object.assign({ rect: 'Rectangle', ellipse: 'Ellipse / cercle' }, Object.fromEntries(Object.entries(VAGUES).map(([k, v]) => [k, v.nom])), { courbe: 'Courbe d’angle', arche: 'Arche' }, Object.fromEntries(Object.entries(FORMES_PLUS).map(([k, v]) => [k, v.nom]))), e.forme, modif(v => e.forme = v)),
+      ajouterA(z, el('h2', {}, 'Réglages'), champSelect('Forme', Object.assign({ rect: 'Rectangle', ellipse: 'Ellipse / cercle' }, Object.fromEntries(Object.entries(VAGUES).map(([k, v]) => [k, v.nom])), { courbe: 'Courbe d’angle', arche: 'Arche' }, Object.fromEntries(Object.entries(FORMES_PLUS).map(([k, v]) => [k, v.nom]))), e.forme, modif(v => e.forme = v)),
         FORMES_PLUS[e.forme] ? el('div', { class: 'ligne' }, FORMES_PLUS[e.forme].pente ? champNombre('Biais (%)', e.pente ?? 24, modif(v => e.pente = Math.max(0, Math.min(100, v))), 1, 0, 100) : null, champCase('Miroir', !!e.miroir, modif(v => e.miroir = v))) : null,
         VAGUES[e.forme] ? el('div', { class: 'ligne' },
           champNombre('Amplitude (mm)', amplitudeVague(e), modif(v => e.amplitude = Math.max(0.5, v)), 0.5, 0.5, 400),
           champNombre('Nombre de vagues', e.periodes || 1, modif(v => e.periodes = Math.max(1, Math.round(v))), 1, 1, 12)) : null,
-        VAGUES[e.forme] ? el('p', { class: 'note' }, 'Vague symétrique : le bord part et arrive à la même hauteur, crête et creux de même ampleur. L’amplitude ne change pas quand on étire la forme.') : null,
+        VAGUES[e.forme] ? null : null,
         champCouleur('Couleur', e.fond, modif(v => e.fond = v)),
         editeurDegrade(e, 'degrade', 'Dégradé (plusieurs couleurs, opacité par arrêt)'),
         e.forme === 'rect' ? champNombre('Arrondi (mm)', e.arrondi || 0, modif(v => e.arrondi = v), 0.5, 0) : null,
@@ -1724,8 +1883,7 @@
     if (e.type === 'vecteur') {
       const f = e.forme ? FORMES[e.forme] : null, cs = couleursForme(f ? f.svg : (e.svg || ''));
       e.couleurs = e.couleurs || {};
-      ajouterA(z, el('p', { class: 'note' }, 'Forme vectorielle relevée dans un support d’origine (tracés, dégradés et transparences conservés). Maj + glisser la pastille : garder les proportions.'),
-        el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirForme(e) }, 'Changer de forme…'),
+      ajouterA(z, el('h2', {}, 'Réglages'), el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirForme(e) }, 'Changer de forme…'),
         el('div', { class: 'ligne' }, champCase('Miroir horizontal', e.miroirH, modif(v => e.miroirH = v)), champCase('Miroir vertical', e.miroirV, modif(v => e.miroirV = v))),
         cs.length ? el('div', { class: 'champ cadre-degrade' }, el('span', { class: 'note' }, `Couleurs de la forme (${cs.length})` + (cs.length > 8 ? ' : dégradé fin, les 8 premières sont listées' : '')),
           ...cs.slice(0, 8).map(c => el('div', { class: 'ligne', style: { alignItems: 'center' } },
@@ -1735,7 +1893,7 @@
     }
     if (e.type === 'image') {
       const k = cadrageImage(e);
-      ajouterA(z, el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirPhoto(e) }, 'Changer de photo…'),
+      ajouterA(z, el('h2', {}, 'Réglages'), el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirPhoto(e) }, 'Changer de photo…'),
         k ? el('p', { class: 'note' }, `Résolution effective : ${Math.round(k.dpi)} dpi` + (k.dpi < (fmt().dpiMin || REGLES.resolutionMin) ? ' (insuffisante pour l’impression)' : '')) : null,
         champSelect('Ajustement', { contenir: 'Contenir (photo détourée)', remplir: 'Remplir le cadre' }, e.ajustement || 'contenir', modif(v => e.ajustement = v)),
         el('div', { class: 'ligne' }, champNombre('Zoom', e.zoom || 1, modif(v => e.zoom = v), 0.05, 0.1, 10), champSelect('Masque', MASQUES, e.masque || 'rect', modif(v => { e.masque = v; if (v === 'arrondi' && !e.arrondi) e.arrondi = 6; })) ),
@@ -1745,25 +1903,17 @@
         ...reglagesRognage(e, false));
     }
     if (e.type === 'icone') {
-      ajouterA(z, el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirIcone(e) }, 'Changer de pictogramme…'),
+      ajouterA(z, el('h2', {}, 'Réglages'), el('button', { class: 'btn plein', style: { marginBottom: '8px' }, onclick: () => choisirIcone(e) }, 'Changer de pictogramme…'),
         champCouleur('Couleur', e.couleur, modif(v => e.couleur = v)));
     }
-    if (e.type === 'qr') ajouterA(z, ...reglagesQr(e));
-    if (e.type === 'logo' && e.role === 'logo') ajouterA(z, ...reglagesLogo(e));
+    if (e.type === 'qr') ajouterA(z, el('h2', {}, 'Réglages'), ...reglagesQr(e));
+    if (e.type === 'logo' && e.role === 'logo') ajouterA(z, el('h2', {}, 'Réglages'), ...reglagesLogo(e));
     if (e.type === 'logo' && e.role === 'blocmarque') {
-      ajouterA(z, el('p', { class: 'note' }, 'Le bloc-marque se choisit dans le panneau Projet. Il doit rester sur fond blanc, sans déformation ni recoloration.'));
+      
     }
-    if (e.verrou) return;
-    ajouterA(z, editeurOmbre(e));
-    ajouterA(z, champNombre('Opacité (0 à 1)', e.opacite ?? 1, modif(v => e.opacite = Math.min(1, Math.max(0, v))), 0.05, 0, 1),
-      champNombre('Rotation (°)', e.rotation || 0, modif(v => e.rotation = v), 1, -180, 180),
-      el('div', { class: 'outils', style: { marginTop: '8px' } },
-        el('button', { class: 'btn', onclick: () => ordre(t, 1) }, 'Premier plan'),
-        el('button', { class: 'btn', onclick: () => ordre(t, -1) }, 'Arrière-plan'),
-        el('button', { class: 'btn', onclick: () => dupliquer(t) }, 'Dupliquer'),
-        el('button', { class: 'btn danger', onclick: () => supprimer(t) }, 'Supprimer'),
-        el('button', { class: 'btn', title: 'Empêche tout déplacement accidentel', onclick: () => { memoriser(); e.verrou = true; toutRendre(); } }, 'Verrouiller'),
-        el('button', { class: 'btn', title: 'Masque l’élément sans le supprimer (il n’est pas exporté)', onclick: () => { memoriser(); e.cache = true; etat.selection = null; toutRendre(); } }, 'Masquer')));
+    if (!e.verrou) ajouterA(z, el('h2', {}, 'Effets (ombre, opacité)'), editeurOmbre(e),
+      champNombre('Opacité (0 à 1)', e.opacite ?? 1, modif(v => e.opacite = Math.min(1, Math.max(0, v))), 0.05, 0, 1));
+    accordeons(z, 'insp', (nom) => nom === 'Caractères' || nom === 'Réglages');
   }
   function ordre(t, sens) {
     memoriser(); const L = t.page.elements, i = L.indexOf(t.e); L.splice(i, 1);
@@ -1937,7 +2087,6 @@
     const rendre = () => {
       const imp = el('button', { class: 'btn plein', onclick: () => importerFichier((info) => { memoriser(); remplacerPhoto(e, ajouterImageProjet(info)); fen.close(); toutRendre(); }) }, 'Importer une image depuis le Mac…');
       ouvrirFenetre('Photothèque', el('div', {},
-        el('p', { class: 'note' }, 'Vous pouvez aussi glisser une image du Finder directement sur le visuel. Les photos du kit sont allégées à 1600 px : pour une affiche A3, importez l’original haute définition. Vérifiez les droits (licence Adobe Stock, droit à l’image).'),
         imp, grillePhotos((p, cle) => { memoriser(); remplacerPhoto(e, { id: cle, detouree: p.detouree }); fen.close(); toutRendre(); }, etat.doc.images, e.photo)));
     };
     rendre();
@@ -2064,7 +2213,6 @@
       cadre.className = 'cadre-toile ' + R.fond; vue.style.cursor = R.outil === 'baguette' ? 'crosshair' : 'cell';
       corps.append(cadre, el('div', { class: 'outils' },
         el('button', { class: 'btn plein large', onclick: auto }, '✨ Retirer le fond depuis les coins'),
-        el('p', { class: 'note' }, 'Fonctionne sur un fond uni ou presque uni (blanc, studio, ciel). Complétez en cliquant sur les zones restantes, puis retouchez à la gomme.'),
         el('div', { class: 'ligne-boutons' }, outil('baguette', 'Baguette', 'Clic : efface la zone de couleur voisine'), outil('gomme', 'Gomme', 'Efface au pinceau'), outil('restaurer', 'Restaurer', 'Rétablit l’image au pinceau')),
         curseur('Tolérance des couleurs', 'tol', 4, 140, 1, ''),
         R.outil === 'baguette' ? null : curseur('Taille du pinceau', 'rayon', 2, Math.round(Math.max(W, H) / 8), 1, ' px'),
@@ -2080,8 +2228,7 @@
           const b = boiteSujet(im.data, W, H); if (!b) { toast('Tout a été effacé : rétablissez une partie de l’image.'); return; }
           memoriser(); remplacerPhoto(e, imageDepuisCanevas(decouper(cv, b), base.nom.replace(/ \((détouré|rogné)\)$/, '') + ' (détouré)'));
           fen.classList.remove('grand'); fen.close(); toutRendre(); toast('Image détourée et ajoutée à « Mes images importées ».');
-        } }, 'Utiliser cette image ✓'),
-        el('p', { class: 'note' }, 'Décor chargé (pièce, paysage) ? Détourez d’abord la photo sur le Mac : dans le Finder, clic droit sur l’image puis « Actions rapides » et « Supprimer l’arrière-plan », ou dans Aperçu, menu « Outils ». Importez ensuite le fichier PNG obtenu.')));
+        } }, 'Utiliser cette image ✓')));
     };
     peindre(); rendre(); fen.classList.add('grand'); ouvrirFenetre('Détourer l’image', corps);
   }
@@ -2103,14 +2250,12 @@
           el('i', { class: 'duo', style: { background: hex(f), borderColor: hex(c) } }), n)))),
       champCouleur('Couleur du code', e.couleur, modif(v => e.couleur = v)),
       champCouleur('Couleur du fond', e.fond, modif(v => e.fond = v), true),
-      champCase('Marge autour du code (conseillée)', (e.marge ?? 2) > 0, modif(v => e.marge = v ? 2 : 0)),
-      el('p', { class: 'note' }, 'Le plus sûr : un code foncé sur fond clair. Testez toujours le QR code avec un téléphone avant impression.')];
+      champCase('Marge autour du code (conseillée)', (e.marge ?? 2) > 0, modif(v => e.marge = v ? 2 : 0))];
   }
   function reglagesLogo(e) {
     const cles = ['gip-fcip', 'gip-fcip-cfa', 'gip-fcip-dava', 'gip-fcip-cafoc', 'gip-fcip-dabm', 'reseau-greta'].filter(k => A.logos[k]);
     return [champSelect('Logo', Object.assign({ '': 'Celui du dispositif du projet' }, Object.fromEntries(cles.map(k => [k, k === 'reseau-greta' ? 'Réseau GRETA' : k.replace('gip-fcip', 'GIP FCIP').replace('-cfa', ' · CFA').replace('-dava', ' · DAVA').replace('-cafoc', ' · CAFOC').replace('-dabm', ' · DABM')]))), e.cle || '', modif(v => { if (v) e.cle = v; else delete e.cle; })),
-      champSelect('Version', { couleur: 'Couleur (à privilégier)', blanc: 'Blanche (tolérée à la marge)' }, e.variante || 'couleur', modif(v => e.variante = v)),
-      el('p', { class: 'note' }, 'Le logo en couleur se pose sur fond blanc ou très clair. La version blanche n’existe que pour le logo GIP FCIP général et n’est tolérée qu’à la marge, sur un fond foncé uni.')];
+      champSelect('Version', { couleur: 'Couleur (à privilégier)', blanc: 'Blanche (tolérée à la marge)' }, e.variante || 'couleur', modif(v => e.variante = v))];
   }
   const MASQUES = Object.fromEntries(Object.entries(FORMES_ROGNAGE).map(([k, v]) => [k, v.nom]));
   function aligner(e, mode) {
@@ -2131,7 +2276,7 @@
     const titres = { vecteur: 'Forme vectorielle', texte: 'Texte', forme: 'Forme', image: 'Photo', icone: 'Pictogramme', logo: e.role === 'blocmarque' ? 'Bloc-marque de l’État' : (e.role === 'logo' ? 'Logo GIP / dispositif' : 'Logo partenaire'), qr: 'QR code' };
     ajouterA(z, el('h2', {}, titres[e.type]));
     if (e.type === 'logo' && e.role === 'blocmarque') {
-      ajouterA(z, el('p', { class: 'note' }, 'Le bloc-marque de l’État est protégé : toujours en haut à gauche, sur fond blanc, sans déformation ni recoloration. Il se choisit dans « Style › Logo et bloc-marque ».'));
+      ajouterA(z);
       return;
     }
     if (e.type === 'texte') {
@@ -2169,13 +2314,13 @@
     if (e.type === 'qr') ajouterA(z, ...reglagesQr(e));
     if (e.type === 'logo' && e.role === 'logo') ajouterA(z, ...reglagesLogo(e));
     if (e.type !== 'logo') ajouterA(z, champCurseur('Opacité', Math.round((e.opacite ?? 1) * 100), 0, 100, 5, v => e.opacite = v / 100, ' %'));
-    if (e.verrou) ajouterA(z, el('p', { class: 'note' }, 'Élément verrouillé pour éviter un déplacement accidentel.'), el('button', { class: 'btn', onclick: () => { memoriser(); e.verrou = false; toutRendre(); } }, 'Déverrouiller'));
+    if (e.verrou) ajouterA(z, el('p', { class: 'note' }, 'Élément verrouillé.'), el('button', { class: 'btn', onclick: () => { memoriser(); e.verrou = false; toutRendre(); } }, 'Déverrouiller'));
     else ajouterA(z, el('div', { class: 'outils', style: { marginTop: '8px' } },
       el('button', { class: 'btn', onclick: () => ordre(t, 1) }, 'Premier plan'),
       el('button', { class: 'btn', onclick: () => ordre(t, -1) }, 'Arrière-plan'),
       el('button', { class: 'btn', onclick: () => dupliquer(t) }, 'Dupliquer'),
       el('button', { class: 'btn danger', onclick: () => supprimer(t) }, 'Supprimer')));
-    ajouterA(z, el('p', { class: 'note', style: { marginTop: '12px' } }, 'Besoin de régler la position au millimètre, un dégradé, une ombre ou une rotation ? ', el('a', { class: 'lien', onclick: () => changerMode('expert') }, 'Passer en mode expert')));
+    ajouterA(z);
   }
   function changerMode(m) {
     etat.mode = m; try { localStorage.setItem('atelier-gip-mode', m); } catch (e) { /* stockage indisponible */ }
@@ -2326,6 +2471,49 @@
   }
 
   /* ================= Nouveau projet (formulaire de demande) ================= */
+  /* ----- Aide : tout le mode d'emploi en un seul endroit ----- */
+  function fenetreAide() {
+    const S = (titre, ...lignes) => el('details', { class: 'acc aide-section' }, el('summary', {}, titre), el('ul', {}, lignes.map(l => el('li', {}, l))));
+    const corps = el('div', { class: 'aide-atelier' },
+      S('Prise en main',
+        'Clic : sélectionner un élément. Glisser : le déplacer ; il s’aimante sur les marges et les autres éléments (Alt : libre, pas de 0,1 mm).',
+        'Flèches : déplacer de 0,5 mm (Maj : 5 mm). ⌘ / Ctrl + D : dupliquer. Suppr : effacer. ⌘ / Ctrl + Z : annuler.',
+        'Double-clic : écrire un texte, changer une photo ou un pictogramme.',
+        'Mode Simple : l’essentiel. Mode Expert : position au millimètre, calques, dégradés, ombres, barre de mise en forme.',
+        'Bouton « Affichage » : zoom, repères (marges, fonds perdus, pli). ⌘ / Ctrl + molette : zoom autour du pointeur.'),
+      S('Écrire et mettre en forme un texte',
+        'Double-clic sur un texte : on écrit, le mot visé est sélectionné. Triple clic : tout le paragraphe. Un clic sur un texte déjà sélectionné place le curseur.',
+        'La barre « Caractères / Paragraphe » (mode expert) s’applique à ce qui est sélectionné : graisse, taille, gras, italique, souligné, barré, exposant, indice, couleur, mise en valeur, casse, effacer la mise en forme.',
+        'Paragraphes : alignement, puces ou numéros sur les seuls paragraphes choisis, niveaux, retrait, espace avant et après, interligne, saut de colonne.',
+        'Entrée : nouveau paragraphe (une liste continue ; Entrée sur un point vide en sort). Maj + Entrée : à la ligne dans le même point. Tab / Maj + Tab : niveau. Retour arrière au début d’un point : retire la puce.',
+        'Raccourcis : ⌘ / Ctrl + B, I, U ; E, L, R, J (centrer, gauche, droite, justifier) ; Maj + L (puces) ; Maj + > ou < (taille) ; Espace (effacer la mise en forme) ; = et + (indice, exposant). Maj + F3 : casse.',
+        'Coller : le texte arrive sans sa mise en forme d’origine, ligne par ligne.',
+        'Panneau de droite, « Paragraphes, listes et colonnes » : liste sur tout le bloc, colonnes, retrait des puces, décalage par niveau, espace des lignes vides. « Ajustement automatique » : l’outil peut réduire ou déplacer le texte pour qu’il tienne ; décochez-le pour garder votre mise en page.'),
+      S('Sélectionner plusieurs éléments',
+        '⌘ / Ctrl / Maj + clic : ajouter ou retirer un élément de la sélection (aussi dans la liste des calques). Glisser dans le vide : cadre de sélection. ⌘ / Ctrl + A : tout sélectionner.',
+        'Glisser l’un des éléments sélectionnés déplace l’ensemble ; les flèches aussi.',
+        'Panneau de droite : aligner les éléments entre eux, les répartir à espaces égaux, aligner l’ensemble sur la zone de sécurité, dupliquer, verrouiller, supprimer, changer de plan.',
+        'Grouper : ⌘ / Ctrl + G (dégrouper : ⌘ / Ctrl + Maj + G). Un clic sur un membre sélectionne tout le groupe ; le double-clic modifie toujours le texte visé.'),
+      S('Photos, pictogrammes et formes',
+        'Glissez une image depuis le Finder sur le visuel pour l’ajouter. Les photos du kit sont allégées (1600 px) : pour une affiche A3, importez l’original haute définition. Vérifiez les droits (licence, droit à l’image).',
+        'Recadrer : Alt + glisser la photo dans son cadre, molette pour zoomer, Échap pour terminer.',
+        'Détourage automatique : il fonctionne sur un fond uni ou presque (blanc, studio, ciel) ; complétez en cliquant sur les zones restantes, puis retouchez à la gomme. Décor chargé : détourez d’abord sur le Mac (Finder, clic droit, « Actions rapides », « Supprimer l’arrière-plan », ou Aperçu, menu « Outils »), puis importez le PNG.',
+        'Vagues : symétriques, l’amplitude ne change pas quand on étire la forme. Formes vectorielles : relevées dans vos supports, dégradés et transparences conservés ; Maj + glisser la pastille garde les proportions.',
+        'QR code : le plus sûr est un code foncé sur fond clair ; testez-le toujours avec un téléphone avant impression.'),
+      S('Logos et charte',
+        'Le GIP FCIP et ses services signent avec le bloc-marque « République Française », toujours en haut à gauche, sur fond blanc, sans déformation ni recoloration. « Académie de Reims » est réservé au rectorat.',
+        'Le logo du dispositif se place en haut à droite, jamais plus haut que le bloc-marque. Le logo en couleur se pose sur fond blanc ou très clair ; la version blanche n’existe que pour le logo GIP FCIP général, tolérée à la marge sur un fond foncé uni.',
+        'Logos partenaires : placés automatiquement en bas de page sur une bande blanche, plus petits que le bloc-marque, à écarts égaux ; ★ désigne un partenaire principal.',
+        'Contrôles de la charte (panneau de gauche) : contraste de 4,5:1 au minimum, 3:1 pour les gros titres (RGAA). Les corrections se font en un clic.'),
+      S('Projets, supports et enregistrement',
+        '« Projets » : tous les projets enregistrés dans ce navigateur. Un projet réunit une fiche d’informations (message, dates, images, coordonnées) et les supports qui en sont tirés.',
+        '« Supports » (projet ouvert) : tous les documents du projet, pour passer de l’un à l’autre, en ajouter, changer leur mise en page ou leurs couleurs, exporter le lot.',
+        'Les projets restent dans ce navigateur, sur cet ordinateur : ils disparaissent si les données de navigation sont effacées. 💾 enregistre une copie dans un fichier, 📂 la rouvre ; « Exporter » dans « Projets » fait de même pour un projet.',
+        'Mises en page fixes (vos supports reproduits) : pour obtenir des propositions de mises en page et de couleurs, passez par « Créer pas à pas ».',
+        'Livrets : page 1 = couverture, dernière page = dos avec les coordonnées. Le PDF sort page à page dans l’ordre de lecture ; l’imprimeur fait l’imposition.'));
+    corps.querySelector('details').open = true;
+    ouvrirFenetre('Aide', corps);
+  }
   function fenetreNouveau() {
     const premier = G.GABARITS.find(g => g.original) || G.GABARITS[0];
     const v = { dispositif: etat.doc ? etat.doc.dispositif : 'gip', blocMarque: BLOC_RF, gabarit: premier.id };
@@ -2689,8 +2877,7 @@
     const z = $('#controles'); z.innerHTML = '';
     const nE = res.filter(r => r.niv === 'erreur').length, nA = res.filter(r => r.niv === 'avert').length;
     ajouterA(z, el('p', { class: 'bilan ' + (nE ? 'erreur' : nA ? 'avert' : 'ok') }, nE + nA === 0 ? '✓ Visuel conforme à la charte.' : `${nE ? nE + ' erreur' + (nE > 1 ? 's' : '') : ''}${nE && nA ? ', ' : ''}${nA ? nA + ' point' + (nA > 1 ? 's' : '') + ' d’attention' : ''}`),
-      corrections.length > 1 ? el('button', { class: 'btn plein large', onclick: () => appliquer(corrections.map(r => r.fix)) }, `Tout corriger (${corrections.length})`) : null, ul,
-      el('p', { class: 'note' }, 'Contraste : 4,5:1 au minimum, 3:1 pour les gros titres (référentiel d’accessibilité RGAA). Seuils du bloc-marque (taille minimale, zone de protection) à confirmer avec la charte officielle de l’État.'));
+      corrections.length > 1 ? el('button', { class: 'btn plein large', onclick: () => appliquer(corrections.map(r => r.fix)) }, `Tout corriger (${corrections.length})`) : null, ul);
     dernierBilan = { erreurs: nE, averts: nA, corrections };
     const badge = $('#badge-charte');
     if (badge) { badge.className = 'badge ' + (nE ? 'erreur' : nA ? 'avert' : 'ok'); badge.textContent = nE + nA === 0 ? '✓ Charte respectée' : `Charte : ${nE + nA} point${nE + nA > 1 ? 's' : ''} à voir`; }
@@ -2829,6 +3016,24 @@
   $('#b-zoom-plus').onclick = () => { etat.zoom = Math.min(3, etat.zoom * 1.2); rendrePlan(); };
   $('#b-zoom-moins').onclick = () => { etat.zoom = Math.max(0.1, etat.zoom / 1.2); rendrePlan(); };
   $('#b-zoom-ajuster').onclick = () => { ajusterZoom(); rendrePlan(); };
+  // Menu « Support et affichage » : s'ouvre sous son bouton, se ferme au clic ailleurs ou avec Échap
+  const menuVue = $('#barre-pages');
+  $('#b-vue').onclick = (ev) => {
+    ev.stopPropagation();
+    if (menuVue.classList.toggle('ouvert')) { const r = $('#b-vue').getBoundingClientRect(); menuVue.style.left = Math.max(8, Math.min(r.left, innerWidth - menuVue.offsetWidth - 8)) + 'px'; menuVue.style.top = (r.bottom + 6) + 'px'; }
+  };
+  document.addEventListener('pointerdown', (ev) => { if (menuVue.classList.contains('ouvert') && !menuVue.contains(ev.target) && !ev.target.closest('#b-vue')) menuVue.classList.remove('ouvert'); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuVue.classList.remove('ouvert'); });
+  // ⌘ / Ctrl + molette : zoom autour du pointeur
+  $('#zone-travail').addEventListener('wheel', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || etat.recadrage) return;
+    ev.preventDefault();
+    const zone = $('#zone-travail'), r = zone.getBoundingClientRect(), ancien = etat.zoom;
+    const nz = Math.max(0.1, Math.min(3, ancien * Math.exp(-ev.deltaY * 0.002))); if (Math.abs(nz - ancien) < 1e-3) return;
+    const px = ev.clientX - r.left + zone.scrollLeft, py = ev.clientY - r.top + zone.scrollTop;
+    etat.zoom = nz; rendrePlan();
+    zone.scrollLeft = px * nz / ancien - (ev.clientX - r.left); zone.scrollTop = py * nz / ancien - (ev.clientY - r.top);
+  }, { passive: false });
   $('#c-reperes').onchange = (ev) => document.body.classList.toggle('sans-reperes', !ev.target.checked);
 
   /* ================= Stockage durable : banque d'images et projets (IndexedDB du navigateur) =================
@@ -3200,7 +3405,9 @@
   /* ----- Bandeau du projet au-dessus du visuel ----- */
   const nomSupport = (s) => (G.FORMATS[s.format].court || G.FORMATS[s.format].nom);
   function rendreBarreProjet() {
-    const z = $('#barre-projet'); if (!z) return; z.innerHTML = ''; const P = etat.projet; z.hidden = !P; document.body.classList.toggle('en-projet', !!P); if (!P) return;
+    const P = etat.projet; document.body.classList.toggle('en-projet', !!P);
+    const bs = $('#b-supports'); bs.hidden = !P; if (P) bs.textContent = `🗂 Supports (${P.supports.length})`;
+    const z = $('#barre-projet'); if (!z) return; z.innerHTML = ''; z.hidden = true; return;
     const sel = el('select', { title: 'Passer à un autre support du projet', onchange: (ev) => { const s = P.supports.find(x => x.id === ev.target.value); if (s) ouvrirSupport(P, s, true); } },
       P.supports.map((s, i) => el('option', { value: s.id, selected: s === etat.support }, `${i + 1}. ${nomSupport(s)}`)));
     z.append(el('b', { title: 'Projet ouvert : chaque modification est enregistrée dans le projet' }, '📁 ' + P.nom), sel, el('button', { class: 'btn', onclick: fenetreTableau }, 'Tableau du projet'));
@@ -3278,7 +3485,7 @@
         el('button', { class: 'btn plein', onclick: () => assistantProjet() }, '＋ Nouveau projet…'),
         d && d.generation && !etat.projet ? el('button', { class: 'btn', title: 'Reprend les informations du visuel affiché comme point de départ de la fiche', onclick: () => assistantProjet(null, { fiche: ficheDepuisDoc(d), format: d.format, images: d.images }) }, 'Faire un projet du visuel affiché…') : null,
         el('button', { class: 'btn', onclick: () => lireJson(async (o) => { const P = await importerProjet(o); if (P) { toast(`Projet « ${P.nom} » importé.`); rendre(); } }) }, 'Importer un projet (.json)…')));
-      if (!L.length) corps.append(el('p', { class: 'vide' }, 'Aucun projet pour l’instant. Un projet réunit une fiche d’informations (message, date, lieu, programme, chiffres, images, coordonnées) et tous les supports qui en sont tirés : affiche, flyer, dépliant, livret, bannière de mail…'));
+      if (!L.length) corps.append(el('p', { class: 'vide' }, 'Aucun projet enregistré dans ce navigateur.'));
       for (const x of L) {
         let sur = false; const ouvert = etat.projet && etat.projet.id === x.id;
         const nom = el('input', { type: 'text', class: 'nom-projet' }); nom.value = x.nom;
@@ -3293,7 +3500,7 @@
             el('button', { class: 'btn danger', onclick: async (ev) => { if (!sur) { sur = true; ev.target.textContent = 'Confirmer la suppression'; return; }
               if (ouvert) sortirProjet(true); await BD.supprimer('projets', x.id).catch(pannesBase); ecrireIndex(lireIndex().filter(y => y.id !== x.id)); rendre(); } }, 'Supprimer'))));
       }
-      corps.append(el('p', { class: 'note' }, 'Les projets sont conservés par Chrome sur ce Mac, pour cet outil. Ils disparaissent si vous effacez les données de navigation : « Exporter » en fait une copie dans un fichier, à ranger avec vos documents.'));
+      corps.append(null);
     }
     rendre(); ouvrirFenetre('Mes projets', corps); fen.classList.add('grand');
   }
@@ -3436,9 +3643,10 @@
   }
 
   /* ================= Barre d'outils ================= */
-  $('#b-nouveau').onclick = fenetreNouveau;
+  $('#b-aide').onclick = fenetreAide;
+  $('#b-supports').onclick = () => fenetreTableau();
   $('#b-guide').onclick = assistant;
-  $('#b-projets').onclick = () => (etat.projet ? fenetreTableau() : fenetreProjets());
+  $('#b-projets').onclick = () => fenetreProjets();
   $('#b-banque').onclick = fenetreBanque;
   document.querySelectorAll('#bascule-mode button').forEach(b => { b.onclick = () => changerMode(b.dataset.mode); });
   $('#badge-charte').onclick = () => $('#controles').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3458,6 +3666,7 @@
   } else if (repris && repris.pages && G.FORMATS[repris.format]) { blocCorrige = corrigerBloc(repris); etat.doc = repris; }
   else etat.doc = docGenere('affiche-A3', { dispositif: 'gip', blocMarque: BLOC_RF, titre: 'Formations, apprentissage, VAE', sousTitre: 'Des solutions pour chacun', accroche: 'Des solutions pour votre avenir', texte: 'Le GIP FCIP de l’académie de Reims vous accompagne dans votre projet de <mark>formation</mark>, d’<mark>apprentissage</mark> ou de <mark>VAE</mark>.', date: '', public: '', photo: { photo: GEN.photoParDefaut('gip', 1), detouree: true } }, { layout: 'vague', schema: 'bleu', inv: false });
   if (params.get('mode')) etat.mode = params.get('mode') === 'expert' ? 'expert' : 'simple';
+  document.querySelectorAll('aside.gauche > section.bloc:not(#panneau-projet)').forEach(sec => accordeons(sec, 'gauche'));
   montrerBarre(false);
   if (params.get('zoom')) etat.zoom = +params.get('zoom'); else ajusterZoom();
   const premiereVisite = !params.get('gabarit') && !(repris && repris.pages);
