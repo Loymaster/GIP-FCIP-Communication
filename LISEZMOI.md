@@ -289,3 +289,10 @@ modification de CSS ou de JS, changer le suffixe `?v=` des liens dans
 - Rapprochement : par lien d'abord (clé de ré-import, index unique sur `lien`), puis plage LinkedIn non liée à ± 4 jours (au-delà d'un jour d'écart, seulement une plage du même service que celui deviné du texte). Le service du calendrier fait foi ; le service deviné (texte, puis « Publiée par » comme indice faible) est proposé pour les nouvelles plages.
 - Écran de vérification avant tout enregistrement : plage (± 7 jours), nouvelle plage au jour réel, ou « Ne pas importer » ; service ; déplacement facultatif de la plage au jour réel. Enregistre `lien`, `statut = publie`, `publie_le`, `texte`, et un relevé `source = export_linkedin` daté (date tirée du nom du fichier exporté, sinon date du fichier), remplacé si le même relevé est réimporté.
 - La grille du mois ajoute une colonne pour tout jour hors lundi/mercredi/vendredi qui porte une publication.
+
+## Publications réseaux : prévisionnel, effectif et tableau de bord (2026-12-10)
+
+- L'onglet « Publications réseaux » s'ouvre sur un **tableau de bord** (chiffres clés et graphiques de l'année : impressions par mois, plages prévues et publications par mois, impressions moyennes et taux d'engagement par service, 5 publications les plus vues). Sous-onglets « Calendrier » et « Tableau » (indicateurs chiffrés).
+- Le calendrier distingue le **prévisionnel** (plages attribuées : `prevue`, `jour`, `categorie_prevue`) et l'**effectif** (publications publiées : `statut`, `publie_le`, `categorie`). Une publication sans plage est « hors prévision » (`prevue = false`, rangée à sa date de publication).
+- Historique 2024-2026 chargé le 2026-12-10 depuis les calendriers Word de Loïs (371 plages ; 2e sem. 2025 : version v2 ; juillet-août 2024 : calendrier du 2e semestre). Sauvegarde avant chargement : `prive.sauvegarde_calendrier_20261210` ; rapprochement : `prive.rapprochement_20261210`.
+- Graphiques : `assets/js/graphiques.js` (SVG, bulles au survol et au clavier).

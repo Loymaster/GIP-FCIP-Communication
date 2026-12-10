@@ -6,15 +6,16 @@
 
 import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
-  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPublication,
+  donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210a";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210b";
+} from "./session.js?v=20261210d";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210d";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre
-} from "./publications-commun.js?v=20261210a";
+} from "./publications-commun.js?v=20261210d";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210d";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -60,6 +61,8 @@ const etat = {
   demandes: [],
   publications: [],
   pubEchelle: "mois",
+  pubOnglet: "bord",   // sous-onglet de « Publications réseaux » : bord, calendrier, tableau
+  pubMode: "prevu",   // « prevu » : calendrier prévisionnel (plages attribuées) ; « effectif » : publications publiées
   indic: { annee: new Date().getFullYear(), plateforme: "" },
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
   echelle: "mois",
@@ -227,7 +230,22 @@ function brancherCommandes() {
       $("pub-echelle-semestre").setAttribute("aria-pressed", String(v === "semestre"));
       rendre();
     });
-  $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreIndicateurs(); });
+  for (const [id, v] of [["pub-mode-prevu", "prevu"], ["pub-mode-effectif", "effectif"]])
+    $(id).addEventListener("click", () => {
+      etat.pubMode = v;
+      $("pub-mode-prevu").setAttribute("aria-pressed", String(v === "prevu"));
+      $("pub-mode-effectif").setAttribute("aria-pressed", String(v === "effectif"));
+      rendre();
+    });
+  $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreVuePublications(); });
+  for (const v of ["bord", "calendrier", "tableau"])
+    $("pub-onglet-" + v).addEventListener("click", () => { etat.pubOnglet = v; rendreVuePublications(); });
+  // Les graphiques se redessinent à la largeur de la fenêtre.
+  let attente = null, largeur = innerWidth;
+  addEventListener("resize", () => {
+    clearTimeout(attente);
+    attente = setTimeout(() => { if (innerWidth !== largeur && etat.vue === "publications" && etat.pubOnglet === "bord") { largeur = innerWidth; rendreBord(); } }, 300);
+  });
   $("pub-importer").addEventListener("click", () => { const f = $("pub-fichier"); f.value = ""; f.click(); });
   $("pub-fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ouvrirImport(f); });
 
@@ -290,7 +308,7 @@ function rendre() {
   badge.title = nb ? `${nb} demande${nb > 1 ? "s" : ""} attend${nb > 1 ? "ent" : ""} votre avis` : "";
 
   if (etat.vue === "tableau") { $("bloc-sans-echeance").hidden = true; rendreTableau(); return; }
-  if (etat.vue === "publications") { $("bloc-sans-echeance").hidden = true; rendrePublications(); return; }
+  if (etat.vue === "publications") { $("bloc-sans-echeance").hidden = true; rendreVuePublications(); return; }
   rendreCalendrier();
 }
 
@@ -960,17 +978,18 @@ async function rendrePublications() {
   rendreLegendePublications($("pub-legende"));
   const debut = semestre ? d0 : new Date(d0.getFullYear(), d0.getMonth(), -6);
   const fin = semestre ? new Date(d0.getFullYear(), d0.getMonth() + 6, 0) : new Date(d0.getFullYear(), d0.getMonth() + 1, 7);
-  const demande = cle(etat.mois) + etat.pubEchelle;
+  const demande = cle(etat.mois) + etat.pubEchelle + etat.pubMode;
   try {
-    etat.publications = await chargerPublications(cle(debut), cle(fin));
+    // Marge d'un mois : une publication peut sortir quelques jours avant ou après sa plage.
+    etat.publications = await chargerPublications(ajouterJours(cle(debut), -31), ajouterJours(cle(fin), 31));
     $("pub-erreur").hidden = true;
   } catch (e) {
     $("pub-erreur").textContent = "Les publications n'ont pas pu être lues : " + e.message;
     $("pub-erreur").hidden = false;
     etat.publications = [];
   }
-  if (demande !== cle(etat.mois) + etat.pubEchelle || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
-  const parJour = grouperParJour(etat.publications);
+  if (demande !== cle(etat.mois) + etat.pubEchelle + etat.pubMode || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  const parJour = grouperParJour(lignesAffichees(etat.publications, etat.pubMode));
 
   $("pub-grille").hidden = semestre; $("pub-agenda").hidden = semestre; $("pub-semestre").hidden = !semestre;
   if (semestre) {
@@ -1007,10 +1026,40 @@ async function rendrePublications() {
       for (const p of parJour.get(k)) li.append(puceePublication(p));
       ol.append(li);
     }
+    $("pub-vide").textContent = etat.pubMode === "effectif" ? "Aucune publication publiée ce mois-ci." : "Aucune plage prévue ce mois-ci.";
     $("pub-vide").hidden = jours.length > 0;
   }
   if (etat.indic.suivreAnnee !== false) etat.indic.annee = d0.getFullYear();
-  rendreIndicateurs();
+}
+
+// Ce que montre chaque calendrier :
+// - prévisionnel : les plages prévues, à leur date, couleur du service prévu ;
+//   repère si la publication est sortie un autre jour, par un autre service, ou si la plage passée n'a pas servi ;
+// - effectif : les publications publiées, à leur date réelle, couleur du service qui a publié ;
+//   repère si elle était prévue un autre jour, pour un autre service, ou hors prévision.
+const fmtJM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+function lignesAffichees(liste, mode) {
+  const auj = cle(new Date());
+  const nomCat = c => (CATEGORIES[c] || {}).libelle || c;
+  if (mode === "effectif") return liste.filter(p => p.statut === "publie").map(p => {
+    const jour = p.publie_le || p.jour, notes = [];
+    let marque = "";
+    if (!p.prevue) { notes.push("hors prévision"); marque = "hors-prevision"; }
+    else {
+      if (p.jour !== jour) { notes.push("prévue le " + fmtJM.format(lireDate(p.jour))); marque = "decalee"; }
+      if (p.categorie_prevue && p.categorie_prevue !== p.categorie) { notes.push("plage " + nomCat(p.categorie_prevue)); marque = marque || "autre-service"; }
+    }
+    return { ...p, jour, statut: "", note: notes.join(" · "), marque };
+  });
+  return liste.filter(p => p.prevue).map(p => {
+    const notes = [];
+    let marque = "";
+    if (p.statut === "publie") {
+      if (p.publie_le && p.publie_le !== p.jour) { notes.push("publiée le " + fmtJM.format(lireDate(p.publie_le))); marque = "decalee"; }
+      if (p.categorie_prevue && p.categorie !== p.categorie_prevue) { notes.push("par " + nomCat(p.categorie)); marque = marque || "autre-service"; }
+    } else if (p.jour < auj) { notes.push("non utilisée"); marque = "non-utilisee"; }
+    return { ...p, categorie: p.categorie_prevue || p.categorie, note: notes.join(" · "), marque };
+  });
 }
 
 function puceePublication(p) {
@@ -1020,28 +1069,59 @@ function puceePublication(p) {
 }
 
 // ── Indicateurs par service, par mois et par an ──
-async function rendreIndicateurs() {
+// Données de l'année choisie (filtres communs au tableau de bord et au tableau).
+// Prévisionnel : plages prévues de l'année (date et service prévus).
+// Effectif : publications publiées dans l'année (date réelle, service qui a publié).
+async function donneesAnnee() {
   const an = etat.indic.annee, pf = etat.indic.plateforme;
   const sel = $("indic-annee");
   const annees = []; for (let a = new Date().getFullYear() + 1; a >= 2024; a--) annees.push(a);
   if (!annees.includes(an)) annees.push(an);
   sel.replaceChildren(...annees.sort((a, b) => b - a).map(a => { const o = el("option", null, String(a)); o.value = a; o.selected = a === an; return o; }));
-  sel.onchange = e => { etat.indic.annee = +e.target.value; etat.indic.suivreAnnee = false; rendreIndicateurs(); };
-  $("indic-titre").textContent = `Indicateurs ${an}`;
+  sel.onchange = e => { etat.indic.annee = +e.target.value; etat.indic.suivreAnnee = false; rendreVuePublications(); };
+  $("indic-titre").textContent = (etat.pubOnglet === "bord" ? "Tableau de bord " : "Indicateurs ") + an;
   let pubs = [], mesures = [];
   try {
-    pubs = (await chargerPublications(`${an}-01-01`, `${an}-12-31`)).filter(p => !pf || p.plateforme === pf);
+    pubs = (await chargerPublications(`${an - 1}-12-01`, `${an + 1}-01-31`)).filter(p => !pf || p.plateforme === pf);
     mesures = await chargerMesures(pubs.map(p => p.id));
     $("indic-erreur").hidden = true;
   } catch (e) {
     $("indic-erreur").textContent = "Les indicateurs n'ont pas pu être calculés : " + e.message; $("indic-erreur").hidden = false;
   }
-  if (an !== etat.indic.annee || pf !== etat.indic.plateforme) return;
+  if (an !== etat.indic.annee || pf !== etat.indic.plateforme) return null;
+  const dansAn = k => k && +k.slice(0, 4) === an;
+  const prevues = pubs.filter(p => p.prevue && dansAn(p.jour)).map(p => ({ ...p, categorie: p.categorie_prevue || p.categorie }));
+  const publiees = pubs.filter(p => p.statut === "publie" && dansAn(p.publie_le || p.jour)).map(p => ({ ...p, jour: p.publie_le || p.jour }));
+  // Dernier relevé de chaque publication de l'année.
+  const ids = new Set(publiees.map(p => p.id)), dernier = new Map();
+  for (const m of mesures) { if (!ids.has(m.publication_id)) continue; const d = dernier.get(m.publication_id); if (!d || m.releve_le >= d.releve_le) dernier.set(m.publication_id, m); }
+  return { an, pf, prevues, publiees, dernier };
+}
+const moyenne = (liste, k) => { const v = liste.map(m => m[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
+
+function rendreVuePublications() {
+  const o = etat.pubOnglet;
+  for (const [v, id] of [["bord", "bord"], ["calendrier", "calendrier"], ["tableau", "tableau"]]) {
+    $("pub-onglet-" + id).setAttribute("aria-selected", String(o === v));
+    $("pub-panneau-" + id).hidden = o !== v;
+  }
+  $("pub-filtres").hidden = o === "calendrier";
+  if (o === "calendrier") return rendrePublications();
+  if (o === "tableau") return rendreIndicateurs();
+  return rendreBord();
+}
+// Après une saisie de relevé : met à jour ce qui est affiché.
+function rafraichirIndicateurs() { if (etat.pubOnglet === "tableau") return rendreIndicateurs(); if (etat.pubOnglet === "bord") return rendreBord(); }
+
+async function rendreIndicateurs() {
+  const D = await donneesAnnee();
+  if (!D || etat.pubOnglet !== "tableau") return;
+  const { an, prevues, publiees, dernier } = D;
   const cats = Object.keys(CATEGORIES);
   const moisActif = etat.mois.getFullYear() === an ? etat.mois.getMonth() : -1;
-  const compte = (filtre) => {
+  const compte = (liste) => {
     const t = Object.fromEntries(cats.map(c => [c, Array(12).fill(0)]));
-    for (const p of pubs) if (filtre(p) && t[p.categorie]) t[p.categorie][lireDate(p.jour).getMonth()]++;
+    for (const p of liste) if (t[p.categorie]) t[p.categorie][lireDate(p.jour).getMonth()]++;
     return t;
   };
   const tableMois = (table, titre, t) => {
@@ -1065,116 +1145,254 @@ async function rendreIndicateurs() {
     tbody.append(rt);
     table.replaceChildren(cap, thead, tbody);
   };
-  tableMois($("indic-nombre"), "Nombre de publications par service", compte(() => true));
-  tableMois($("indic-importantes"), "Nombre de publications importantes par service", compte(p => p.importante));
+  tableMois($("indic-prevues"), "Prévisionnel : plages prévues par service", compte(prevues));
+  tableMois($("indic-nombre"), "Effectif : publications publiées par service", compte(publiees));
+  tableMois($("indic-importantes"), "Prévisionnel : publications importantes prévues par service", compte(prevues.filter(p => p.importante)));
 
-  // Dernier relevé de chaque publication.
-  const dernier = new Map();
-  for (const m of mesures) { const d = dernier.get(m.publication_id); if (!d || m.releve_le >= d.releve_le) dernier.set(m.publication_id, m); }
   const totalImp = [...dernier.values()].reduce((s, m) => s + (m.impressions || 0), 0);
-  const moy = (liste, k) => { const v = liste.map(m => m[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
+  const auj = cle(new Date());
+  const sauf = c => c !== "Republication";
   const cartes = [
-    [fmtNb.format(pubs.length), "publications prévues"],
-    [fmtNb.format(pubs.filter(p => p.statut === "publie").length), "publications publiées"],
-    [fmtNb.format(pubs.filter(p => p.importante).length), "publications importantes"],
+    [fmtNb.format(prevues.length), "plages prévues", `dont ${fmtNb.format(prevues.filter(p => sauf(p.categorie)).length)} attribuées à un service`],
+    [fmtNb.format(publiees.length), "publications publiées"],
+    [fmtNb.format(publiees.filter(p => p.prevue).length), "publiées sur une plage prévue",
+      `dont ${fmtNb.format(publiees.filter(p => p.prevue && p.jour !== p.publie_le && p.publie_le).length)} à une autre date, ${fmtNb.format(publiees.filter(p => p.prevue && p.categorie_prevue && p.categorie_prevue !== p.categorie).length)} par un autre service`],
+    [fmtNb.format(publiees.filter(p => !p.prevue).length), "publications hors prévision"],
+    [fmtNb.format(prevues.filter(p => p.jour < auj && p.statut !== "publie" && sauf(p.categorie)).length), "plages de service passées non utilisées", "hors republications"],
     [fmtNb.format(totalImp), "impressions (derniers relevés)"]
   ];
-  $("indic-cartes").replaceChildren(...cartes.map(([v, l]) => { const d = el("div", "indic-carte"); d.append(el("b", null, v), el("span", null, l)); return d; }));
+  $("indic-cartes").replaceChildren(...cartes.map(([v, l, x]) => { const d = el("div", "indic-carte"); d.append(el("b", null, v), el("span", null, l)); if (x) d.append(el("small", null, x)); return d; }));
 
   const perf = $("indic-perf");
   const cap = el("caption", null, "Performances par service sur l'année");
   const thead = el("thead"), tr = el("tr");
-  for (const [i, h] of ["Service", "Publiées", "Mesurées", "Impressions", "Clics", "Taux de clics moyen", "Réactions", "Commentaires", "Partages", "Taux d'engagement moyen", "Abonnés gagnés"].entries()) {
+  for (const [i, h] of ["Service", "Publiées", "Mesurées", "Impressions", "Clics", "Taux de clics moyen", "Réactions", "Commentaires", "Partages", "Taux d'engagement moyen"].entries()) {
     const th = el("th", null, h); th.scope = "col"; if (!i) th.style.textAlign = "left"; tr.append(th);
   }
   thead.append(tr);
   const tbody = el("tbody");
   for (const c of cats) {
-    const ps = pubs.filter(p => p.categorie === c), ms = ps.map(p => dernier.get(p.id)).filter(Boolean);
+    const ps = publiees.filter(p => p.categorie === c), ms = ps.map(p => dernier.get(p.id)).filter(Boolean);
     const somme = k => ms.reduce((s, m) => s + (m[k] || 0), 0);
     const r = el("tr"), th = el("th"); th.scope = "row";
     const pt = el("span", "pt"); pt.style.background = CATEGORIES[c].c; th.append(pt, CATEGORIES[c].libelle); r.append(th);
-    const tc = moy(ms, "taux_clics"), te = moy(ms, "taux_engagement");
-    for (const v of [ps.filter(p => p.statut === "publie").length, ms.length, somme("impressions"), somme("clics"),
+    const tc = moyenne(ms, "taux_clics"), te = moyenne(ms, "taux_engagement");
+    for (const v of [ps.length, ms.length, somme("impressions"), somme("clics"),
       tc == null ? "–" : fmtTaux.format(tc) + " %", somme("reactions"), somme("commentaires"), somme("partages"),
-      te == null ? "–" : fmtTaux.format(te) + " %", somme("abonnes_gagnes")])
+      te == null ? "–" : fmtTaux.format(te) + " %"])
       r.append(el("td", v === 0 || v === "–" ? "zero" : null, typeof v === "number" ? fmtNb.format(v) : v));
     tbody.append(r);
   }
   perf.replaceChildren(cap, thead, tbody);
 }
 
-// ── Fiche d'un jour : plage, lien, statut et performances par plateforme ──
+// ── Tableau de bord : chiffres clés et graphiques de performance de l'année ──
+const fmtCompact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
+const fmtPct = v => v == null ? "–" : fmtTaux.format(v) + " %";
+const C_PUBLIEES = "#3563C9", C_PREVUES = "#E08600";   // bleu et orange voisins de la charte, contrôlés pour le daltonisme
+
+async function rendreBord() {
+  const D = await donneesAnnee();
+  if (!D || etat.pubOnglet !== "bord") return;
+  const { an, prevues, publiees, dernier } = D;
+  const mes = publiees.map(p => ({ p, m: dernier.get(p.id) })).filter(x => x.m);
+  const somme = (liste, k) => liste.reduce((t, x) => t + (x.m[k] || 0), 0);
+  const impr = somme(mes, "impressions");
+  const auj = cle(new Date());
+  const plagesService = prevues.filter(p => p.categorie !== "Republication");
+  const passees = plagesService.filter(p => p.jour < auj), utilisees = passees.filter(p => p.statut === "publie").length;
+  const hors = publiees.filter(p => !p.prevue).length;
+  const cartes = [
+    [fmtNb.format(publiees.length), "publications publiées", hors ? `dont ${fmtNb.format(hors)} hors prévision` : "toutes sur une plage prévue"],
+    [fmtNb.format(impr), "impressions", `${fmtNb.format(mes.length)} publication${mes.length > 1 ? "s" : ""} mesurée${mes.length > 1 ? "s" : ""}`],
+    [mes.length ? fmtNb.format(Math.round(impr / mes.length)) : "–", "impressions par publication", "en moyenne"],
+    [fmtPct(moyenne(mes.map(x => x.m), "taux_engagement")), "taux d'engagement moyen"],
+    [fmtPct(moyenne(mes.map(x => x.m), "taux_clics")), "taux de clics moyen"],
+    [passees.length ? fmtTaux.format(Math.round(utilisees / passees.length * 100)) + " %" : "–", "des plages de service passées utilisées",
+      `${fmtNb.format(utilisees)} sur ${fmtNb.format(passees.length)}, hors republications`]
+  ];
+  $("bord-cartes").replaceChildren(...cartes.map(([v, l, x]) => { const d = el("div", "indic-carte"); d.append(el("b", null, v), el("span", null, l)); if (x) d.append(el("small", null, x)); return d; }));
+
+  const mois = [...Array(12).keys()].map(i => fmtMoisCourt.format(new Date(an, i, 1)).replace(".", ""));
+  const parMois = liste => { const t = Array(12).fill(0); for (const x of liste) t[lireDate(x.jour || x.p.jour).getMonth()]++; return t; };
+  const imprMois = Array(12).fill(0), nbMes = Array(12).fill(0);
+  for (const x of mes) { const i = lireDate(x.p.jour).getMonth(); imprMois[i] += x.m.impressions || 0; nbMes[i]++; }
+  barresVerticales($("gr-impressions"), {
+    titre: `Impressions par mois, ${an}`, sousTitre: "Somme des derniers relevés des publications sorties dans le mois",
+    categories: mois, series: [{ nom: "impressions", couleur: C_PUBLIEES, valeurs: imprMois }],
+    format: v => fmtNb.format(v), formatAxe: v => fmtCompact.format(v),
+    detail: i => [{ valeur: fmtNb.format(nbMes[i]), nom: "publication" + (nbMes[i] > 1 ? "s" : "") + " mesurée" + (nbMes[i] > 1 ? "s" : "") }],
+    vide: "Aucun relevé de performance pour cette année."
+  });
+  barresVerticales($("gr-prevu-publie"), {
+    titre: `Plages prévues et publications par mois, ${an}`, sousTitre: "Plages attribuées à un service (hors republications) et publications réellement publiées",
+    categories: mois,
+    series: [{ nom: "plages prévues", couleur: C_PREVUES, valeurs: parMois(plagesService) }, { nom: "publiées", couleur: C_PUBLIEES, valeurs: parMois(publiees) }],
+    format: v => fmtNb.format(v), vide: "Aucune plage ni publication pour cette année."
+  });
+
+  const services = Object.keys(CATEGORIES).map(c => {
+    const ms = mes.filter(x => x.p.categorie === c);
+    return { c, n: publiees.filter(p => p.categorie === c).length, ms, impr: somme(ms, "impressions") };
+  }).filter(x => x.n);
+  const lignes = (valeur, fmt) => services.map(x => ({
+    libelle: CATEGORIES[x.c].libelle, couleur: CATEGORIES[x.c].c, valeur: valeur(x),
+    detail: [{ valeur: fmtNb.format(x.n), nom: "publiée" + (x.n > 1 ? "s" : "") }, { valeur: fmtNb.format(x.ms.length), nom: "mesurée" + (x.ms.length > 1 ? "s" : "") }]
+  })).sort((a, b) => (b.valeur ?? -1) - (a.valeur ?? -1));
+  barresHorizontales($("gr-service-impressions"), {
+    titre: "Impressions moyennes par publication", sousTitre: "Par service qui a publié",
+    lignes: lignes(x => x.ms.length ? Math.round(x.impr / x.ms.length) : null), format: v => fmtNb.format(v),
+    vide: "Aucun relevé de performance pour cette année."
+  });
+  barresHorizontales($("gr-service-engagement"), {
+    titre: "Taux d'engagement moyen", sousTitre: "Par service qui a publié",
+    lignes: lignes(x => moyenne(x.ms.map(y => y.m), "taux_engagement")), format: fmtPct,
+    vide: "Aucun relevé de performance pour cette année."
+  });
+
+  // Les publications les plus vues.
+  const top = [...mes].sort((a, b) => (b.m.impressions || 0) - (a.m.impressions || 0)).slice(0, 5);
+  const z = $("bord-top");
+  const t = el("figure", "gr");
+  const cap = el("figcaption", "gr-titre"); cap.append(el("b", null, `Les 5 publications les plus vues en ${an}`), el("span", null, "Classées par impressions (dernier relevé)"));
+  t.append(cap);
+  if (!top.length) t.append(el("p", "gr-vide", "Aucun relevé de performance pour cette année."));
+  else {
+    const table = el("table", "bord-top");
+    const thead = el("thead"), tr = el("tr");
+    for (const [h, c] of [["Date"], ["Service"], ["Publication"], ["Impressions", "nb"], ["Engagement", "nb"], [""]]) { const th = el("th", c || null, h); th.scope = "col"; tr.append(th); }
+    thead.append(tr);
+    const tbody = el("tbody");
+    for (const { p, m } of top) {
+      const r = el("tr");
+      r.append(el("td", "date", fmtDateCourte.format(lireDate(p.jour))));
+      const ts = el("td"); const pt = el("span", "pt"); pt.style.background = (CATEGORIES[p.categorie] || CATEGORIES.Republication).c;
+      ts.append(pt, (CATEGORIES[p.categorie] || { libelle: p.categorie }).libelle); r.append(ts);
+      const tx = (p.texte || "").replace(/\s+/g, " ");
+      r.append(el("td", null, tx ? (tx.length > 110 ? tx.slice(0, 110) + "…" : tx) : p.plateforme));
+      r.append(el("td", "nb", fmtNb.format(m.impressions || 0)), el("td", "nb", fmtPct(m.taux_engagement)));
+      const tl = el("td", "nb");
+      if (p.lien) { const a = el("a", null, "↗ Voir"); a.href = p.lien; a.target = "_blank"; a.rel = "noopener noreferrer"; tl.append(a); }
+      r.append(tl);
+      tbody.append(r);
+    }
+    table.append(thead, tbody);
+    const w = el("div", "bord-top-wrap"); w.append(table);
+    t.append(w);
+  }
+  z.replaceChildren(t);
+}
+
+// ── Fiche d'un jour : par plateforme, la plage prévue (prévisionnel) et la publication (effectif) ──
+const optionsServices = (sel, vide) => {
+  if (vide) { const o = el("option", null, vide); o.value = ""; sel.append(o); }
+  for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; sel.append(o); }
+};
 async function ouvrirPlagesJour(jour, k) {
+  const effectif = etat.pubMode === "effectif";
   $("volet-ref").textContent = "Publications sur les réseaux sociaux";
   const corps = $("volet-corps");
   corps.replaceChildren();
   const h = el("h3", "jour-titre", fmtJourLong.format(jour)); h.id = "volet-titre";
-  corps.append(h, el("p", "aide", "Pour chaque plateforme : le service, le repère « importante », le lien vers la publication et son statut. Chaque choix est enregistré aussitôt. Les résultats ne sont visibles que des administrateurs."));
+  corps.append(h, el("p", "aide", effectif
+    ? "Calendrier effectif : les publications sorties ce jour-là. Pour chaque plateforme, la plage prévue à laquelle la publication se rattache et la publication elle-même. Chaque choix est enregistré aussitôt."
+    : "Calendrier prévisionnel : la plage attribuée ce jour-là. Pour chaque plateforme, le service prévu et, une fois publiée, la publication réelle (date, service, lien). Chaque choix est enregistré aussitôt."));
   const liste = el("div", "plages");
   corps.append(liste);
   if (!$("volet").open) $("volet").showModal();
-  const actuelles = etat.publications.filter(p => p.jour === k);
+  // La ligne de chaque plateforme : en effectif, la publication sortie ce jour (sinon la ligne du jour) ; en prévisionnel, la ligne du jour.
+  const ligneDe = pf => (effectif && etat.publications.find(p => p.plateforme === pf && p.statut === "publie" && (p.publie_le || p.jour) === k))
+    || etat.publications.find(p => p.plateforme === pf && p.jour === k) || null;
+  const lignes = Object.keys(PLATEFORMES).map(ligneDe);
   let mesures = [];
-  try { mesures = await chargerMesures(actuelles.map(p => p.id)); } catch (e) { /* affiché plus bas si besoin */ }
+  try { mesures = await chargerMesures(lignes.filter(Boolean).map(p => p.id)); } catch (e) { /* les relevés restent vides */ }
 
-  for (const plateforme of Object.keys(PLATEFORMES)) {
-    const actuelle = etat.publications.find(p => p.jour === k && p.plateforme === plateforme);
+  for (const [n, plateforme] of Object.keys(PLATEFORMES).entries()) {
+    const actuelle = lignes[n];
     const bloc = el("div", "plage");
     const nom = el("span", "plage-nom"); nom.append(pastillePlateforme(plateforme));
-    const sel = el("select");
-    sel.setAttribute("aria-label", "Service " + plateforme);
-    const vide = el("option", null, "Aucun service"); vide.value = ""; sel.append(vide);
-    for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; sel.append(o); }
-    sel.value = actuelle ? actuelle.categorie : "";
-    const lab = el("label", "plage-imp");
+    bloc.append(nom);
+
+    // Prévisionnel
+    const sPrev = el("div", "plage-section");
+    sPrev.append(el("h4", null, actuelle && actuelle.prevue && actuelle.jour !== k
+      ? "Plage prévue le " + fmtJourLong.format(lireDate(actuelle.jour)) : "Plage prévue"));
+    const labS = el("label", "plage-ligne"); labS.append(el("span", null, "Service prévu"));
+    const selPrev = el("select"); optionsServices(selPrev, "Pas de plage prévue");
+    selPrev.value = actuelle && actuelle.prevue ? (actuelle.categorie_prevue || actuelle.categorie) : "";
+    labS.append(selPrev);
+    const labI = el("label", "plage-imp");
     const imp = el("input"); imp.type = "checkbox"; imp.checked = !!(actuelle && actuelle.importante);
-    lab.append(imp, el("span", null, "Publication importante"));
-    const labLien = el("label", "plage-ligne"); labLien.append(el("span", null, "Lien vers la publication"));
-    const lien = el("input"); lien.type = "url"; lien.placeholder = "https://www.linkedin.com/feed/update/…"; lien.value = (actuelle && actuelle.lien) || "";
-    labLien.append(lien);
-    const labStatut = el("label", "plage-ligne"); labStatut.append(el("span", null, "Statut"));
+    labI.append(imp, el("span", null, "Publication importante"));
+    sPrev.append(labS, labI);
+
+    // Effectif
+    const sPub = el("div", "plage-section");
+    sPub.append(el("h4", null, "Publication"));
+    const labSt = el("label", "plage-ligne"); labSt.append(el("span", null, "Statut"));
     const statut = el("select");
-    for (const [v, t] of [["non_publie", "Non publié"], ["publie", "Publié"]]) { const o = el("option", null, t); o.value = v; statut.append(o); }
-    statut.value = (actuelle && actuelle.statut) || "non_publie";
-    labStatut.append(statut);
+    for (const [v, t] of [["non_publie", "Non publiée"], ["publie", "Publiée"]]) { const o = el("option", null, t); o.value = v; statut.append(o); }
+    statut.value = (actuelle && actuelle.statut) || (effectif ? "publie" : "non_publie");
+    labSt.append(statut);
+    const labD = el("label", "plage-ligne"); labD.append(el("span", null, "Publiée le"));
+    const date = el("input"); date.type = "date"; date.value = (actuelle && actuelle.publie_le) || (effectif ? k : (actuelle ? actuelle.jour : k));
+    labD.append(date);
+    const labC = el("label", "plage-ligne"); labC.append(el("span", null, "Service qui a publié"));
+    const selPub = el("select"); optionsServices(selPub);
+    selPub.value = actuelle && actuelle.statut === "publie" ? actuelle.categorie : (selPrev.value || "GIP FCIP");
+    labC.append(selPub);
+    const labL = el("label", "plage-ligne"); labL.append(el("span", null, "Lien vers la publication"));
+    const lien = el("input"); lien.type = "url"; lien.placeholder = "https://www.linkedin.com/feed/update/…"; lien.value = (actuelle && actuelle.lien) || "";
+    labL.append(lien);
+    sPub.append(labSt, labD, labC, labL);
+
     const etatEnr = el("span", "plage-etat");
     etatEnr.setAttribute("aria-live", "polite");
-    const champs = [imp, lien, statut];
-    const majChamps = () => { for (const c of champs) c.disabled = !sel.value; if (!sel.value) imp.checked = false; };
+    const majChamps = () => {
+      imp.disabled = !selPrev.value; if (!selPrev.value) imp.checked = false;
+      const pub = statut.value === "publie";
+      date.disabled = !pub; selPub.disabled = !pub;
+      labD.hidden = !pub; labC.hidden = !pub;
+    };
     majChamps();
+    const tous = [selPrev, imp, statut, date, selPub, lien];
     const enregistrer = async () => {
-      majChamps();
-      sel.disabled = true; for (const c of champs) c.disabled = true;
+      const v = { prevue: !!selPrev.value, categorie_prevue: selPrev.value || null, importante: imp.checked,
+        statut: statut.value, publie_le: date.value, categorie: selPub.value, lien: lien.value };
+      if (!v.prevue && v.statut !== "publie" && actuelle && mesures.some(m => m.publication_id === actuelle.id) &&
+          !confirm("Sans plage prévue ni publication, cette ligne est supprimée avec ses relevés de performance. Continuer ?")) {
+        selPrev.value = actuelle.prevue ? (actuelle.categorie_prevue || actuelle.categorie) : ""; statut.value = actuelle.statut; majChamps(); return;
+      }
+      for (const c of tous) c.disabled = true;
       etatEnr.textContent = "Enregistrement…"; etatEnr.className = "plage-etat";
       try {
-        await enregistrerPublication(k, plateforme, { categorie: sel.value, importante: imp.checked, lien: lien.value, statut: statut.value });
+        await enregistrerPlage(actuelle ? actuelle.id : null, k, plateforme, v);
         etatEnr.textContent = "Enregistré"; etatEnr.className = "plage-etat ok";
         await rendrePublications();
-        ouvrirPlagesJour(jour, k);   // la fiche se met à jour (performances disponibles une fois la plage créée)
+        ouvrirPlagesJour(jour, k);   // la fiche se met à jour (performances disponibles une fois la ligne créée)
         return;
       } catch (e) {
         etatEnr.textContent = e.message; etatEnr.className = "plage-etat ko";
       }
-      sel.disabled = false; majChamps();
+      for (const c of tous) c.disabled = false;
+      majChamps();
     };
-    sel.addEventListener("change", async () => {
-      if (!sel.value && actuelle && mesures.some(m => m.publication_id === actuelle.id) &&
-          !confirm("Libérer cette plage supprime aussi ses relevés de performance. Continuer ?")) { sel.value = actuelle.categorie; return; }
-      enregistrer();
+    selPrev.addEventListener("change", () => { majChamps(); enregistrer(); });
+    statut.addEventListener("change", () => {
+      if (statut.value === "publie") {
+        if (!date.value) date.value = k;
+        if (!selPub.value || !(actuelle && actuelle.statut === "publie")) selPub.value = selPrev.value || selPub.value || "GIP FCIP";
+      }
+      majChamps(); enregistrer();
     });
-    imp.addEventListener("change", enregistrer);
-    statut.addEventListener("change", enregistrer);
-    lien.addEventListener("change", enregistrer);
-    bloc.append(nom, sel, lab, labLien, labStatut, etatEnr);
-    if (actuelle && (actuelle.publie_le || actuelle.texte)) {
+    for (const c of [imp, date, selPub, lien]) c.addEventListener("change", enregistrer);
+    bloc.append(sPrev, sPub, etatEnr);
+    if (actuelle && actuelle.texte) {
       const info = el("div", "plage-publiee");
-      if (actuelle.publie_le) info.append(el("b", null, "Publiée le " + fmtJourLong.format(lireDate(actuelle.publie_le)) +
-        (actuelle.publie_le !== actuelle.jour ? " (plage prévue le " + fmtDateCourte.format(lireDate(actuelle.jour)) + ")" : "")));
-      if (actuelle.texte) info.append(el("p", null, actuelle.texte.length > 320 ? actuelle.texte.slice(0, 320) + "…" : actuelle.texte));
+      info.append(el("p", null, actuelle.texte.length > 320 ? actuelle.texte.slice(0, 320) + "…" : actuelle.texte));
       bloc.append(info);
     }
-    if (actuelle) bloc.append(blocPerformances(actuelle, mesures.filter(m => m.publication_id === actuelle.id), () => ouvrirPlagesJour(jour, k)));
+    if (actuelle && actuelle.statut === "publie") bloc.append(blocPerformances(actuelle, mesures.filter(m => m.publication_id === actuelle.id), () => ouvrirPlagesJour(jour, k)));
     liste.append(bloc);
   }
 }
@@ -1193,7 +1411,7 @@ function blocPerformances(pub, mesures, rafraichir) {
       const sup = el("button", "perf-supp", "Supprimer"); sup.type = "button";
       sup.addEventListener("click", async () => {
         if (!confirm("Supprimer ce relevé ?")) return;
-        try { await supprimerMesure(m.id); await rendreIndicateurs(); rafraichir(); } catch (e) { alert(e.message); }
+        try { await supprimerMesure(m.id); await rafraichirIndicateurs(); rafraichir(); } catch (e) { alert(e.message); }
       });
       li.append(txt, sup); ul.append(li);
     }
@@ -1234,7 +1452,7 @@ function blocPerformances(pub, mesures, rafraichir) {
     if (note.value.trim()) m.note = note.value.trim();
     if (Object.keys(m).length < 2) { msg.textContent = "Saisissez au moins une valeur."; msg.className = "plage-etat ko large"; return; }
     btn.disabled = true; msg.textContent = "Enregistrement…"; msg.className = "plage-etat large";
-    try { await ajouterMesure(pub.id, m); await rendreIndicateurs(); rafraichir(); }
+    try { await ajouterMesure(pub.id, m); await rafraichirIndicateurs(); rafraichir(); }
     catch (e) { msg.textContent = e.message; msg.className = "plage-etat ko large"; btn.disabled = false; }
   });
   z.append(form);
@@ -1268,7 +1486,7 @@ async function ouvrirImport(fichier) {
     ...r,
     choix: r.plage ? r.plage.id : "creer",
     categorie: r.plage ? r.plage.categorie : r.post.devine.categorie,   // le calendrier fait foi ; le service deviné n'est qu'une suggestion
-    deplacer: false, etat: null
+    etat: null
   }));
   rendreImport(corps, fermer, h, lu, plages, lignes);
 }
@@ -1281,7 +1499,7 @@ function rendreImport(corps, fermer, h, lu, plages, lignes) {
   const resume = el("p", "import-resume");
   resume.textContent = `${lu.posts.length} post${lu.posts.length > 1 ? "s" : ""} lu${lu.posts.length > 1 ? "s" : ""} dans l'onglet « ${lu.feuille} » : ` +
     `${nb(l => l.confiance === "certaine")} déjà liés au calendrier, ${nb(l => l.plage && l.confiance !== "certaine")} rapprochés d'une plage par la date (± ${FENETRE} jours), ` +
-    `${nb(l => !l.plage)} sans plage (une plage sera créée le jour de publication).` +
+    `${nb(l => !l.plage)} sans plage (enregistrés comme publications hors prévision).` +
     (lu.ignores.length ? ` ${lu.ignores.length} ligne${lu.ignores.length > 1 ? "s" : ""} ignorée${lu.ignores.length > 1 ? "s" : ""} (${lu.ignores.map(i => "ligne " + i.ligne + " : " + i.raison).join(" ; ")}).` : "");
   const note = el("p", "aide", "La date de publication est celle du post LinkedIn (heure de Paris), lue dans son lien ; « Publiée par » ne sert qu'à deviner le service, que vous pouvez corriger. Les résultats sont enregistrés comme un relevé à la date ci-dessous ; un nouvel import à la même date remplace ce relevé.");
   const barre = el("div", "import-barre");
@@ -1331,23 +1549,15 @@ function rendreImport(corps, fermer, h, lu, plages, lignes) {
       const o = el("option", null, `Plage du ${jc(x.jour)} · ${(CATEGORIES[x.categorie] || {}).libelle || x.categorie}`); o.value = x.id; sel.append(o);
     }
     const occupe = parJourLi.get(p.jour);
-    const oc = el("option", null, occupe ? `Nouvelle plage le ${jc(p.jour)} (jour déjà pris)` : `Nouvelle plage le ${jc(p.jour)}`); oc.value = "creer"; oc.disabled = !!occupe; sel.append(oc);
+    const oc = el("option", null, occupe ? `Hors prévision le ${jc(p.jour)} (jour déjà pris)` : `Hors prévision, le ${jc(p.jour)}`); oc.value = "creer"; oc.disabled = !!occupe; sel.append(oc);
     const oi = el("option", null, "Ne pas importer"); oi.value = "ignorer"; sel.append(oi);
     if (l.choix === "creer" && occupe) l.choix = "ignorer";
     sel.value = l.choix;
     c4.append(sel);
     const plage = parId.get(l.choix);
-    if (plage && plage.jour !== p.jour) {
-      const lab = el("label", "import-deplacer");
-      const cb = el("input"); cb.type = "checkbox"; cb.checked = l.deplacer;
-      const pris = parJourLi.get(p.jour);
-      cb.disabled = !!(pris && pris.id !== plage.id);
-      lab.append(cb, el("span", null, cb.disabled ? `Le ${jc(p.jour)} est déjà pris : la plage reste au ${jc(plage.jour)}` : `Déplacer la plage au ${jc(p.jour)}`));
-      cb.addEventListener("change", () => { l.deplacer = cb.checked; });
-      c4.append(lab);
-    }
+    if (plage && plage.jour !== p.jour) c4.append(el("span", "import-motif", `La plage garde sa date prévue ; la publication est enregistrée au ${jc(p.jour)}.`));
     sel.addEventListener("change", () => {
-      l.choix = sel.value; l.deplacer = false;
+      l.choix = sel.value;
       const x = parId.get(l.choix);
       l.categorie = x ? x.categorie : l.post.devine.categorie;
       dessiner();
@@ -1361,7 +1571,7 @@ function rendreImport(corps, fermer, h, lu, plages, lignes) {
     if (p.devine.categorie !== l.categorie) c5.append(el("span", "import-indice", "Texte : " + ((CATEGORIES[p.devine.categorie] || {}).libelle || p.devine.categorie) + (p.devine.sur ? "" : " ?")));
     const c6 = el("td", "import-conf");
     if (l.choix === "ignorer") c6.append(el("span", "conf conf-ignore", "Ignoré"));
-    else if (l.choix === "creer") c6.append(el("span", "conf conf-nouveau", "Nouvelle plage"));
+    else if (l.choix === "creer") c6.append(el("span", "conf conf-nouveau", "Hors prévision"));
     else if (l.plage && l.choix === l.plage.id) { c6.append(el("span", "conf conf-" + l.confiance, CONFIANCE[l.confiance])); c6.append(el("span", "import-motif", l.motif)); }
     else c6.append(el("span", "conf conf-manuel", "Choix manuel"));
     if (l.etat && l.etat !== "ok") c6.append(el("span", "import-erreur", l.etat));
@@ -1396,10 +1606,10 @@ function rendreImport(corps, fermer, h, lu, plages, lignes) {
       try {
         const id = await importerPublicationLinkedIn({
           plageId: l.choix === "creer" ? null : l.choix, categorie: l.categorie, lien: l.post.lien,
-          publie_le: l.post.jour, texte: l.post.texte, deplacer: l.deplacer, mesures: l.post.mesures
+          publie_le: l.post.jour, texte: l.post.texte, mesures: l.post.mesures
         }, date.value);
         l.etat = "ok"; ok++;
-        if (l.choix === "creer") { const np = { id, jour: l.post.jour, plateforme: "LinkedIn", categorie: l.categorie, lien: l.post.lien }; parId.set(id, np); parJourLi.set(np.jour, np); l.choix = id; }
+        if (l.choix === "creer") { const np = { id, jour: l.post.jour, plateforme: "LinkedIn", categorie: l.categorie, lien: l.post.lien, prevue: false }; parId.set(id, np); parJourLi.set(np.jour, np); l.choix = id; }
       } catch (e) { l.etat = e.message; ko++; }
     }
     msg.textContent = `${ok} publication${ok > 1 ? "s" : ""} enregistrée${ok > 1 ? "s" : ""}` + (ko ? `, ${ko} en erreur (voir les lignes signalées).` : ".");

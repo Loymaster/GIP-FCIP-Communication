@@ -32,13 +32,14 @@ export function libelleCategorie(c) { return (CATEGORIES[c] || { libelle: c }).l
 // Étiquette d'une plage : nom du service, pastille de plateforme, « Importante ».
 export function puceePublication(p, { bouton = false, estompe = false } = {}) {
   const def = CATEGORIES[p.categorie] || CATEGORIES.Republication;
-  const b = el(bouton ? "button" : "div", "pub" + (p.importante ? " importante" : "") + (estompe ? " estompe" : ""));
+  const b = el(bouton ? "button" : "div", "pub" + (p.importante ? " importante" : "") + (estompe ? " estompe" : "") + (p.marque ? " " + p.marque : ""));
   if (bouton) b.type = "button";
   b.style.setProperty("--c", def.c); b.style.setProperty("--t", def.t); b.style.setProperty("--f", def.f);
   const bas = el("span", "pub-bas");
   bas.append(pastillePlateforme(p.plateforme));
   if (p.importante) bas.append(el("span", "pub-imp", "Importante"));
   if (p.statut === "publie") bas.append(el("span", "pub-ok", "✓ Publié"));
+  if (p.note) bas.append(el("span", "pub-note", p.note));   // écart entre prévisionnel et effectif
   if (p.lien) {
     if (bouton) bas.append(el("span", "pub-lien", "↗ Lien"));
     else {
@@ -48,7 +49,7 @@ export function puceePublication(p, { bouton = false, estompe = false } = {}) {
     }
   }
   b.append(el("span", "pub-service", def.libelle), bas);
-  b.title = `${def.libelle} · ${p.plateforme}${p.importante ? " · publication importante" : ""}${p.statut === "publie" ? " · publiée" : ""}`;
+  b.title = `${def.libelle} · ${p.plateforme}${p.importante ? " · publication importante" : ""}${p.statut === "publie" ? " · publiée" : ""}${p.note ? " · " + p.note : ""}`;
   return b;
 }
 
@@ -86,13 +87,13 @@ export function rendreSemestre(conteneur, debut, parJour, { surClic = null, esto
         const zone = el("span", "sm-plages");
         for (const p of liste) {
           const def = CATEGORIES[p.categorie] || CATEGORIES.Republication;
-          const t = el("span", "sm-plage" + (p.importante ? " importante" : "") + (estompe && estompe(p) ? " estompe" : ""),
+          const t = el("span", "sm-plage" + (p.importante ? " importante" : "") + (estompe && estompe(p) ? " estompe" : "") + (p.marque ? " " + p.marque : ""),
             (p.plateforme === "Instagram" ? "IG" : "in") + " " + (def.court || def.libelle.split(" ")[0]));
           t.style.setProperty("--c", def.c); t.style.setProperty("--f", def.f); t.style.setProperty("--t", def.t);
           zone.append(t);
         }
         c.append(zone);
-        c.title = fmtJour.format(j) + (liste.length ? " · " + liste.map(p => `${p.plateforme} : ${(CATEGORIES[p.categorie] || {}).libelle || p.categorie}${p.importante ? " (importante)" : ""}`).join(" ; ") : "");
+        c.title = fmtJour.format(j) + (liste.length ? " · " + liste.map(p => `${p.plateforme} : ${(CATEGORIES[p.categorie] || {}).libelle || p.categorie}${p.importante ? " (importante)" : ""}${p.note ? " (" + p.note + ")" : ""}`).join(" ; ") : "");
         g.append(c);
       }
     }

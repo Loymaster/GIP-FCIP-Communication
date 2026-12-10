@@ -128,7 +128,7 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js?v=20261210a");
+    const { demandesDemo } = await import("./demo.js?v=20261210d");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -153,7 +153,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210a");
+    const demo = await import("./demo.js?v=20261210d");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -171,7 +171,7 @@ export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210a");
+    const demo = await import("./demo.js?v=20261210d");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -185,10 +185,10 @@ export async function chargerSuivi(id) {
 }
 
 // ── Calendrier des publications (table calendrier_publications) ──
-const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte";
+const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte, prevue, categorie_prevue";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210a");
+    const demo = await import("./demo.js?v=20261210d");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
@@ -198,40 +198,51 @@ export async function chargerPublications(du, au) {
   return data || [];
 }
 
-// Enregistre la plage d'une plateforme pour un jour : v = { categorie, importante, lien, statut }.
-// Catégorie vide = libérer la plage (les relevés de performance sont alors supprimés).
-// Une plage existante est modifiée sur place, pour garder ses relevés.
-export async function enregistrerPublication(jour, plateforme, v) {
+// Enregistre une ligne du calendrier : la plage prévue (prévisionnel) et la publication (effectif).
+// id : ligne existante, ou null pour en créer une le jour k.
+// v = { prevue, categorie_prevue, importante, statut, categorie, publie_le, lien }
+// Une ligne sans plage prévue ni publication est supprimée (avec ses relevés).
+export async function enregistrerPlage(id, k, plateforme, v) {
+  const publie = v.statut === "publie";
   const ligne = {
-    categorie: v.categorie, importante: !!v.importante,
-    lien: (v.lien || "").trim() || null, statut: v.statut === "publie" ? "publie" : "non_publie"
+    prevue: !!v.prevue,
+    categorie_prevue: v.prevue ? v.categorie_prevue : null,
+    importante: !!v.importante,
+    statut: publie ? "publie" : "non_publie",
+    publie_le: publie ? (v.publie_le || k) : null,
+    categorie: publie ? (v.categorie || v.categorie_prevue) : v.categorie_prevue,
+    lien: (v.lien || "").trim() || null
   };
   if (ligne.lien && !/^https:\/\/\S+$/.test(ligne.lien)) throw new Error("Le lien doit commencer par https:// et ne pas contenir d'espace.");
+  if (ligne.prevue && !ligne.categorie_prevue) throw new Error("Choisissez le service de la plage prévue.");
+  const supprimer = !ligne.prevue && !publie;
+  if (!supprimer && !ligne.categorie) throw new Error("Choisissez le service qui a publié.");
+  // Une publication hors prévision est rangée à sa date de publication.
+  if (!ligne.prevue && publie) ligne.jour = ligne.publie_le;
+  else if (!id) ligne.jour = k;
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210a");
-    return demo.enregistrerDemo(jour, plateforme, ligne);
+    const demo = await import("./demo.js?v=20261210d");
+    return demo.enregistrerPlageDemo(id, plateforme, ligne, supprimer);
   }
   const sb = await supabase();
-  const { data: ex, error: e0 } = await sb.from("calendrier_publications").select("id").eq("jour", jour).eq("plateforme", plateforme).maybeSingle();
-  if (e0) throw erreurAction(e0);
-  if (!ligne.categorie) {
-    if (ex) { const { error } = await sb.from("calendrier_publications").delete().eq("id", ex.id); if (error) throw erreurAction(error); }
+  if (supprimer) {
+    if (id) { const { error } = await sb.from("calendrier_publications").delete().eq("id", id); if (error) throw erreurAction(error); }
     return null;
   }
-  if (ex) {
-    const { error } = await sb.from("calendrier_publications").update(ligne).eq("id", ex.id);
-    if (error) throw erreurAction(error);
-    return ex.id;
+  if (id) {
+    const { error } = await sb.from("calendrier_publications").update(ligne).eq("id", id);
+    if (error) throw erreurImport(error);
+    return id;
   }
-  const { data, error } = await sb.from("calendrier_publications").insert({ jour, plateforme, ...ligne }).select("id").single();
-  if (error) throw erreurAction(error);
+  const { data, error } = await sb.from("calendrier_publications").insert({ plateforme, ...ligne }).select("id").single();
+  if (error) throw erreurImport(error);
   return data.id;
 }
 
 // Relevés de performance (administrateurs seulement).
 export async function chargerMesures(ids) {
   if (!ids.length) return [];
-  if (DEMO) { const demo = await import("./demo.js?v=20261210a"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210d"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
   const sb = await supabase();
   const res = [];
   for (let i = 0; i < ids.length; i += 150) {
@@ -242,36 +253,35 @@ export async function chargerMesures(ids) {
   return res;
 }
 export async function ajouterMesure(publicationId, m) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210a"); return demo.ajouterMesureDemo(publicationId, m); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210d"); return demo.ajouterMesureDemo(publicationId, m); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
   if (error) throw erreurAction(error);
 }
 export async function supprimerMesure(id) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210a"); return demo.supprimerMesureDemo(id); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210d"); return demo.supprimerMesureDemo(id); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").delete().eq("id", id);
   if (error) throw erreurAction(error);
 }
 
 // Import de l'export LinkedIn : une ligne validée dans l'écran de vérification.
-// l = { plageId (ou null pour créer), categorie, lien, publie_le, texte, deplacer, mesures }
-// La plage est rattachée au post (lien, statut publié, date réelle, texte) ;
+// l = { plageId (ou null : publication hors prévision), categorie, lien, publie_le, texte, mesures }
+// La plage garde sa date prévue ; elle reçoit le post (lien, statut publié, date réelle, service, texte) ;
 // le relevé importé du même jour est remplacé, pour qu'un ré-import ne crée pas de doublon.
 export async function importerPublicationLinkedIn(l, dateReleve) {
   const maj = { categorie: l.categorie, lien: l.lien, statut: "publie", publie_le: l.publie_le, texte: l.texte || null };
   const mesure = { releve_le: dateReleve, source: "export_linkedin" };
   for (const [k, v] of Object.entries(l.mesures || {})) if (v != null) mesure[k] = v;
-  if (DEMO) { const demo = await import("./demo.js?v=20261210a"); return demo.importerLinkedInDemo(l, maj, mesure); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210d"); return demo.importerLinkedInDemo(l, maj, mesure); }
   const sb = await supabase();
   let id = l.plageId;
   if (id) {
-    if (l.deplacer) maj.jour = l.publie_le;
     const { error } = await sb.from("calendrier_publications").update(maj).eq("id", id);
     if (error) throw erreurImport(error);
   } else {
     const { data, error } = await sb.from("calendrier_publications")
-      .insert({ jour: l.publie_le, plateforme: "LinkedIn", importante: false, ...maj }).select("id").single();
+      .insert({ jour: l.publie_le, plateforme: "LinkedIn", importante: false, prevue: false, ...maj }).select("id").single();
     if (error) throw erreurImport(error);
     id = data.id;
   }
@@ -285,7 +295,7 @@ export async function importerPublicationLinkedIn(l, dateReleve) {
 function erreurImport(error) {
   if (error && error.code === "23505") {
     return new Error(/lien/.test(error.message || "") ? "Ce lien est déjà enregistré sur une autre plage du calendrier."
-      : "Le calendrier a déjà une plage LinkedIn ce jour-là : rattachez le post à cette plage.");
+      : "Le calendrier a déjà une ligne pour cette plateforme ce jour-là : rattachez la publication à cette plage.");
   }
   return erreurAction(error);
 }

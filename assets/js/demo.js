@@ -183,22 +183,37 @@ export function publicationsDemo() {
       const premierLundi = js === 1 && d.getDate() <= 7;
       if (js === 1 || js === 5) {
         PUBLICATIONS.push({ id: "pub-" + n, jour: j, plateforme: "LinkedIn",
-          categorie: premierLundi && d.getMonth() % 3 === 1 ? "GIP FCIP" : tour[n % tour.length], importante: premierLundi, lien: null, statut: "non_publie" });
+          categorie: premierLundi && d.getMonth() % 3 === 1 ? "GIP FCIP" : tour[n % tour.length], importante: premierLundi, lien: null, statut: "non_publie", prevue: true });
         n++;
       }
-      if (js === 3 && d.getDate() > 7) PUBLICATIONS.push({ id: "pub-r" + k, jour: j, plateforme: "LinkedIn", categorie: "Republication", importante: false, lien: null, statut: "non_publie" });
-      if (js === 3 && d.getDate() % 14 < 7) PUBLICATIONS.push({ id: "pub-i" + k, jour: j, plateforme: "Instagram", categorie: tour[(((k + 2) % tour.length) + tour.length) % tour.length], importante: false, lien: null, statut: "non_publie" });
+      if (js === 3 && d.getDate() > 7) PUBLICATIONS.push({ id: "pub-r" + k, jour: j, plateforme: "LinkedIn", categorie: "Republication", importante: false, lien: null, statut: "non_publie", prevue: true });
+      if (js === 3 && d.getDate() % 14 < 7) PUBLICATIONS.push({ id: "pub-i" + k, jour: j, plateforme: "Instagram", categorie: tour[(((k + 2) % tour.length) + tour.length) % tour.length], importante: false, lien: null, statut: "non_publie", prevue: true });
     }
+    for (const p of PUBLICATIONS) p.categorie_prevue = p.categorie;
     mesuresDemo();
+    // Écarts entre prévisionnel et effectif : une publication décalée, une d'un autre service, une hors prévision.
+    const publiees = PUBLICATIONS.filter(p => p.statut === "publie" && p.plateforme === "LinkedIn");
+    if (publiees.length > 3) {
+      const a = publiees[publiees.length - 2], b = publiees[publiees.length - 3];
+      const d = new Date(a.jour + "T12:00:00"); d.setDate(d.getDate() + 1); a.publie_le = jour(Math.round((d - new Date(jour(0) + "T12:00:00")) / 864e5));
+      b.categorie = b.categorie_prevue === "PEI" ? "CAFOC" : "PEI";
+      const h = new Date(publiees[publiees.length - 1].jour + "T12:00:00"); h.setDate(h.getDate() + 1);
+      const jh = jour(Math.round((h - new Date(jour(0) + "T12:00:00")) / 864e5));
+      if (!PUBLICATIONS.some(p => p.jour === jh && p.plateforme === "LinkedIn"))
+        PUBLICATIONS.push({ id: "pub-hors", jour: jh, plateforme: "LinkedIn", categorie: "GIP FCIP", categorie_prevue: null, importante: false, lien: "https://www.linkedin.com/company/gip-fcip-reims/", statut: "publie", publie_le: jh, prevue: false });
+    }
   }
   return PUBLICATIONS;
 }
-export function enregistrerDemo(j, plateforme, v) {
+export function enregistrerPlageDemo(id, plateforme, ligne, supprimer) {
   const liste = publicationsDemo();
-  const i = liste.findIndex(p => p.jour === j && p.plateforme === plateforme);
-  if (!v.categorie) { if (i >= 0) { const id = liste[i].id; liste.splice(i, 1); MESURES = mesuresDemo().filter(m => m.publication_id !== id); } return null; }
-  if (i >= 0) { Object.assign(liste[i], v); return liste[i].id; }
-  const p = { id: "pub-" + Date.now(), jour: j, plateforme, ...v };
+  const i = id ? liste.findIndex(p => p.id === id) : -1;
+  if (supprimer) { if (i >= 0) { liste.splice(i, 1); MESURES = mesuresDemo().filter(m => m.publication_id !== id); } return null; }
+  const j = ligne.jour || liste[i].jour;
+  if (liste.some((p, n) => n !== i && p.plateforme === plateforme && p.jour === j))
+    throw new Error("Le calendrier a déjà une ligne pour cette plateforme ce jour-là : rattachez la publication à cette plage.");
+  if (i >= 0) { Object.assign(liste[i], ligne); return liste[i].id; }
+  const p = { id: "pub-" + Date.now(), plateforme, texte: null, ...ligne };
   liste.push(p); return p.id;
 }
 let MESURES = null;
@@ -207,7 +222,7 @@ export function mesuresDemo() {
     MESURES = [];
     const passees = publicationsDemo().filter(p => p.jour < jour(0) && p.categorie !== "Republication").slice(-25);
     passees.forEach((p, n) => {
-      p.statut = "publie"; p.lien = p.lien || "https://www.linkedin.com/company/gip-fcip-reims/";
+      p.statut = "publie"; p.publie_le = p.jour; p.lien = p.lien || "https://www.linkedin.com/company/gip-fcip-reims/";
       const imp = 400 + (n * 137) % 1600, clics = Math.round(imp * (0.01 + (n % 5) / 100));
       MESURES.push({ id: "m" + n, publication_id: p.id, releve_le: p.jour, impressions: imp, clics,
         taux_clics: Math.round(clics / imp * 10000) / 100, reactions: 5 + n % 30, commentaires: n % 6, partages: n % 4,
@@ -222,12 +237,12 @@ export function importerLinkedInDemo(l, maj, mesure) {
   const liste = publicationsDemo();
   let p = l.plageId ? liste.find(x => x.id === l.plageId) : null;
   if (l.plageId && !p) throw new Error("Plage introuvable.");
-  const jourCible = p ? (l.deplacer ? l.publie_le : p.jour) : l.publie_le;
+  const jourCible = p ? p.jour : l.publie_le;
   if (liste.some(x => x !== p && x.plateforme === "LinkedIn" && x.jour === jourCible))
     throw new Error("Le calendrier a déjà une plage LinkedIn ce jour-là : rattachez le post à cette plage.");
   if (liste.some(x => x !== p && x.lien && x.lien === maj.lien)) throw new Error("Ce lien est déjà enregistré sur une autre plage du calendrier.");
   if (p) Object.assign(p, maj, { jour: jourCible });
-  else { p = { id: "pub-li-" + Date.now() + Math.random().toString(36).slice(2, 6), jour: jourCible, plateforme: "LinkedIn", importante: false, ...maj }; liste.push(p); }
+  else { p = { id: "pub-li-" + Date.now() + Math.random().toString(36).slice(2, 6), jour: jourCible, plateforme: "LinkedIn", importante: false, prevue: false, categorie_prevue: null, ...maj }; liste.push(p); }
   MESURES = mesuresDemo().filter(m => !(m.publication_id === p.id && m.releve_le === mesure.releve_le && m.source === "export_linkedin"));
   MESURES.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), publication_id: p.id, ...mesure });
   return p.id;

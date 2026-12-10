@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/gip.css?v=20261210a">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210a">
+<link rel="stylesheet" href="../assets/css/gip.css?v=20261210d">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210d">
 </head>
 <body class="attente">
 
@@ -129,6 +129,38 @@
     </section>
 
     <section class="calendrier publications" id="vue-publications" role="tabpanel" aria-labelledby="onglet-publications" hidden>
+      <div class="sous-onglets" role="tablist" aria-label="Publications réseaux">
+        <button type="button" role="tab" id="pub-onglet-bord" aria-controls="pub-panneau-bord" aria-selected="true">Tableau de bord</button>
+        <button type="button" role="tab" id="pub-onglet-calendrier" aria-controls="pub-panneau-calendrier" aria-selected="false">Calendrier</button>
+        <button type="button" role="tab" id="pub-onglet-tableau" aria-controls="pub-panneau-tableau" aria-selected="false">Tableau</button>
+      </div>
+
+      <div class="indic" id="pub-filtres">
+        <div class="indic-barre">
+          <h2 id="indic-titre">Indicateurs</h2>
+          <div class="indic-filtres">
+            <label class="sr" for="indic-annee">Année</label>
+            <select id="indic-annee"></select>
+            <label class="sr" for="indic-plateforme">Plateforme</label>
+            <select id="indic-plateforme"><option value="">LinkedIn et Instagram</option><option value="LinkedIn">LinkedIn</option><option value="Instagram">Instagram</option></select>
+          </div>
+        </div>
+        <div class="alerte erreur" id="indic-erreur" role="alert" hidden></div>
+      </div>
+
+      <div class="bord" id="pub-panneau-bord" role="tabpanel" aria-labelledby="pub-onglet-bord">
+        <div class="indic-cartes bord-cartes" id="bord-cartes"></div>
+        <div class="bord-grille">
+          <div class="bord-carte large" id="gr-impressions"></div>
+          <div class="bord-carte large" id="gr-prevu-publie"></div>
+          <div class="bord-carte" id="gr-service-impressions"></div>
+          <div class="bord-carte" id="gr-service-engagement"></div>
+          <div class="bord-carte large" id="bord-top"></div>
+        </div>
+        <p class="aide">Résultats : pour chaque publication, le dernier relevé saisi (ou importé de LinkedIn) est pris en compte. Les détails chiffrés sont dans l'onglet « Tableau ».</p>
+      </div>
+
+      <div id="pub-panneau-calendrier" role="tabpanel" aria-labelledby="pub-onglet-calendrier" hidden>
       <div class="barre">
         <div class="nav-mois">
           <button class="rond" id="pub-prec" type="button" aria-label="Période précédente">‹</button>
@@ -140,29 +172,25 @@
           <button type="button" id="pub-echelle-mois" aria-pressed="true">Mois</button>
           <button type="button" id="pub-echelle-semestre" aria-pressed="false">Semestre</button>
         </div>
+        <div class="echelle-pub" role="group" aria-label="Calendrier affiché">
+          <button type="button" id="pub-mode-prevu" aria-pressed="true" title="Les plages attribuées à chaque service">Prévisionnel</button>
+          <button type="button" id="pub-mode-effectif" aria-pressed="false" title="Les publications réellement publiées, à leur date">Effectif</button>
+        </div>
         <button class="bouton secondaire petit" id="pub-importer" type="button" title="Lire un export LinkedIn (.xls) et rattacher les posts et leurs résultats au calendrier">Importer l'export LinkedIn</button>
         <input type="file" id="pub-fichier" accept=".xls,.xlsx,.csv" hidden>
       </div>
       <div class="pub-legende" id="pub-legende"></div>
-      <p class="aide pub-aide">Cliquez sur « + » dans un jour, ou sur une plage, pour indiquer quel service publie sur LinkedIn et sur Instagram, le lien de la publication, son statut et ses résultats. Ce calendrier est consultable par tous sur la page <a href="../outils/publications/index.html">Calendrier des publications</a> (sans les résultats).</p>
+      <p class="aide pub-aide">« Prévisionnel » montre les plages attribuées à chaque service ; « Effectif » montre les publications réellement publiées, à leur date et avec le service qui a publié. Cliquez sur « + » dans un jour, ou sur une plage, pour indiquer la plage prévue et la publication (date, service, lien, résultats). Ce calendrier est consultable par tous sur la page <a href="../outils/publications/index.html">Calendrier des publications</a> (sans les résultats).</p>
       <div class="alerte erreur" id="pub-erreur" role="alert" hidden></div>
       <div class="grille-cal trois" id="pub-grille" role="grid" aria-labelledby="pub-titre"></div>
       <div class="sm-grille-sem" id="pub-semestre" hidden></div>
       <ol class="agenda" id="pub-agenda" aria-label="Publications du mois"></ol>
       <p class="vide" id="pub-vide" hidden>Aucune plage réservée ce mois-ci.</p>
+      </div>
 
-      <div class="indic" id="pub-indicateurs">
-        <div class="indic-barre">
-          <h2 id="indic-titre">Indicateurs</h2>
-          <div class="indic-filtres">
-            <label class="sr" for="indic-annee">Année</label>
-            <select id="indic-annee"></select>
-            <label class="sr" for="indic-plateforme">Plateforme</label>
-            <select id="indic-plateforme"><option value="">LinkedIn et Instagram</option><option value="LinkedIn">LinkedIn</option><option value="Instagram">Instagram</option></select>
-          </div>
-        </div>
-        <div class="alerte erreur" id="indic-erreur" role="alert" hidden></div>
+      <div class="indic" id="pub-panneau-tableau" role="tabpanel" aria-labelledby="pub-onglet-tableau" hidden>
         <div class="indic-cartes" id="indic-cartes"></div>
+        <div class="indic-table-wrap"><table class="indic-table" id="indic-prevues"></table></div>
         <div class="indic-table-wrap"><table class="indic-table" id="indic-nombre"></table></div>
         <div class="indic-table-wrap"><table class="indic-table" id="indic-importantes"></table></div>
         <div class="indic-table-wrap"><table class="indic-table" id="indic-perf"></table></div>
@@ -188,7 +216,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261210b"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261210d"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

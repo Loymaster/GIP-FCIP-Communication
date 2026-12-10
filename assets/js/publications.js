@@ -2,7 +2,7 @@
 // Lecture anonyme de public.calendrier_publications, autorisée par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
-import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre } from "./publications-commun.js?v=20261210a";
+import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre } from "./publications-commun.js?v=20261210d";
 
 const DEMO = !SUPABASE_URL;
 const NOMS_JOURS = { 1: "Lundi", 3: "Mercredi", 5: "Vendredi" };
@@ -19,8 +19,8 @@ const etat = { mois: (() => { const d = new Date(); return new Date(d.getFullYea
 let client = null;
 async function lire(du, au) {
   if (DEMO) {
-    const { publicationsDemo } = await import("./demo.js?v=20261210a");
-    return publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
+    const { publicationsDemo } = await import("./demo.js?v=20261210d");
+    return previsionnel(publicationsDemo().filter(p => p.jour >= du && p.jour <= au));
   }
   if (!client) {
     const { createClient } = await import(SUPABASE_JS);
@@ -28,10 +28,15 @@ async function lire(du, au) {
       auth: { persistSession: false, autoRefreshToken: false, storageKey: "gipfcip-com-publications" }
     });
   }
-  const { data, error } = await client.from("calendrier_publications").select("jour, plateforme, categorie, importante, lien, statut")
+  const { data, error } = await client.from("calendrier_publications").select("jour, plateforme, categorie, importante, lien, statut, prevue, categorie_prevue")
     .gte("jour", du).lte("jour", au).order("jour");
   if (error) throw new Error(error.message);
-  return data || [];
+  return previsionnel(data || []);
+}
+
+// Page publique : le calendrier prévisionnel (plages attribuées, service prévu).
+function previsionnel(liste) {
+  return liste.filter(p => p.prevue !== false).map(p => ({ ...p, categorie: p.categorie_prevue || p.categorie }));
 }
 
 const pucee = p => puceePublication(p, { estompe: !!etat.service && p.categorie !== etat.service });
