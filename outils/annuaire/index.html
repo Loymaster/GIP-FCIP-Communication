@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Annuaire · GIP FCIP de l'académie de Reims</title>
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/css/gip.css?v=20261210j">
-<link rel="stylesheet" href="../../assets/css/annuaire.css?v=20261210j">
+<link rel="stylesheet" href="../../assets/css/gip.css?v=20261210k">
+<link rel="stylesheet" href="../../assets/css/annuaire.css?v=20261210k">
 </head>
 <body>
 
@@ -120,7 +120,9 @@
   <form method="dialog" class="fenetre-corps">
     <h2>Imprimer ou enregistrer en PDF</h2>
     <div class="choix">
-      <label><input type="radio" name="imp" value="liste" checked><span><b>Un QR code et la liste</b><small>Une page : le QR code de toute la sélection, suivi du tableau des contacts.</small></span></label>
+      <label><input type="radio" name="imp" value="liste" checked><span><b>La liste avec un QR code</b><small>Une page : le QR code de toute la sélection, suivi du tableau des contacts.</small></span></label>
+      <label><input type="radio" name="imp" value="simple"><span><b>La liste seule</b><small>Le tableau des contacts, sans QR code.</small></span></label>
+      <label><input type="radio" name="imp" value="fiches"><span><b>Une fiche par contact</b><small>Des fiches détaillées, deux par ligne, sans QR code.</small></span></label>
       <label><input type="radio" name="imp" value="cartes"><span><b>Un QR code par contact</b><small>Une grille d'étiquettes : chaque QR code ajoute une seule personne, même sans réseau.</small></span></label>
     </div>
     <label class="champ">Titre<input type="text" id="imp-titre" value="Annuaire GIP FCIP"></label>
@@ -129,6 +131,24 @@
       <button class="bouton petit" value="ok" id="imp-ok">Imprimer</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="fenetre" id="d-voir" aria-labelledby="voir-nom">
+  <div class="fenetre-corps">
+    <div class="voir-tete">
+      <span class="avatar grand" id="voir-avatar" aria-hidden="true"></span>
+      <div><h2 id="voir-nom"></h2><p class="voir-sous" id="voir-sous"></p></div>
+      <button class="fermer" type="button" id="voir-fermer" aria-label="Fermer">✕</button>
+    </div>
+    <dl class="voir-infos" id="voir-infos"></dl>
+    <figure class="voir-qr" id="voir-qr" hidden><div id="voir-qr-image"></div><figcaption>Scannez pour ajouter ce contact.</figcaption></figure>
+    <div class="fenetre-pied voir-pied">
+      <button class="bouton secondaire petit" type="button" id="voir-modifier" hidden>Modifier</button>
+      <button class="bouton secondaire petit" type="button" id="voir-qr-btn">QR code</button>
+      <button class="bouton secondaire petit" type="button" id="voir-vcf">Fichier .vcf</button>
+      <button class="bouton petit" type="button" id="voir-choisir">Ajouter à la sélection</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog class="fenetre large" id="d-fiche">
@@ -200,7 +220,7 @@
 <!-- Zone d'impression (remplie au moment d'imprimer) -->
 <div id="impression" class="impression" aria-hidden="true"></div>
 
-<script src="../../assets/vendor/qrcode.js?v=20261210j"></script>
-<script type="module" src="../../assets/js/annuaire.js?v=20261210j"></script>
+<script src="../../assets/vendor/qrcode.js?v=20261210k"></script>
+<script type="module" src="../../assets/js/annuaire.js?v=20261210k"></script>
 </body>
 </html>

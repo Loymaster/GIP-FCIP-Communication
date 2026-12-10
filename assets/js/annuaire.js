@@ -4,7 +4,7 @@
 // et ne les garde qu'en mémoire (rien dans le stockage du navigateur).
 // Un administrateur connecté lit et modifie directement la table.
 
-import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261210j";
+import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261210k";
 
 const DEMO = !SUPABASE_URL;
 const FONCTION = SUPABASE_URL + "/functions/v1/annuaire";
@@ -62,13 +62,13 @@ async function chargerAvecCode(code) {
   if (DEMO) {
     await new Promise(r => setTimeout(r, 250));
     if (code.trim().toUpperCase() !== "GIPREIMS") { const e = new Error("Code d'accès incorrect."); e.statut = 401; throw e; }
-    if (!demo) demo = (await import("./annuaire-demo.js?v=20261210j")).CONTACTS_DEMO;
+    if (!demo) demo = (await import("./annuaire-demo.js?v=20261210k")).CONTACTS_DEMO;
     return demo.map(c => ({ ...c, portable: c.portable_diffusable ? c.portable : null }));
   }
   return (await appel({ action: "lister", code })).contacts;
 }
 async function chargerAdmin() {
-  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261210j")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
+  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261210k")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
   const sb = await client();
   const { data, error } = await sb.from("annuaire_contacts").select("id, numero, type, civilite, prenom, nom, service, fonction, site, email, email2, fixe, portable, fax, portable_diffusable, fictif").order("nom");
   if (error) throw error;
@@ -143,6 +143,7 @@ function rendrePuces(id, cle) {
   if (!tout) { const p = document.createElement("button"); p.type = "button"; p.className = "plus-puces"; p.textContent = "+ " + (valeurs.length - max) + " autres"; p.onclick = () => { ouverts[id] = true; rendrePuces(id, cle); }; z.append(p); }
 }
 const ICONES = {
+  voir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
   email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>',
   fixe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   portable: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
@@ -162,10 +163,11 @@ function rendreListe() {
     const libre = c.portable && E.admin && !c.portable_diffusable ? ' title="Portable non diffusable"' : "";
     li.innerHTML = '<input type="checkbox" aria-label="Choisir ' + esc(nomComplet(c)) + '"' + (on ? " checked" : "") + '><span class="avatar' + (c.type === "standard" ? " standard" : "") + '" aria-hidden="true">' + esc(initiales(c)) + '</span>'
       + '<span class="contact-txt"><span class="contact-nom">' + esc(nomComplet(c)) + (c.fictif && E.admin ? ' <small style="color:#8A5300">(fictif)</small>' : "") + '</span><span class="contact-sous">' + sous + "</span></span>"
-      + '<span class="contact-icones"' + libre + ">" + ic + (E.admin ? '<button type="button" class="modifier">Modifier</button>' : "") + "</span>";
+      + '<span class="contact-icones"' + libre + ">" + ic + (E.admin ? '<button type="button" class="modifier">Modifier</button>' : "") + "</span>"
+      + '<button type="button" class="voir" title="Voir la fiche" aria-label="Voir la fiche de ' + esc(nomComplet(c)) + '">' + ICONES.voir + "</button>";
     const cb = li.querySelector("input");
     const basculer = () => { if (E.choisis.has(c.numero)) E.choisis.delete(c.numero); else E.choisis.add(c.numero); li.classList.toggle("choisi", E.choisis.has(c.numero)); cb.checked = E.choisis.has(c.numero); majSelection(); };
-    li.addEventListener("click", ev => { if (ev.target.closest(".modifier")) { ouvrirFiche(c); return; } if (ev.target === cb) { basculer(); return; } basculer(); });
+    li.addEventListener("click", ev => { if (ev.target.closest(".modifier")) { ouvrirFiche(c); return; } if (ev.target.closest(".voir")) { voirContact(c); return; } if (ev.target === cb) { basculer(); return; } basculer(); });
     cb.addEventListener("click", ev => ev.stopPropagation());
     cb.addEventListener("change", () => { if (cb.checked !== E.choisis.has(c.numero)) basculer(); });
     frag.append(li);
@@ -266,15 +268,15 @@ function qrSvg(texte, marge = 2) {
 /* ---------- vCard (fichier .vcf et QR individuels) ---------- */
 function tel(t) { const c = String(t || "").replace(/[^\d+]/g, ""); return /^0\d{9}$/.test(c) ? "+33 " + c[1] + " " + c.slice(2).replace(/(\d{2})(?=\d)/g, "$1 ") : String(t || "").trim(); }
 const ech = s => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-function vcard(c) {
-  const k = E.champs, std = c.type === "standard", prenom = std ? "" : (c.prenom || "").trim();
+function vcard(c, k = E.champs, portable = portableDe(c)) {
+  const std = c.type === "standard", prenom = std ? "" : (c.prenom || "").trim();
   const L = ["BEGIN:VCARD", "VERSION:3.0", "N:" + ech(c.nom.trim()) + ";" + ech(prenom) + ";;" + (std ? "" : ech(c.civilite || "")) + ";", "FN:" + ech(nomComplet(c)),
     "ORG:GIP FCIP de l'académie de Reims" + (k.has("service") && c.service ? ";" + ech(c.service) : "")];
   if (k.has("fonction") && c.fonction) L.push("TITLE:" + ech(c.fonction));
   if (k.has("email") && c.email) L.push("EMAIL;TYPE=INTERNET,WORK:" + c.email.trim());
   if (k.has("email2") && c.email2) L.push("EMAIL;TYPE=INTERNET:" + c.email2.trim());
   if (k.has("fixe") && c.fixe) L.push("TEL;TYPE=WORK,VOICE:" + tel(c.fixe));
-  if (k.has("portable") && portableDe(c)) L.push("TEL;TYPE=CELL:" + tel(portableDe(c)));
+  if (k.has("portable") && portable) L.push("TEL;TYPE=CELL:" + tel(portable));
   if (k.has("fax") && c.fax) L.push("TEL;TYPE=WORK,FAX:" + tel(c.fax));
   if (k.has("site") && c.site) L.push("ADR;TYPE=WORK:;;;" + ech(c.site) + ";;;France");
   L.push("CATEGORIES:GIP FCIP", "END:VCARD");
@@ -288,6 +290,37 @@ $("vcf").addEventListener("click", () => {
   toast(plur(S.length, "contact") + " dans le fichier : ouvrez-le sur le téléphone ou envoyez-le par mail.");
 });
 
+/* ---------- fiche d'un contact ---------- */
+let vu = null;
+function voirContact(c) {
+  vu = c;
+  $("voir-avatar").textContent = initiales(c); $("voir-avatar").className = "avatar grand" + (c.type === "standard" ? " standard" : "");
+  $("voir-nom").textContent = nomComplet(c);
+  $("voir-sous").textContent = [c.type === "standard" ? "" : c.civilite, c.fonction].filter(Boolean).join(" · ");
+  const lien = (v, k) => k === "email" || k === "email2" ? '<a href="mailto:' + esc(v) + '">' + esc(v) + "</a>" : (k === "fixe" || k === "portable") ? '<a href="tel:' + esc(tel(v).replace(/\s/g, "")) + '">' + esc(v) + "</a>" : esc(v);
+  const L = [["Service", c.service, "service"], ["Site", c.site, "site"], ["Mail", c.email, "email"], ["Deuxième mail", c.email2, "email2"], ["Fixe", c.fixe, "fixe"], ["Portable", c.portable, "portable"], ["Fax", c.fax, "fax"]].filter(l => l[1]);
+  $("voir-infos").innerHTML = L.length ? L.map(([lib, v, k]) => "<dt>" + lib + "</dt><dd>" + lien(v, k) + (k === "portable" && E.admin && !c.portable_diffusable ? "<small>non diffusable</small>" : "") + "</dd>").join("") : "<dt>Aucune information</dt><dd></dd>";
+  $("voir-qr").hidden = true; $("voir-qr-btn").textContent = "QR code";
+  $("voir-modifier").hidden = !E.admin;
+  majVoirChoix();
+  if (!$("d-voir").open) $("d-voir").showModal();
+}
+const TOUT = new Set(CHAMPS.map(ch => ch.cle));
+function majVoirChoix() { const on = vu && E.choisis.has(vu.numero); $("voir-choisir").textContent = on ? "Retirer de la sélection" : "Ajouter à la sélection"; $("voir-choisir").classList.toggle("secondaire", !!on); }
+$("voir-fermer").addEventListener("click", () => $("d-voir").close());
+$("voir-choisir").addEventListener("click", () => { if (!vu) return; E.choisis.has(vu.numero) ? E.choisis.delete(vu.numero) : E.choisis.add(vu.numero); rendreListe(); majSelection(); majVoirChoix(); });
+$("voir-modifier").addEventListener("click", () => { const c = vu; $("d-voir").close(); ouvrirFiche(c); });
+$("voir-qr-btn").addEventListener("click", () => {
+  const z = $("voir-qr"), ouvrir = z.hidden;
+  if (ouvrir) $("voir-qr-image").innerHTML = qrSvg(vcard(vu, TOUT, vu.portable));
+  z.hidden = !ouvrir; $("voir-qr-btn").textContent = ouvrir ? "Masquer le QR code" : "QR code";
+});
+$("voir-vcf").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([vcard(vu, TOUT, vu.portable) + "\r\n"], { type: "text/vcard;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = (nomComplet(vu).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-") || "contact") + ".vcf"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+});
+
 /* ---------- impression ---------- */
 $("imprimer").addEventListener("click", () => $("d-impression").showModal());
 $("d-impression").addEventListener("close", async () => {
@@ -296,13 +329,21 @@ $("d-impression").addEventListener("close", async () => {
   const date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   const tete = '<div class="imp-tete"><img src="../../assets/img/bloc-republique-francaise.svg" alt=""><img src="../../assets/img/gip-fcip.svg" alt=""></div><div class="imp-titre">' + esc(titre) + '</div><div class="imp-date">' + plur(S.length, "contact") + " · " + date + "</div>";
   let corps = "";
-  if (mode === "cartes") {
+  const colonnes = () => [["Nom", c => nomComplet(c)]].concat(CHAMPS.filter(ch => E.champs.has(ch.cle)).map(ch => [ch.lib, c => ch.cle === "portable" ? portableDe(c) : c[ch.cle]]));
+  const tableau = cls => { const cols = colonnes(); return '<table class="imp-liste' + cls + '"><thead><tr>' + cols.map(c => "<th>" + c[0] + "</th>").join("") + "</tr></thead><tbody>" + S.map(c => "<tr>" + cols.map(k => "<td>" + esc(k[1](c) || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table>"; };
+  if (mode === "simple") corps = tableau(" sans-qr");
+  else if (mode === "fiches") {
+    corps = '<div class="imp-fiches">' + S.map(c => {
+      const sous = ["fonction", "service", "site"].filter(k => E.champs.has(k) && c[k]).map(k => esc(c[k])).join(" · ");
+      const lignes = CHAMPS.filter(ch => E.champs.has(ch.cle) && !["fonction", "service", "site"].includes(ch.cle)).map(ch => [ch.lib, ch.cle === "portable" ? portableDe(c) : c[ch.cle]]).filter(l => l[1]);
+      return '<div class="imp-fiche"><b>' + esc(nomComplet(c)) + "</b>" + (sous ? '<span class="s">' + sous + "</span>" : "") + "<table>" + lignes.map(l => "<tr><th>" + l[0] + "</th><td>" + esc(l[1]) + "</td></tr>").join("") + "</table></div>";
+    }).join("") + "</div>";
+  } else if (mode === "cartes") {
     corps = '<div class="imp-cartes">' + S.map(c => '<div class="imp-carte">' + qrSvg(vcard(c), 1) + "<b>" + esc(nomComplet(c)) + "</b><span>" + esc([c.fonction, c.service].filter(Boolean).join(" · ")) + "</span></div>").join("") + "</div>";
   } else {
     let lien; try { lien = await lienSelection(S); } catch (e) { toast("QR code indisponible : impression annulée."); return; }
-    const cols = [["Nom", c => nomComplet(c)]].concat(CHAMPS.filter(ch => E.champs.has(ch.cle)).map(ch => [ch.lib, c => ch.cle === "portable" ? portableDe(c) : c[ch.cle]]));
     corps = '<div class="imp-qr">' + qrSvg(lien) + "<div><p><b>Scannez ce QR code</b> avec l'appareil photo de votre téléphone pour ajouter " + plur(S.length, "contact") + " à votre carnet d'adresses.</p><p>Sur iPhone, touchez « Ajouter tous les contacts ». Sur Android, ouvrez le fichier téléchargé.</p></div></div>"
-      + '<table class="imp-liste"><thead><tr>' + cols.map(c => "<th>" + c[0] + "</th>").join("") + "</tr></thead><tbody>" + S.map(c => "<tr>" + cols.map(k => "<td>" + esc(k[1](c) || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+      + tableau("");
   }
   $("impression").innerHTML = tete + corps;
   const imgs = [...$("impression").querySelectorAll("img")];

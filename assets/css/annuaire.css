@@ -43,7 +43,7 @@ main.ecran{padding-bottom:60px}
 .admin-barre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#FFF7EA;border-bottom:1px solid #F6DFB5}
 .admin-badge{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#8A5300;margin-right:4px}
 .contacts{list-style:none;margin:0;padding:6px}
-.contact{display:grid;grid-template-columns:auto 40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer}
+.contact{display:grid;grid-template-columns:auto 40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer}
 .contact:hover{background:var(--fond)}
 .contact.choisi{background:#EEF3FC}
 .avatar{width:40px;height:40px;border-radius:50%;background:var(--bleu-pale,#E6ECF8);color:var(--bleu);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
@@ -57,6 +57,27 @@ main.ecran{padding-bottom:60px}
 .ic svg{width:15px;height:15px}
 .modifier{border:1px solid transparent;background:none;border-radius:8px;height:30px;padding:0 8px;font:inherit;font-size:12.5px;font-weight:700;color:var(--bleu);cursor:pointer}
 .modifier:hover{border-color:#C9D1EA;background:#fff}
+.voir{width:32px;height:32px;border:1px solid #C9D1EA;border-radius:50%;background:#fff;color:var(--bleu);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+.voir:hover,.voir:focus-visible{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+.voir svg{width:17px;height:17px}
+.voir-tete{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center}
+.avatar.grand{width:56px;height:56px;font-size:19px}
+.voir-tete h2{font-size:21px}
+.voir-sous{margin:2px 0 0;font-size:14px;color:var(--gris)}
+.fermer{border:0;background:none;font-size:18px;color:var(--gris);cursor:pointer;width:36px;height:36px;border-radius:50%;align-self:start}
+.fermer:hover{background:var(--fond)}
+.voir-infos{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;border-top:1px solid var(--gris-clair)}
+.voir-infos dt,.voir-infos dd{margin:0;padding:9px 0;border-bottom:1px solid var(--gris-clair);font-size:14.5px}
+.voir-infos dt{color:var(--gris);font-weight:600;padding-right:18px;white-space:nowrap}
+.voir-infos dd{font-weight:600;overflow-wrap:anywhere}
+.voir-infos a{color:var(--bleu);text-decoration:none}
+.voir-infos a:hover{text-decoration:underline}
+.voir-infos small{font-weight:600;color:#8A5300;margin-left:6px}
+.voir-qr{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.voir-qr svg{width:200px;height:200px;display:block}
+.voir-qr figcaption{font-size:13px;color:var(--gris)}
+.voir-pied{justify-content:flex-start}
+.voir-pied #voir-choisir{margin-left:auto}
 .vide{padding:40px 16px;text-align:center;color:var(--gris)}
 
 .panier{padding:16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
@@ -119,7 +140,7 @@ main.ecran{padding-bottom:60px}
   .panier-mobile{display:flex;order:-1;width:100%;gap:12px;justify-content:space-between;align-items:center;border:0;background:var(--bleu);color:#fff;border-radius:12px;height:44px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer;flex:none}
   .panier.ouvert .panier-mobile b::after{content:" ✕"}
   .grille-champs{grid-template-columns:1fr 1fr}
-  .contact{grid-template-columns:auto 36px minmax(0,1fr)}
+  .contact{grid-template-columns:auto 36px minmax(0,1fr) auto}
   .contact-icones{display:none}
   main.ecran{padding-bottom:100px}
 }
@@ -145,6 +166,14 @@ main.ecran{padding-bottom:60px}
   .imp-cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
   .imp-carte{border:1px solid #C9D1EA;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid;gap:1.5mm}
   .imp-carte svg{width:38mm;height:38mm}
+  .imp-fiches{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:5mm}
+  .imp-fiche{border:1px solid #C9D1EA;border-radius:3mm;padding:3.5mm 4mm;break-inside:avoid}
+  .imp-fiche b{display:block;font-size:11pt;color:#154194}
+  .imp-fiche .s{display:block;font-size:8.5pt;color:#5A5E67;margin:.5mm 0 2mm}
+  .imp-fiche table{border-collapse:collapse;font-size:8.5pt;width:100%}
+  .imp-fiche th{text-align:left;font-weight:400;color:#5A5E67;padding:.6mm 3mm .6mm 0;white-space:nowrap;width:1%}
+  .imp-fiche td{padding:.6mm 0;overflow-wrap:anywhere}
+  table.imp-liste.sans-qr{margin-top:5mm}
   .imp-carte b{font-size:10pt}
   .imp-carte span{font-size:8pt;color:#5A5E67}
 }
