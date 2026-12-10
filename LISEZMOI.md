@@ -123,12 +123,25 @@ Identifiant `demo@gip-fcip.fr`, mot de passe `demonstration`.
 
 ## Atelier mailing
 
-Repris tel quel de l'artifact « Atelier mailing GIP FCIP », avec trois
-adaptations pour le site : polices Marianne servies par le site (plus d'appel
-à Google Fonts), bouton « ← Outils », et téléchargement du fichier .html par
-le navigateur. Hors de Claude, les mailings s'enregistrent dans le navigateur
-de chaque utilisateur (localStorage) : ils ne sont ni partagés ni sauvegardés
-sur un serveur.
+Outil autonome (`outils/mailing/index.html`), enregistrement dans le navigateur
+(localStorage, clés `atelier-mailing-gipfcip.v1` et `.pdc`) : rien n'est
+partagé ni stocké sur un serveur. Refonte du 10 décembre 2026 :
+
+- Plus de Brevo : « Copier le mail » copie le mail mis en forme (HTML + texte)
+  à coller dans un nouveau message. Menu ▾ : copier l'objet, le texte seul,
+  brouillon .eml (X-Unsent, s'ouvre dans Outlook / Thunderbird), page .html,
+  code HTML.
+- Logos par défaut hébergés sur le site (`assets/img/mail/*.png`, rendus des
+  SVG) : bloc RF à gauche, logo GIP à droite (charte de l'État).
+- Blocs : texte (listes à puces, encadré, centré), rubrique, formation,
+  événement, bouton, image (adresse en ligne ou import intégré), bandeau,
+  chiffres clés, contact, séparation. 8 modèles (bouton « Nouveau »).
+- Onglet « Préparer PDC » (`#pdc`) : saisie de la programmation du plan de
+  développement des compétences (modèle de base CAFOC), collage depuis un
+  tableur (Intitulé, Code, Public, Présentation, Lien, Date, Modalité, Début,
+  Fin, Lieu ; une ligne par date), aperçu en direct, création ou mise à jour
+  du mailing.
+- Aide regroupée dans le bouton « ? ».
 
 ## Formulaire de demande
 
