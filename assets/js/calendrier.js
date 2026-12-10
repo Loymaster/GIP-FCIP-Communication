@@ -9,13 +9,13 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210f";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210f";
+} from "./session.js?v=20261210g";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210g";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261210f";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210f";
+} from "./publications-commun.js?v=20261210g";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210g";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -1251,6 +1251,96 @@ async function rendreBord() {
     t.append(w);
   }
   z.replaceChildren(t);
+  rendreComparaison();
+}
+
+// ── Comparaison des années (même filtre de plateforme) ──
+// Couleurs des années : une seule teinte, de la plus claire (la plus ancienne) à la plus foncée.
+function rampeAnnees(n) {
+  const de = [167, 188, 233], a = [21, 65, 148];
+  return [...Array(n).keys()].map(i => { const t = n === 1 ? 1 : i / (n - 1); return `rgb(${de.map((v, k) => Math.round(v + (a[k] - v) * t)).join(", ")})`; });
+}
+async function rendreComparaison() {
+  const pf = etat.indic.plateforme, anChoisi = etat.indic.annee;
+  const anFin = Math.max(new Date().getFullYear(), anChoisi), annees = [];
+  for (let a = 2024; a <= anFin; a++) annees.push(a);
+  let pubs = [], mesures = [];
+  try {
+    pubs = (await chargerPublications(`${annees[0] - 1}-12-01`, `${anFin + 1}-01-31`)).filter(p => !pf || p.plateforme === pf);
+    mesures = await chargerMesures(pubs.filter(p => p.statut === "publie").map(p => p.id));
+  } catch (e) {
+    $("bord-comparaison").replaceChildren(el("p", "gr-vide", "La comparaison n'a pas pu être calculée : " + e.message)); return;
+  }
+  if (pf !== etat.indic.plateforme || etat.pubOnglet !== "bord") return;
+  const dernier = new Map();
+  for (const m of mesures) { const d = dernier.get(m.publication_id); if (!d || m.releve_le >= d.releve_le) dernier.set(m.publication_id, m); }
+  const auj = cle(new Date()), anAuj = new Date().getFullYear();
+  const stats = annees.map(an => {
+    const dans = k => k && +k.slice(0, 4) === an;
+    const publiees = pubs.filter(p => p.statut === "publie" && dans(p.publie_le || p.jour)).map(p => ({ ...p, jour: p.publie_le || p.jour }));
+    const plages = pubs.filter(p => p.prevue && dans(p.jour) && (p.categorie_prevue || p.categorie) !== "Republication");
+    const passees = plages.filter(p => p.jour < auj);
+    const ms = publiees.map(p => dernier.get(p.id)).filter(Boolean);
+    const impr = ms.reduce((t, m) => t + (m.impressions || 0), 0);
+    const parMois = Array(12).fill(0), imprMois = Array(12).fill(0);
+    for (const p of publiees) { const i = lireDate(p.jour).getMonth(); parMois[i]++; const m = dernier.get(p.id); if (m) imprMois[i] += m.impressions || 0; }
+    return { an, publiees: publiees.length, plages: plages.length, utilisation: passees.length ? passees.filter(p => p.statut === "publie").length / passees.length * 100 : null,
+      hors: publiees.filter(p => !p.prevue).length, mesurees: ms.length, impr, imprMoy: ms.length ? impr / ms.length : null,
+      eng: moyenne(ms, "taux_engagement"), clics: moyenne(ms, "taux_clics"), parMois, imprMois };
+  });
+
+  // Tableau : chaque indicateur par année, avec l'évolution sur l'année précédente.
+  const lignes = [
+    ["Publications publiées", s => s.publiees, v => fmtNb.format(v), "pct"],
+    ["dont hors prévision", s => s.hors, v => fmtNb.format(v), null],
+    ["Plages prévues (hors republications)", s => s.plages, v => fmtNb.format(v), "pct"],
+    ["Plages passées utilisées", s => s.utilisation, v => fmtTaux.format(Math.round(v)) + " %", "pts"],
+    ["Impressions", s => s.impr, v => fmtNb.format(v), "pct"],
+    ["Impressions par publication", s => s.imprMoy, v => fmtNb.format(Math.round(v)), "pct"],
+    ["Taux d'engagement moyen", s => s.eng, v => fmtTaux.format(v) + " %", "pts"],
+    ["Taux de clics moyen", s => s.clics, v => fmtTaux.format(v) + " %", "pts"]
+  ];
+  const fig = el("figure", "gr");
+  const cap = el("figcaption", "gr-titre");
+  cap.append(el("b", null, "Indicateurs par année"),
+    el("span", null, `Évolution par rapport à l'année précédente.${annees.includes(anAuj) ? ` ${anAuj} : année en cours (au ${fmtDateCourte.format(new Date())}).` : ""}`));
+  fig.append(cap);
+  const table = el("table", "bord-comp");
+  const thead = el("thead"), trh = el("tr"); trh.append(el("th", null, ""));
+  for (const s of stats) { const th = el("th", null, s.an === anAuj ? `${s.an} (en cours)` : String(s.an)); th.scope = "col"; trh.append(th); }
+  thead.append(trh);
+  const tbody = el("tbody");
+  for (const [nom, val, fmt, evol] of lignes) {
+    const tr = el("tr"); const th = el("th", null, nom); th.scope = "row"; tr.append(th);
+    stats.forEach((s, i) => {
+      const v = val(s), td = el("td", null, v == null ? "–" : fmt(v));
+      const prec = i ? val(stats[i - 1]) : null;
+      if (evol && v != null && prec != null && (evol === "pts" || prec > 0)) {
+        const d = evol === "pct" ? (v - prec) / prec * 100 : v - prec;
+        const sens = Math.abs(d) < 0.05 ? "stable" : d > 0 ? "hausse" : "baisse";
+        td.append(el("small", sens, (d > 0 ? "+" : d < 0 ? "−" : "") + fmtTaux.format(Math.abs(Math.round(d * 10) / 10)) + (evol === "pct" ? " %" : " pt")));
+      }
+      tr.append(td);
+    });
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  const w = el("div", "bord-top-wrap"); w.append(table);
+  fig.append(w);
+  $("bord-comparaison").replaceChildren(fig);
+
+  const couleurs = rampeAnnees(stats.length);
+  const mois = [...Array(12).keys()].map(i => fmtMoisCourt.format(new Date(2026, i, 1)).replace(".", ""));
+  barresVerticales($("gr-annees-publications"), {
+    titre: "Publications publiées par mois, année par année", sousTitre: "Date réelle de publication",
+    categories: mois, series: stats.map((s, i) => ({ nom: String(s.an), couleur: couleurs[i], valeurs: s.parMois })),
+    format: v => fmtNb.format(v), vide: "Aucune publication."
+  });
+  barresVerticales($("gr-annees-impressions"), {
+    titre: "Impressions par mois, année par année", sousTitre: "Somme des derniers relevés des publications sorties dans le mois",
+    categories: mois, series: stats.map((s, i) => ({ nom: String(s.an), couleur: couleurs[i], valeurs: s.imprMois })),
+    format: v => fmtNb.format(v), formatAxe: v => fmtCompact.format(v), vide: "Aucun relevé de performance."
+  });
 }
 
 // ── Fiche d'un jour : par plateforme, la plage prévue (prévisionnel) et la publication (effectif) ──

@@ -439,3 +439,11 @@ button.sm-case:hover{border-color:var(--bleu)}
 .bord-top-wrap{overflow-x:auto}
 @media (max-width:760px){.bord-cartes{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){.bord-cartes{grid-template-columns:1fr}}
+.bord-sous-titre{margin:10px 0 0;font-size:20px;font-weight:800;color:var(--bleu)}
+.bord-comp{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.bord-comp th,.bord-comp td{padding:7px 10px;border-top:1px solid var(--gris-clair);text-align:right;white-space:nowrap}
+.bord-comp thead th{border-top:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris)}
+.bord-comp th[scope=row]{text-align:left;font-weight:700}
+.bord-comp td small{display:block;font-size:11px;font-weight:700}
+.bord-comp .hausse{color:#1E7B46}.bord-comp .baisse{color:#B3261E}.bord-comp .stable{color:var(--gris)}
+.bord-comp tr.choisie{background:var(--bleu-pale,#E6ECF8)}
