@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/gip.css?v=20261210g">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210g">
+<link rel="stylesheet" href="../assets/css/gip.css?v=20261210h">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210h">
 </head>
 <body class="attente">
 
@@ -133,13 +133,14 @@
         <button type="button" role="tab" id="pub-onglet-bord" aria-controls="pub-panneau-bord" aria-selected="true">Tableau de bord</button>
         <button type="button" role="tab" id="pub-onglet-calendrier" aria-controls="pub-panneau-calendrier" aria-selected="false">Calendrier</button>
         <button type="button" role="tab" id="pub-onglet-tableau" aria-controls="pub-panneau-tableau" aria-selected="false">Tableau</button>
+        <button type="button" role="tab" id="pub-onglet-annees" aria-controls="pub-panneau-annees" aria-selected="false">Comparaison des années</button>
       </div>
 
       <div class="indic" id="pub-filtres">
         <div class="indic-barre">
           <h2 id="indic-titre">Indicateurs</h2>
           <div class="indic-filtres">
-            <label class="sr" for="indic-annee">Année</label>
+            <label class="sr" for="indic-annee" id="indic-annee-lab">Année</label>
             <select id="indic-annee"></select>
             <label class="sr" for="indic-plateforme">Plateforme</label>
             <select id="indic-plateforme"><option value="">LinkedIn et Instagram</option><option value="LinkedIn">LinkedIn</option><option value="Instagram">Instagram</option></select>
@@ -157,13 +158,15 @@
           <div class="bord-carte" id="gr-service-engagement"></div>
           <div class="bord-carte large" id="bord-top"></div>
         </div>
-        <h2 class="bord-sous-titre">Comparaison des années</h2>
+        <p class="aide">Résultats : pour chaque publication, le dernier relevé saisi (ou importé de LinkedIn) est pris en compte. Les détails chiffrés sont dans l'onglet « Tableau ».</p>
+      </div>
+
+      <div class="bord" id="pub-panneau-annees" role="tabpanel" aria-labelledby="pub-onglet-annees" hidden>
         <div class="bord-grille">
           <div class="bord-carte large" id="bord-comparaison"></div>
           <div class="bord-carte large" id="gr-annees-publications"></div>
           <div class="bord-carte large" id="gr-annees-impressions"></div>
         </div>
-        <p class="aide">Résultats : pour chaque publication, le dernier relevé saisi (ou importé de LinkedIn) est pris en compte. Les détails chiffrés sont dans l'onglet « Tableau ».</p>
       </div>
 
       <div id="pub-panneau-calendrier" role="tabpanel" aria-labelledby="pub-onglet-calendrier" hidden>
@@ -222,7 +225,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261210g"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261210h"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

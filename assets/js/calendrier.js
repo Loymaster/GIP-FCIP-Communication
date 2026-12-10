@@ -9,13 +9,13 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210g";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210g";
+} from "./session.js?v=20261210h";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210h";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261210g";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210g";
+} from "./publications-commun.js?v=20261210h";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210h";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -238,13 +238,13 @@ function brancherCommandes() {
       rendre();
     });
   $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreVuePublications(); });
-  for (const v of ["bord", "calendrier", "tableau"])
+  for (const v of ["bord", "calendrier", "tableau", "annees"])
     $("pub-onglet-" + v).addEventListener("click", () => { etat.pubOnglet = v; rendreVuePublications(); });
   // Les graphiques se redessinent à la largeur de la fenêtre.
   let attente = null, largeur = innerWidth;
   addEventListener("resize", () => {
     clearTimeout(attente);
-    attente = setTimeout(() => { if (innerWidth !== largeur && etat.vue === "publications" && etat.pubOnglet === "bord") { largeur = innerWidth; rendreBord(); } }, 300);
+    attente = setTimeout(() => { if (innerWidth !== largeur && etat.vue === "publications" && ["bord", "annees"].includes(etat.pubOnglet)) { largeur = innerWidth; rendreVuePublications(); } }, 300);
   });
   $("pub-importer").addEventListener("click", () => { const f = $("pub-fichier"); f.value = ""; f.click(); });
   $("pub-fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ouvrirImport(f); });
@@ -1071,17 +1071,19 @@ const moyenne = (liste, k) => { const v = liste.map(m => m[k]).filter(x => x != 
 
 function rendreVuePublications() {
   const o = etat.pubOnglet;
-  for (const [v, id] of [["bord", "bord"], ["calendrier", "calendrier"], ["tableau", "tableau"]]) {
+  for (const [v, id] of [["bord", "bord"], ["calendrier", "calendrier"], ["tableau", "tableau"], ["annees", "annees"]]) {
     $("pub-onglet-" + id).setAttribute("aria-selected", String(o === v));
     $("pub-panneau-" + id).hidden = o !== v;
   }
   $("pub-filtres").hidden = o === "calendrier";
+  $("indic-annee").hidden = o === "annees";   // la comparaison couvre toutes les années
   if (o === "calendrier") return rendrePublications();
+  if (o === "annees") { $("indic-titre").textContent = "Comparaison des années"; return rendreComparaison(); }
   if (o === "tableau") return rendreIndicateurs();
   return rendreBord();
 }
 // Après une saisie de relevé : met à jour ce qui est affiché.
-function rafraichirIndicateurs() { if (etat.pubOnglet === "tableau") return rendreIndicateurs(); if (etat.pubOnglet === "bord") return rendreBord(); }
+function rafraichirIndicateurs() { if (etat.pubOnglet === "calendrier") return; return rendreVuePublications(); }
 
 async function rendreIndicateurs() {
   const D = await donneesAnnee();
@@ -1251,7 +1253,6 @@ async function rendreBord() {
     t.append(w);
   }
   z.replaceChildren(t);
-  rendreComparaison();
 }
 
 // ── Comparaison des années (même filtre de plateforme) ──
@@ -1271,7 +1272,7 @@ async function rendreComparaison() {
   } catch (e) {
     $("bord-comparaison").replaceChildren(el("p", "gr-vide", "La comparaison n'a pas pu être calculée : " + e.message)); return;
   }
-  if (pf !== etat.indic.plateforme || etat.pubOnglet !== "bord") return;
+  if (pf !== etat.indic.plateforme || etat.pubOnglet !== "annees") return;
   const dernier = new Map();
   for (const m of mesures) { const d = dernier.get(m.publication_id); if (!d || m.releve_le >= d.releve_le) dernier.set(m.publication_id, m); }
   const auj = cle(new Date()), anAuj = new Date().getFullYear();

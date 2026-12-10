@@ -128,7 +128,7 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js?v=20261210g");
+    const { demandesDemo } = await import("./demo.js?v=20261210h");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -153,7 +153,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210g");
+    const demo = await import("./demo.js?v=20261210h");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -171,7 +171,7 @@ export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210g");
+    const demo = await import("./demo.js?v=20261210h");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -188,7 +188,7 @@ export async function chargerSuivi(id) {
 const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte, prevue, categorie_prevue";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210g");
+    const demo = await import("./demo.js?v=20261210h");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
@@ -221,7 +221,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
   if (!ligne.prevue && publie) ligne.jour = ligne.publie_le;
   else if (!id) ligne.jour = k;
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210g");
+    const demo = await import("./demo.js?v=20261210h");
     return demo.enregistrerPlageDemo(id, plateforme, ligne, supprimer);
   }
   const sb = await supabase();
@@ -242,7 +242,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
 // Relevés de performance (administrateurs seulement).
 export async function chargerMesures(ids) {
   if (!ids.length) return [];
-  if (DEMO) { const demo = await import("./demo.js?v=20261210g"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210h"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
   const sb = await supabase();
   const res = [];
   for (let i = 0; i < ids.length; i += 150) {
@@ -253,13 +253,13 @@ export async function chargerMesures(ids) {
   return res;
 }
 export async function ajouterMesure(publicationId, m) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210g"); return demo.ajouterMesureDemo(publicationId, m); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210h"); return demo.ajouterMesureDemo(publicationId, m); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
   if (error) throw erreurAction(error);
 }
 export async function supprimerMesure(id) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210g"); return demo.supprimerMesureDemo(id); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210h"); return demo.supprimerMesureDemo(id); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").delete().eq("id", id);
   if (error) throw erreurAction(error);
@@ -273,7 +273,7 @@ export async function importerPublicationLinkedIn(l, dateReleve) {
   const maj = { categorie: l.categorie, lien: l.lien, statut: "publie", publie_le: l.publie_le, texte: l.texte || null };
   const mesure = { releve_le: dateReleve, source: "export_linkedin" };
   for (const [k, v] of Object.entries(l.mesures || {})) if (v != null) mesure[k] = v;
-  if (DEMO) { const demo = await import("./demo.js?v=20261210g"); return demo.importerLinkedInDemo(l, maj, mesure); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261210h"); return demo.importerLinkedInDemo(l, maj, mesure); }
   const sb = await supabase();
   let id = l.plageId;
   if (id) {
