@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Annuaire · GIP FCIP de l'académie de Reims</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/gip.css?v=20261210j">
+<link rel="stylesheet" href="../../assets/css/annuaire.css?v=20261210j">
+</head>
+<body>
+
+<div class="bandeau-demo" id="bandeau-demo" hidden>Mode démonstration : contacts fictifs (code GIPREIMS).</div>
+
+<header class="entete ecran">
+  <div class="conteneur">
+    <img class="bloc-rf" src="../../assets/img/bloc-republique-francaise.svg" alt="République française">
+    <img class="logo-gip" src="../../assets/img/gip-fcip.svg" alt="GIP FCIP Académie de Reims, Grand Est">
+  </div>
+</header>
+
+<section class="hero compact ecran">
+  <div class="conteneur">
+    <a class="retour" href="../index.html">Outils de communication</a>
+    <div class="surtitre"><span>Expérimentation</span></div>
+    <h1>Annuaire</h1>
+    <p>Choisissez des collègues et des standards, puis scannez le QR code pour les ajouter aux contacts de votre téléphone.</p>
+  </div>
+  <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
+  </svg>
+</section>
+
+<main class="ecran">
+  <div class="conteneur">
+
+    <!-- Code d'accès -->
+    <section class="verrou" id="verrou" hidden>
+      <form id="form-code" class="verrou-carte" autocomplete="off">
+        <div class="verrou-icone" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div>
+        <h2>Code d'accès</h2>
+        <label class="champ" for="code">Code à 8 caractères
+          <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="32" required>
+        </label>
+        <div class="alerte erreur" id="code-erreur" role="alert" hidden></div>
+        <button class="bouton" type="submit" id="code-ok">Ouvrir l'annuaire</button>
+      </form>
+    </section>
+
+    <!-- Annuaire -->
+    <section class="annuaire" id="annuaire" hidden>
+      <aside class="filtres" aria-label="Filtres">
+        <div class="filtres-tete">
+          <h2>Filtrer</h2>
+          <button class="lien" type="button" id="raz" hidden>Tout effacer</button>
+          <button class="lien filtres-bascule" type="button" id="filtres-bascule" aria-expanded="false">Afficher les filtres</button>
+        </div>
+        <label class="recherche"><span class="sr">Rechercher</span><input type="search" id="recherche" placeholder="Nom, fonction, mail…"></label>
+        <div class="groupe">
+          <h3>Type</h3>
+          <div class="segment" role="group" aria-label="Type de contact" id="f-type">
+            <button type="button" data-v="" aria-pressed="true">Tous</button>
+            <button type="button" data-v="personne" aria-pressed="false">Personnes</button>
+            <button type="button" data-v="standard" aria-pressed="false">Standards</button>
+          </div>
+        </div>
+        <div class="groupe"><h3>Service</h3><div class="puces" id="f-service"></div></div>
+        <div class="groupe"><h3>Fonction</h3><div class="puces" id="f-fonction"></div></div>
+        <div class="groupe"><h3>Site</h3><div class="puces" id="f-site"></div></div>
+      </aside>
+
+      <section class="liste" aria-label="Contacts">
+        <div class="liste-tete">
+          <label class="tout"><input type="checkbox" id="tout"> <span id="tout-libelle">Tout sélectionner</span></label>
+          <span class="compte" id="compte" aria-live="polite"></span>
+          <label class="tri">Trier par
+            <select id="tri"><option value="nom">Nom</option><option value="service">Service</option><option value="fonction">Fonction</option><option value="site">Site</option></select>
+          </label>
+        </div>
+        <div class="admin-barre" id="admin-barre" hidden>
+          <span class="admin-badge">Administrateur</span>
+          <button class="bouton secondaire petit" type="button" id="a-ajouter">+ Ajouter un contact</button>
+          <button class="bouton secondaire petit" type="button" id="a-importer">Importer un tableur</button>
+          <button class="bouton secondaire petit" type="button" id="a-code">Code d'accès</button>
+        </div>
+        <ul class="contacts" id="contacts"></ul>
+      </section>
+
+      <aside class="panier" id="panier" aria-label="Votre sélection">
+        <div class="panier-tete">
+          <h2>Votre sélection <span class="nb" id="nb-sel">0</span></h2>
+          <button class="lien" type="button" id="vider" hidden>Vider</button>
+        </div>
+        <div class="groupe">
+          <h3>Informations à inclure</h3>
+          <div class="donnees" id="donnees"></div>
+          <label class="option-admin" id="opt-portables" hidden><input type="checkbox" id="tous-portables"> Inclure aussi les portables non diffusables</label>
+        </div>
+        <div class="qr-zone" id="qr-zone">
+          <div class="qr-vide" id="qr-vide">Cochez des contacts pour obtenir leur QR code.</div>
+          <figure class="qr" id="qr" hidden>
+            <div id="qr-image"></div>
+            <figcaption id="qr-legende"></figcaption>
+          </figure>
+          <div class="alerte erreur" id="qr-erreur" role="alert" hidden></div>
+        </div>
+        <div class="panier-actions">
+          <button class="bouton" type="button" id="imprimer" disabled>Imprimer ou PDF</button>
+          <button class="bouton secondaire" type="button" id="vcf" disabled>Fichier .vcf</button>
+        </div>
+        <button class="panier-mobile" type="button" id="panier-mobile" aria-controls="panier"><span id="panier-mobile-txt">0 contact</span><b>Voir le QR code</b></button>
+      </aside>
+    </section>
+  </div>
+</main>
+
+<!-- Fenêtres -->
+<dialog class="fenetre" id="d-impression">
+  <form method="dialog" class="fenetre-corps">
+    <h2>Imprimer ou enregistrer en PDF</h2>
+    <div class="choix">
+      <label><input type="radio" name="imp" value="liste" checked><span><b>Un QR code et la liste</b><small>Une page : le QR code de toute la sélection, suivi du tableau des contacts.</small></span></label>
+      <label><input type="radio" name="imp" value="cartes"><span><b>Un QR code par contact</b><small>Une grille d'étiquettes : chaque QR code ajoute une seule personne, même sans réseau.</small></span></label>
+    </div>
+    <label class="champ">Titre<input type="text" id="imp-titre" value="Annuaire GIP FCIP"></label>
+    <div class="fenetre-pied">
+      <button class="bouton secondaire petit" value="annuler">Annuler</button>
+      <button class="bouton petit" value="ok" id="imp-ok">Imprimer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="fenetre large" id="d-fiche">
+  <form method="dialog" class="fenetre-corps" id="form-fiche">
+    <h2 id="fiche-titre">Contact</h2>
+    <div class="segment" role="group" aria-label="Type" id="fiche-type">
+      <button type="button" data-v="personne" aria-pressed="true">Personne</button>
+      <button type="button" data-v="standard" aria-pressed="false">Standard</button>
+    </div>
+    <div class="grille-champs">
+      <label class="champ seul-personne">Civilité<select name="civilite"><option value="">—</option><option>Mme</option><option>M.</option></select></label>
+      <label class="champ seul-personne">Prénom<input name="prenom" type="text"></label>
+      <label class="champ"><span id="lib-nom">Nom</span><input name="nom" type="text" required></label>
+      <label class="champ">Service<input name="service" type="text" list="l-services"></label>
+      <label class="champ">Fonction<input name="fonction" type="text" list="l-fonctions"></label>
+      <label class="champ">Site<input name="site" type="text" list="l-sites"></label>
+      <label class="champ">Mail<input name="email" type="email"></label>
+      <label class="champ">Deuxième mail<input name="email2" type="email"></label>
+      <label class="champ">Fixe<input name="fixe" type="tel"></label>
+      <label class="champ">Portable<input name="portable" type="tel"></label>
+      <label class="champ">Fax<input name="fax" type="tel"></label>
+      <label class="coche"><input name="portable_diffusable" type="checkbox"> Portable diffusable (visible avec le code)</label>
+    </div>
+    <datalist id="l-services"></datalist><datalist id="l-fonctions"></datalist><datalist id="l-sites"></datalist>
+    <div class="alerte erreur" id="fiche-erreur" role="alert" hidden></div>
+    <div class="fenetre-pied">
+      <button class="bouton secondaire petit danger" type="button" id="fiche-suppr" hidden>Supprimer</button>
+      <span class="ressort"></span>
+      <button class="bouton secondaire petit" value="annuler" formnovalidate>Annuler</button>
+      <button class="bouton petit" type="submit" id="fiche-ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="fenetre large" id="d-import">
+  <form method="dialog" class="fenetre-corps" id="form-import">
+    <h2>Importer un tableur</h2>
+    <p class="aide">Colonnes reconnues par leur titre : Type, Civilité, Prénom, Nom, Service, Fonction, Site, Mail, Mail 2, Fixe, Portable, Fax, Portable diffusable.</p>
+    <div class="rangee">
+      <button class="bouton secondaire petit" type="button" id="imp-fichier-btn">Choisir un fichier (.xlsx, .csv)</button>
+      <input type="file" id="imp-fichier" accept=".xlsx,.xls,.csv,.ods" hidden>
+      <span class="aide">ou collez les lignes copiées dans Excel :</span>
+    </div>
+    <textarea id="imp-texte" rows="6" placeholder="Collez ici (première ligne = titres des colonnes)"></textarea>
+    <p class="aide" id="imp-bilan" role="status"></p>
+    <div class="fenetre-pied">
+      <button class="bouton secondaire petit" value="annuler" formnovalidate>Annuler</button>
+      <button class="bouton petit" type="button" id="imp-ajouter" disabled>Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="fenetre" id="d-code">
+  <form method="dialog" class="fenetre-corps" id="form-nouveau-code">
+    <h2>Code d'accès à l'annuaire</h2>
+    <p class="aide">Changer le code invalide aussi les QR codes déjà imprimés.</p>
+    <label class="champ">Code actuel<input type="text" id="code-actuel" readonly></label>
+    <label class="champ">Nouveau code (8 caractères conseillés)<input type="text" id="code-nouveau" minlength="4" maxlength="32" autocapitalize="characters" spellcheck="false"></label>
+    <div class="alerte erreur" id="code2-erreur" role="alert" hidden></div>
+    <div class="fenetre-pied">
+      <button class="bouton secondaire petit" value="annuler" formnovalidate>Fermer</button>
+      <button class="bouton petit" type="button" id="code-changer">Changer le code</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- Zone d'impression (remplie au moment d'imprimer) -->
+<div id="impression" class="impression" aria-hidden="true"></div>
+
+<script src="../../assets/vendor/qrcode.js?v=20261210j"></script>
+<script type="module" src="../../assets/js/annuaire.js?v=20261210j"></script>
+</body>
+</html>

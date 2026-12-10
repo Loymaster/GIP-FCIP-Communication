@@ -21,6 +21,7 @@ vague bleue, cartes à coins ronds.
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |
 | `/outils/publications/` | Calendrier des publications sur les réseaux sociaux (lecture seule) | public |
+| `/outils/annuaire/` | Annuaire [EXPERIMENTATION] : filtres, sélection, QR code / .vcf / impression ; données dans Supabase, lues par la fonction `annuaire` | code d'accès |
 
 ## Fichiers
 
@@ -319,3 +320,11 @@ Calendrier administrateur › bouton « Saisie rapide » (passe en mode Prévisi
 - « Effacer » retire la plage prévue ; une publication déjà publiée reste, en « hors prévision ».
 - Clavier : 1 à 7 = services, I = importante, E = effacer, Échap = terminer.
 - Affichage immédiat, enregistrements en file (`enregistrerPlage`), état « Enregistré » / erreur dans la barre.
+
+## Annuaire [EXPERIMENTATION] (`outils/annuaire/`, 2026-12-10)
+
+- Données : table `public.annuaire_contacts` (personnes et standards ; deux mails possibles ; `fictif` = contacts de test) et `public.annuaire_reglages` (code d'accès, `GIPREIMS` au départ). Migration `20261210120000_annuaire.sql`.
+- **Aucun accès anonyme à ces tables.** Les usagers passent par la fonction Edge `annuaire` (`verify_jwt` désactivé), qui vérifie le code côté serveur (casse indifférente, 700 ms d'attente après un code faux) et ne renvoie que les portables marqués « diffusables » (`portable_public`, rempli par trigger). Rien n'est enregistré dans le navigateur, hormis le code pour la session de l'onglet.
+- QR code : lien signé (HMAC, clé = clé service + code d'accès) vers la fonction, qui renvoie un fichier `.vcf` (vCard 3.0, téléphones en +33). **Changer le code rend inutilisables les QR codes déjà imprimés.** Impression : liste avec un QR commun, ou une carte (QR vCard) par contact.
+- Administrateurs (connectés au tableau de bord) : lecture et écriture directes (RLS `prive.est_administrateur()`), ajout / modification / suppression de fiches, import d'un tableur (collage ou .xlsx, colonnes reconnues par leur titre : Prénom, Nom, Service, Fonction, Site, Mail, Mail 2, Fixe, Portable, Fax, Diffusable…), changement du code, option « inclure aussi les portables non diffusables ».
+- Contacts de test : 50 personnes + 5 standards fictifs (domaines `.test`, numéros réservés à la fiction par l'ARCEP). Pour les retirer : `delete from public.annuaire_contacts where fictif;`
