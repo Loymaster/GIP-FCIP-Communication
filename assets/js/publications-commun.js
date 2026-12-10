@@ -123,7 +123,7 @@ const fmtJM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" 
 const dateDe = s => { const [a, m, j] = s.split("-").map(Number); return new Date(a, m - 1, j); };
 export function lignesSelonMode(liste, mode, { notes = true } = {}) {
   const auj = cle(new Date());
-  const nomCat = c => (CATEGORIES[c] || {}).libelle || c;
+  const nomCat = c => c === "Republication" ? "republication" : (CATEGORIES[c] || {}).libelle || c;
   if (mode === "effectif") return liste.filter(p => p.statut === "publie").map(p => {
     const jour = p.publie_le || p.jour, n = [];
     let marque = "";
