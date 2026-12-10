@@ -7,13 +7,14 @@
 import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPublication,
-  chargerMesures, ajouterMesure, supprimerMesure,
+  chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261208e";
+} from "./session.js?v=20261210a";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210a";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre
-} from "./publications-commun.js?v=20261208e";
+} from "./publications-commun.js?v=20261210a";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -227,6 +228,8 @@ function brancherCommandes() {
       rendre();
     });
   $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreIndicateurs(); });
+  $("pub-importer").addEventListener("click", () => { const f = $("pub-fichier"); f.value = ""; f.click(); });
+  $("pub-fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ouvrirImport(f); });
 
   $("volet-fermer").addEventListener("click", fermerVolet);
   $("volet").addEventListener("click", e => { if (e.target === $("volet")) fermerVolet(); });
@@ -938,7 +941,8 @@ const MESURES = [
   ["impressions", "Impressions", "nb"], ["vues", "Vues (vidéo)", "nb"], ["clics", "Clics", "nb"],
   ["taux_clics", "Taux de clics (%)", "taux"], ["reactions", "Réactions", "nb"], ["commentaires", "Commentaires", "nb"],
   ["partages", "Partages / republications", "nb"], ["enregistrements", "Enregistrements", "nb"],
-  ["taux_engagement", "Taux d'engagement (%)", "taux"], ["abonnes_gagnes", "Abonnés gagnés", "nb"]
+  ["taux_engagement", "Taux d'engagement (%)", "taux"], ["abonnes_gagnes", "Abonnés gagnés", "nb"],
+  ["vues_hors_site", "Vues hors site", "nb"]
 ];
 
 function grouperParJour(liste) {
@@ -973,10 +977,15 @@ async function rendrePublications() {
     $("pub-vide").hidden = true;
     rendreSemestre($("pub-semestre"), d0, parJour, { surClic: ouvrirPlagesJour });
   } else {
+    // Lundi, mercredi, vendredi, plus tout autre jour du mois qui porte une publication.
+    const js = new Set(JOURS_PUBLICATION);
+    for (const k of parJour.keys()) if (k.slice(0, 7) === cle(etat.mois).slice(0, 7)) js.add(lireDate(k).getDay());
+    const joursAffiches = [1, 2, 3, 4, 5, 6, 0].filter(j => js.has(j));
+    $("pub-grille").style.gridTemplateColumns = joursAffiches.length === 3 ? "" : `repeat(${joursAffiches.length}, minmax(0, 1fr))`;
     grilleMois($("pub-grille"), etat.mois, (c, jour, k) => {
       for (const p of parJour.get(k) || []) c.append(puceePublication(p));
     }, {
-      joursSemaine: JOURS_PUBLICATION,
+      joursSemaine: joursAffiches,
       ajout: (jour, k) => {
         const b = el("button", "pub-ajout", "+");
         b.type = "button";
@@ -1014,7 +1023,7 @@ function puceePublication(p) {
 async function rendreIndicateurs() {
   const an = etat.indic.annee, pf = etat.indic.plateforme;
   const sel = $("indic-annee");
-  const annees = []; for (let a = new Date().getFullYear() + 1; a >= 2026; a--) annees.push(a);
+  const annees = []; for (let a = new Date().getFullYear() + 1; a >= 2024; a--) annees.push(a);
   if (!annees.includes(an)) annees.push(an);
   sel.replaceChildren(...annees.sort((a, b) => b - a).map(a => { const o = el("option", null, String(a)); o.value = a; o.selected = a === an; return o; }));
   sel.onchange = e => { etat.indic.annee = +e.target.value; etat.indic.suivreAnnee = false; rendreIndicateurs(); };
@@ -1158,6 +1167,13 @@ async function ouvrirPlagesJour(jour, k) {
     statut.addEventListener("change", enregistrer);
     lien.addEventListener("change", enregistrer);
     bloc.append(nom, sel, lab, labLien, labStatut, etatEnr);
+    if (actuelle && (actuelle.publie_le || actuelle.texte)) {
+      const info = el("div", "plage-publiee");
+      if (actuelle.publie_le) info.append(el("b", null, "Publiée le " + fmtJourLong.format(lireDate(actuelle.publie_le)) +
+        (actuelle.publie_le !== actuelle.jour ? " (plage prévue le " + fmtDateCourte.format(lireDate(actuelle.jour)) + ")" : "")));
+      if (actuelle.texte) info.append(el("p", null, actuelle.texte.length > 320 ? actuelle.texte.slice(0, 320) + "…" : actuelle.texte));
+      bloc.append(info);
+    }
     if (actuelle) bloc.append(blocPerformances(actuelle, mesures.filter(m => m.publication_id === actuelle.id), () => ouvrirPlagesJour(jour, k)));
     liste.append(bloc);
   }
@@ -1170,7 +1186,7 @@ function blocPerformances(pub, mesures, rafraichir) {
     const ul = el("ul", "perf-liste");
     for (const m of [...mesures].sort((a, b) => b.releve_le.localeCompare(a.releve_le))) {
       const li = el("li"), txt = el("div");
-      const b = el("b", null, "Relevé du " + fmtDateCourte.format(lireDate(m.releve_le)));
+      const b = el("b", null, "Relevé du " + fmtDateCourte.format(lireDate(m.releve_le)) + (m.source === "export_linkedin" ? " (export LinkedIn)" : ""));
       const vals = MESURES.filter(([k]) => m[k] != null).map(([k, l, t]) => `${l.replace(" (%)", "")} : ${t === "taux" ? fmtTaux.format(m[k]) + " %" : fmtNb.format(m[k])}`);
       txt.append(b, el("br"), document.createTextNode(vals.join(" · ") || "Aucune valeur"));
       if (m.note) txt.append(el("br"), el("em", null, m.note));
@@ -1223,6 +1239,178 @@ function blocPerformances(pub, mesures, rafraichir) {
   });
   z.append(form);
   return z;
+}
+
+// ── Import de l'export LinkedIn (onglet « Tous les posts ») ──
+const fmtJourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+const CONFIANCE = { certaine: "Certaine", forte: "Forte", moyenne: "Moyenne", faible: "Faible" };
+const jc = k => fmtJourCourt.format(lireDate(k));
+
+async function ouvrirImport(fichier) {
+  const dlg = $("dialogue-import"), corps = $("import-corps");
+  const fermer = el("button", "rond import-fermer", "×"); fermer.type = "button"; fermer.setAttribute("aria-label", "Fermer");
+  fermer.addEventListener("click", () => dlg.close());
+  const h = el("h2", null, "Import de l'export LinkedIn"); h.id = "import-titre";
+  corps.replaceChildren(fermer, h, el("p", "aide", "Lecture de « " + fichier.name + " »…"));
+  if (!dlg.open) dlg.showModal();
+  let lu, plages;
+  try {
+    lu = await lireExportLinkedIn(fichier);
+    if (!lu.posts.length) throw new Error("Aucun post n'a été trouvé dans le fichier.");
+    const jours = lu.posts.map(p => p.jour).sort();
+    plages = (await chargerPublications(ajouterJours(jours[0], -40), ajouterJours(jours[jours.length - 1], 40))).filter(p => p.plateforme === "LinkedIn");
+  } catch (e) {
+    const a = el("div", "alerte erreur", e.message); a.setAttribute("role", "alert");
+    corps.replaceChildren(fermer, h, a);
+    return;
+  }
+  const lignes = rapprocher(lu.posts, plages).map(r => ({
+    ...r,
+    choix: r.plage ? r.plage.id : "creer",
+    categorie: r.plage ? r.plage.categorie : r.post.devine.categorie,   // le calendrier fait foi ; le service deviné n'est qu'une suggestion
+    deplacer: false, etat: null
+  }));
+  rendreImport(corps, fermer, h, lu, plages, lignes);
+}
+
+function rendreImport(corps, fermer, h, lu, plages, lignes) {
+  const parId = new Map(plages.map(p => [p.id, p]));
+  const parJourLi = new Map(plages.map(p => [p.jour, p]));
+  const lienDe = new Map(plages.filter(p => cleLien(p.lien)).map(p => [p.id, p.lien]));   // plages déjà liées à un post LinkedIn
+  const nb = f => lignes.filter(f).length;
+  const resume = el("p", "import-resume");
+  resume.textContent = `${lu.posts.length} post${lu.posts.length > 1 ? "s" : ""} lu${lu.posts.length > 1 ? "s" : ""} dans l'onglet « ${lu.feuille} » : ` +
+    `${nb(l => l.confiance === "certaine")} déjà liés au calendrier, ${nb(l => l.plage && l.confiance !== "certaine")} rapprochés d'une plage par la date (± ${FENETRE} jours), ` +
+    `${nb(l => !l.plage)} sans plage (une plage sera créée le jour de publication).` +
+    (lu.ignores.length ? ` ${lu.ignores.length} ligne${lu.ignores.length > 1 ? "s" : ""} ignorée${lu.ignores.length > 1 ? "s" : ""} (${lu.ignores.map(i => "ligne " + i.ligne + " : " + i.raison).join(" ; ")}).` : "");
+  const note = el("p", "aide", "La date de publication est celle du post LinkedIn (heure de Paris), lue dans son lien ; « Publiée par » ne sert qu'à deviner le service, que vous pouvez corriger. Les résultats sont enregistrés comme un relevé à la date ci-dessous ; un nouvel import à la même date remplace ce relevé.");
+  const barre = el("div", "import-barre");
+  const labD = el("label", "import-date"); labD.append(el("span", null, "Date du relevé"));
+  const date = el("input"); date.type = "date"; date.value = lu.dateReleve; date.max = cle(new Date()); labD.append(date);
+  const labF = el("label", "import-filtre");
+  const filtre = el("input"); filtre.type = "checkbox";
+  labF.append(filtre, el("span", null, "Seulement les lignes à vérifier"));
+  barre.append(labD, labF);
+
+  const table = el("table", "import-table");
+  const thead = el("thead"), trh = el("tr");
+  for (const t of ["Publication", "Texte", "Résultats", "Plage du calendrier", "Service", "Rapprochement"]) trh.append(el("th", null, t));
+  thead.append(trh);
+  const tbody = el("tbody");
+  table.append(thead, tbody);
+  const wrap = el("div", "import-wrap"); wrap.append(table);
+
+  const aVerifier = l => l.choix !== "ignorer" && (["moyenne", "faible"].includes(l.confiance) || l.choix === "creer" ||
+    (l.plage && l.choix !== l.plage.id) || (l.post.devine.sur && l.post.devine.categorie !== l.categorie));
+  const doublons = () => {
+    const vus = new Map(), d = new Set();
+    for (const l of lignes) if (l.choix !== "ignorer" && l.choix !== "creer") { if (vus.has(l.choix)) { d.add(l.choix); } vus.set(l.choix, l); }
+    return d;
+  };
+
+  const ligneTr = (l) => {
+    const p = l.post, tr = el("tr");
+    if (l.etat === "ok") tr.className = "ok"; else if (l.etat) tr.className = "ko";
+    const c1 = el("td", "import-pub");
+    c1.append(el("b", null, jc(p.jour)), el("span", null, (p.heure ? p.heure : "") + (p.creation && p.creation !== p.jour ? " · rédigé le " + fmtCourt.format(lireDate(p.creation)) : "")));
+    if (p.publiePar) c1.append(el("span", "import-par", "par " + p.publiePar));
+    const c2 = el("td", "import-texte");
+    const t = p.texte.replace(/\s+/g, " ");
+    c2.append(el("span", null, t.length > 140 ? t.slice(0, 140) + "…" : t || "(sans texte)"));
+    const a = el("a", "import-lien", "↗ Voir le post"); a.href = p.lien; a.target = "_blank"; a.rel = "noopener noreferrer";
+    c2.append(a);
+    const c3 = el("td", "import-res");
+    const m = p.mesures;
+    c3.textContent = [m.impressions != null && fmtNb.format(m.impressions) + " impr.", m.clics != null && fmtNb.format(m.clics) + " clics", m.reactions != null && fmtNb.format(m.reactions) + " j'aime"].filter(Boolean).join(" · ");
+    const c4 = el("td", "import-plage");
+    const sel = el("select"); sel.setAttribute("aria-label", "Plage pour le post du " + jc(p.jour));
+    const cands = plages.filter(x => Math.abs(ecartJours(x.jour, p.jour)) <= 7 && (!lienDe.has(x.id) || x.id === (l.confiance === "certaine" && l.plage.id)))
+      .sort((x, y) => x.jour.localeCompare(y.jour));
+    if (l.confiance === "certaine" && !cands.includes(l.plage)) cands.unshift(l.plage);
+    for (const x of cands) {
+      const o = el("option", null, `Plage du ${jc(x.jour)} · ${(CATEGORIES[x.categorie] || {}).libelle || x.categorie}`); o.value = x.id; sel.append(o);
+    }
+    const occupe = parJourLi.get(p.jour);
+    const oc = el("option", null, occupe ? `Nouvelle plage le ${jc(p.jour)} (jour déjà pris)` : `Nouvelle plage le ${jc(p.jour)}`); oc.value = "creer"; oc.disabled = !!occupe; sel.append(oc);
+    const oi = el("option", null, "Ne pas importer"); oi.value = "ignorer"; sel.append(oi);
+    if (l.choix === "creer" && occupe) l.choix = "ignorer";
+    sel.value = l.choix;
+    c4.append(sel);
+    const plage = parId.get(l.choix);
+    if (plage && plage.jour !== p.jour) {
+      const lab = el("label", "import-deplacer");
+      const cb = el("input"); cb.type = "checkbox"; cb.checked = l.deplacer;
+      const pris = parJourLi.get(p.jour);
+      cb.disabled = !!(pris && pris.id !== plage.id);
+      lab.append(cb, el("span", null, cb.disabled ? `Le ${jc(p.jour)} est déjà pris : la plage reste au ${jc(plage.jour)}` : `Déplacer la plage au ${jc(p.jour)}`));
+      cb.addEventListener("change", () => { l.deplacer = cb.checked; });
+      c4.append(lab);
+    }
+    sel.addEventListener("change", () => {
+      l.choix = sel.value; l.deplacer = false;
+      const x = parId.get(l.choix);
+      l.categorie = x ? x.categorie : l.post.devine.categorie;
+      dessiner();
+    });
+    const c5 = el("td");
+    const sc = el("select"); sc.setAttribute("aria-label", "Service");
+    for (const [k, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = k; sc.append(o); }
+    sc.value = l.categorie; sc.disabled = l.choix === "ignorer";
+    sc.addEventListener("change", () => { l.categorie = sc.value; });
+    c5.append(sc);
+    if (p.devine.categorie !== l.categorie) c5.append(el("span", "import-indice", "Texte : " + ((CATEGORIES[p.devine.categorie] || {}).libelle || p.devine.categorie) + (p.devine.sur ? "" : " ?")));
+    const c6 = el("td", "import-conf");
+    if (l.choix === "ignorer") c6.append(el("span", "conf conf-ignore", "Ignoré"));
+    else if (l.choix === "creer") c6.append(el("span", "conf conf-nouveau", "Nouvelle plage"));
+    else if (l.plage && l.choix === l.plage.id) { c6.append(el("span", "conf conf-" + l.confiance, CONFIANCE[l.confiance])); c6.append(el("span", "import-motif", l.motif)); }
+    else c6.append(el("span", "conf conf-manuel", "Choix manuel"));
+    if (l.etat && l.etat !== "ok") c6.append(el("span", "import-erreur", l.etat));
+    if (l.etat === "ok") c6.append(el("span", "import-ok", "✓ Enregistré"));
+    if (doublons().has(l.choix)) c6.append(el("span", "import-erreur", "Plage choisie pour deux posts"));
+    tr.append(c1, c2, c3, c4, c5, c6);
+    return tr;
+  };
+
+  const pied = el("div", "import-pied");
+  const msg = el("span", "plage-etat"); msg.setAttribute("aria-live", "polite");
+  const annuler = el("button", "bouton secondaire petit", "Fermer"); annuler.type = "button";
+  annuler.addEventListener("click", () => $("dialogue-import").close());
+  const valider = el("button", "bouton petit"); valider.type = "button";
+  pied.append(msg, annuler, valider);
+
+  function dessiner() {
+    tbody.replaceChildren(...lignes.filter(l => !filtre.checked || aVerifier(l) || (l.etat && l.etat !== "ok")).map(ligneTr));
+    const n = lignes.filter(l => l.choix !== "ignorer" && l.etat !== "ok").length;
+    valider.textContent = `Enregistrer ${n} publication${n > 1 ? "s" : ""}`;
+    valider.disabled = n === 0;
+  }
+  filtre.addEventListener("change", dessiner);
+  valider.addEventListener("click", async () => {
+    if (!date.value) { msg.textContent = "Indiquez la date du relevé."; msg.className = "plage-etat ko"; return; }
+    if (doublons().size) { msg.textContent = "Une même plage est choisie pour plusieurs posts : corrigez les lignes signalées."; msg.className = "plage-etat ko"; dessiner(); return; }
+    const aFaire = lignes.filter(l => l.choix !== "ignorer" && l.etat !== "ok");
+    valider.disabled = true; annuler.disabled = true; date.disabled = true;
+    let ok = 0, ko = 0;
+    for (const [i, l] of aFaire.entries()) {
+      msg.textContent = `Enregistrement ${i + 1} / ${aFaire.length}…`; msg.className = "plage-etat";
+      try {
+        const id = await importerPublicationLinkedIn({
+          plageId: l.choix === "creer" ? null : l.choix, categorie: l.categorie, lien: l.post.lien,
+          publie_le: l.post.jour, texte: l.post.texte, deplacer: l.deplacer, mesures: l.post.mesures
+        }, date.value);
+        l.etat = "ok"; ok++;
+        if (l.choix === "creer") { const np = { id, jour: l.post.jour, plateforme: "LinkedIn", categorie: l.categorie, lien: l.post.lien }; parId.set(id, np); parJourLi.set(np.jour, np); l.choix = id; }
+      } catch (e) { l.etat = e.message; ko++; }
+    }
+    msg.textContent = `${ok} publication${ok > 1 ? "s" : ""} enregistrée${ok > 1 ? "s" : ""}` + (ko ? `, ${ko} en erreur (voir les lignes signalées).` : ".");
+    msg.className = "plage-etat " + (ko ? "ko" : "ok");
+    annuler.disabled = false; date.disabled = false;
+    if (ko) filtre.checked = true;
+    dessiner();
+    rendrePublications();
+  });
+  corps.replaceChildren(fermer, h, resume, note, barre, wrap, pied);
+  dessiner();
 }
 
 demarrer();

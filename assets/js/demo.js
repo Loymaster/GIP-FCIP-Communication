@@ -218,3 +218,17 @@ export function mesuresDemo() {
 }
 export function ajouterMesureDemo(id, m) { mesuresDemo().push({ id: "m" + Date.now(), publication_id: id, ...m }); }
 export function supprimerMesureDemo(id) { MESURES = mesuresDemo().filter(m => m.id !== id); }
+export function importerLinkedInDemo(l, maj, mesure) {
+  const liste = publicationsDemo();
+  let p = l.plageId ? liste.find(x => x.id === l.plageId) : null;
+  if (l.plageId && !p) throw new Error("Plage introuvable.");
+  const jourCible = p ? (l.deplacer ? l.publie_le : p.jour) : l.publie_le;
+  if (liste.some(x => x !== p && x.plateforme === "LinkedIn" && x.jour === jourCible))
+    throw new Error("Le calendrier a déjà une plage LinkedIn ce jour-là : rattachez le post à cette plage.");
+  if (liste.some(x => x !== p && x.lien && x.lien === maj.lien)) throw new Error("Ce lien est déjà enregistré sur une autre plage du calendrier.");
+  if (p) Object.assign(p, maj, { jour: jourCible });
+  else { p = { id: "pub-li-" + Date.now() + Math.random().toString(36).slice(2, 6), jour: jourCible, plateforme: "LinkedIn", importante: false, ...maj }; liste.push(p); }
+  MESURES = mesuresDemo().filter(m => !(m.publication_id === p.id && m.releve_le === mesure.releve_le && m.source === "export_linkedin"));
+  MESURES.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), publication_id: p.id, ...mesure });
+  return p.id;
+}

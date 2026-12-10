@@ -280,3 +280,12 @@ modification de CSS ou de JS, changer le suffixe `?v=` des liens dans
 - Noms en colonne : lignes au plus près de leur point (régression isotone avec écart minimal), puis échanges de voisins d'un même GRETA quand un trait passerait sur un autre point ou en croiserait un autre.
 - Palettes : charte de la carte d'origine (dégradés relevés dans le fichier .ai), GIP FCIP claire, GIP FCIP bleus, neutre ; toutes les couleurs restent modifiables.
 - Export SVG et PNG avec les polices Marianne Bold et ExtraBold embarquées. Cartes enregistrées dans `localStorage` (`gipfcip-cartes`, carte en cours `gipfcip-carte-courante`), sauvegarde .json de type `cartes-gipfcip`.
+
+## Import de l'export LinkedIn (tableau de bord › Publications réseaux)
+
+- Bouton « Importer l'export LinkedIn » : le fichier (.xls exporté de la page LinkedIn, onglet « Tous les posts ») est lu dans le navigateur par SheetJS 0.18.5 (`assets/vendor/`, chargé seulement à l'import ; version npm, la seule disponible sans le CDN de SheetJS : à n'utiliser qu'avec ses propres exports).
+- En-têtes cherchés dans les premières lignes (export brut : note en ligne 1 ; fichier retouché : en-têtes en ligne 1) ; « Titre du post » ou « Contenu du Post ».
+- Date de publication = instant codé dans l'identifiant d'activité du lien (`id >> 22` = millisecondes), en heure de Paris. « Date de création » n'est qu'un repli : pour les posts programmés de 2024-2025 c'est la date de rédaction (jusqu'à 3 semaines plus tôt).
+- Rapprochement : par lien d'abord (clé de ré-import, index unique sur `lien`), puis plage LinkedIn non liée à ± 4 jours (au-delà d'un jour d'écart, seulement une plage du même service que celui deviné du texte). Le service du calendrier fait foi ; le service deviné (texte, puis « Publiée par » comme indice faible) est proposé pour les nouvelles plages.
+- Écran de vérification avant tout enregistrement : plage (± 7 jours), nouvelle plage au jour réel, ou « Ne pas importer » ; service ; déplacement facultatif de la plage au jour réel. Enregistre `lien`, `statut = publie`, `publie_le`, `texte`, et un relevé `source = export_linkedin` daté (date tirée du nom du fichier exporté, sinon date du fichier), remplacé si le même relevé est réimporté.
+- La grille du mois ajoute une colonne pour tout jour hors lundi/mercredi/vendredi qui porte une publication.

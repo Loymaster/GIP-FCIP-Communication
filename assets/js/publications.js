@@ -2,7 +2,7 @@
 // Lecture anonyme de public.calendrier_publications, autorisée par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
-import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre } from "./publications-commun.js?v=20261208e";
+import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre } from "./publications-commun.js?v=20261210a";
 
 const DEMO = !SUPABASE_URL;
 const NOMS_JOURS = { 1: "Lundi", 3: "Mercredi", 5: "Vendredi" };
@@ -19,7 +19,7 @@ const etat = { mois: (() => { const d = new Date(); return new Date(d.getFullYea
 let client = null;
 async function lire(du, au) {
   if (DEMO) {
-    const { publicationsDemo } = await import("./demo.js?v=20261208e");
+    const { publicationsDemo } = await import("./demo.js?v=20261210a");
     return publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   if (!client) {

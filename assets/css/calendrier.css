@@ -328,3 +328,48 @@ button.sm-case:hover{border-color:var(--bleu)}
 .perf-form .large{grid-column:1 / -1}
 .perf-supp{border:0;background:none;color:var(--rouge);font-weight:700;cursor:pointer;font-size:12px}
 @media (max-width:520px){.perf-form{grid-template-columns:1fr 1fr}}
+
+/* Import de l'export LinkedIn */
+.dialogue-import{border:none;border-radius:18px;padding:0;width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:var(--ombre),0 20px 60px -20px rgba(28,37,65,.35);color:var(--encre)}
+.dialogue-import::backdrop{background:rgba(28,37,65,.45)}
+.import-corps{position:relative;display:flex;flex-direction:column;gap:12px;padding:22px 24px 18px;max-height:calc(100vh - 24px)}
+.import-corps h2{margin:0;font-size:21px;font-weight:800;color:var(--bleu)}
+.import-fermer{position:absolute;right:16px;top:14px}
+.import-resume{margin:0;font-size:15px;line-height:1.5}
+.import-corps .aide{margin:0}
+.import-barre{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.import-date{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.import-date input{height:36px;border:1px solid #C9D1EA;border-radius:8px;padding:0 8px;font:inherit}
+.import-filtre{display:flex;align-items:center;gap:8px;font-size:14px}
+.import-wrap{overflow:auto;border:1px solid var(--gris-clair);border-radius:12px;min-height:180px}
+.import-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.import-table th{position:sticky;top:0;background:var(--fond);text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);padding:9px 10px;z-index:1}
+.import-table td{padding:9px 10px;border-top:1px solid var(--gris-clair);vertical-align:top}
+.import-table tr.ok td{background:#F3FAF5}
+.import-table tr.ko td{background:var(--rouge-pale)}
+.import-pub{white-space:nowrap}
+.import-pub b,.import-pub span{display:block}
+.import-pub span{color:var(--gris);font-size:12.5px}
+.import-texte{min-width:240px;max-width:380px}
+.import-texte span{display:block;line-height:1.4}
+.import-lien{font-size:12.5px;font-weight:700}
+.import-res{white-space:nowrap;color:var(--gris)}
+.import-plage select,.import-table td select{max-width:250px;height:34px;border:1px solid #C9D1EA;border-radius:8px;font:inherit;font-size:13px;padding:0 6px;background:#fff}
+.import-deplacer{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:var(--gris);max-width:250px}
+.import-indice{display:block;margin-top:4px;font-size:12px;color:var(--orange-texte)}
+.import-conf{min-width:130px}
+.conf{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.conf-certaine{background:var(--vert-pale);color:var(--vert)}
+.conf-forte{background:var(--vert-pale);color:var(--vert)}
+.conf-moyenne{background:var(--orange-pale);color:var(--orange-texte)}
+.conf-faible{background:var(--rouge-pale);color:var(--rouge)}
+.conf-nouveau{background:var(--bleu-pale);color:var(--bleu)}
+.conf-manuel{background:var(--fond);color:var(--gris)}
+.conf-ignore{background:var(--fond);color:var(--gris)}
+.import-motif,.import-erreur,.import-ok{display:block;margin-top:4px;font-size:12px;color:var(--gris)}
+.import-erreur{color:var(--rouge);font-weight:600}
+.import-ok{color:var(--vert);font-weight:700}
+.import-pied{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.import-pied .plage-etat{margin-right:auto}
+.plage-publiee{grid-column:1/-1;font-size:13.5px;background:var(--fond);border-radius:10px;padding:10px 12px}
+.plage-publiee p{margin:6px 0 0;color:var(--gris);white-space:pre-line}
