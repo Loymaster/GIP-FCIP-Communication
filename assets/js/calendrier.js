@@ -9,13 +9,13 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210h";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210h";
+} from "./session.js?v=20261210i";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210i";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261210h";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210h";
+} from "./publications-commun.js?v=20261210i";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210i";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -62,7 +62,8 @@ const etat = {
   publications: [],
   pubEchelle: "mois",
   pubOnglet: "bord",   // sous-onglet de « Publications réseaux » : bord, calendrier, tableau
-  pubMode: "prevu",   // « prevu » : calendrier prévisionnel (plages attribuées) ; « effectif » : publications publiées
+  pubMode: "prevu",
+  peinture: null,   // saisie rapide du prévisionnel : { pinceau, plateforme, … }   // « prevu » : calendrier prévisionnel (plages attribuées) ; « effectif » : publications publiées
   indic: { annee: new Date().getFullYear(), plateforme: "" },
   mois: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
   echelle: "mois",
@@ -233,6 +234,7 @@ function brancherCommandes() {
   for (const [id, v] of [["pub-mode-prevu", "prevu"], ["pub-mode-effectif", "effectif"]])
     $(id).addEventListener("click", () => {
       etat.pubMode = v;
+      if (v === "effectif" && etat.peinture) { etat.peinture = null; $("pub-peinture").hidden = true; $("pub-peinture-btn").setAttribute("aria-pressed", "false"); }
       $("pub-mode-prevu").setAttribute("aria-pressed", String(v === "prevu"));
       $("pub-mode-effectif").setAttribute("aria-pressed", String(v === "effectif"));
       rendre();
@@ -247,6 +249,7 @@ function brancherCommandes() {
     attente = setTimeout(() => { if (innerWidth !== largeur && etat.vue === "publications" && ["bord", "annees"].includes(etat.pubOnglet)) { largeur = innerWidth; rendreVuePublications(); } }, 300);
   });
   $("pub-importer").addEventListener("click", () => { const f = $("pub-fichier"); f.value = ""; f.click(); });
+  brancherPeinture();
   $("pub-fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ouvrirImport(f); });
 
   $("volet-fermer").addEventListener("click", fermerVolet);
@@ -406,6 +409,7 @@ function grilleMois(conteneur, mois, contenu, options = {}) {
     }
     const k = cle(jour);
     const c = el("div", "case");
+    c.dataset.k = k;
     c.setAttribute("role", "gridcell");
     if (jour.getMonth() !== mois.getMonth()) c.classList.add("hors");
     if (jour.getDay() === 0 || jour.getDay() === 6) c.classList.add("we");
@@ -989,15 +993,28 @@ async function rendrePublications() {
     etat.publications = [];
   }
   if (demande !== cle(etat.mois) + etat.pubEchelle + etat.pubMode || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
+  dessinerPublications();
+  if (etat.indic.suivreAnnee !== false) etat.indic.annee = d0.getFullYear();
+}
+
+// Dessine le calendrier des publications à partir des lignes déjà chargées (sans relire la base).
+function dessinerPublications() {
+  const semestre = etat.pubEchelle === "semestre";
+  const d0 = semestre ? debutSemestre(etat.mois) : etat.mois;
+  const peinture = !!etat.peinture;
   const parJour = grouperParJour(lignesSelonMode(etat.publications, etat.pubMode));
+  $("pub-grille").classList.toggle("peinture", peinture);
+  $("pub-semestre").classList.toggle("peinture", peinture);
+  if (peinture) rendrePalette();
 
   $("pub-grille").hidden = semestre; $("pub-agenda").hidden = semestre; $("pub-semestre").hidden = !semestre;
   if (semestre) {
     $("pub-vide").hidden = true;
-    rendreSemestre($("pub-semestre"), d0, parJour, { surClic: ouvrirPlagesJour });
+    rendreSemestre($("pub-semestre"), d0, parJour, { surClic: peinture ? null : ouvrirPlagesJour });
   } else {
-    // Lundi, mercredi, vendredi, plus tout autre jour du mois qui porte une publication.
-    const js = new Set(JOURS_PUBLICATION);
+    // Lundi, mercredi, vendredi, plus tout autre jour du mois qui porte une publication
+    // (en saisie rapide : du lundi au vendredi, pour pouvoir placer une plage n'importe quel jour ouvré).
+    const js = new Set(peinture ? [1, 2, 3, 4, 5] : JOURS_PUBLICATION);
     for (const k of parJour.keys()) if (k.slice(0, 7) === cle(etat.mois).slice(0, 7)) js.add(lireDate(k).getDay());
     const joursAffiches = [1, 2, 3, 4, 5, 6, 0].filter(j => js.has(j));
     $("pub-grille").style.gridTemplateColumns = joursAffiches.length === 3 ? "" : `repeat(${joursAffiches.length}, minmax(0, 1fr))`;
@@ -1005,7 +1022,7 @@ async function rendrePublications() {
       for (const p of parJour.get(k) || []) c.append(puceePublication(p));
     }, {
       joursSemaine: joursAffiches,
-      ajout: (jour, k) => {
+      ajout: peinture ? null : (jour, k) => {
         const b = el("button", "pub-ajout", "+");
         b.type = "button";
         b.title = "Réserver des plages le " + fmtJourLong.format(jour);
@@ -1027,9 +1044,147 @@ async function rendrePublications() {
       ol.append(li);
     }
     $("pub-vide").textContent = etat.pubMode === "effectif" ? "Aucune publication publiée ce mois-ci." : "Aucune plage prévue ce mois-ci.";
-    $("pub-vide").hidden = jours.length > 0;
+    $("pub-vide").hidden = jours.length > 0 || peinture;
   }
-  if (etat.indic.suivreAnnee !== false) etat.indic.annee = d0.getFullYear();
+}
+
+// ── Saisie rapide du prévisionnel : choisir un service, puis cliquer ou glisser sur les jours ──
+// Pinceaux : un service (recliquer un jour qui l'a déjà retire la plage), « Importante » (bascule),
+// « Effacer » (retire la plage prévue ; une publication déjà parue est gardée, hors prévision).
+// Chaque jour touché est enregistré aussitôt, l'un après l'autre.
+const PINCEAUX_SPECIAUX = { importante: "Importante", gomme: "Effacer" };
+function basculerPeinture(actif) {
+  etat.peinture = actif ? (etat.peinture || { pinceau: "CAFOC", plateforme: "LinkedIn", file: Promise.resolve(), erreurs: 0, enCours: 0 }) : null;
+  if (actif && etat.pubMode !== "prevu") {
+    etat.pubMode = "prevu";
+    $("pub-mode-prevu").setAttribute("aria-pressed", "true"); $("pub-mode-effectif").setAttribute("aria-pressed", "false");
+  }
+  $("pub-peinture-btn").setAttribute("aria-pressed", String(!!actif));
+  $("pub-peinture").hidden = !actif;
+  $("pub-mode-effectif").disabled = !!actif;
+  rendrePublications();
+}
+function periodeAffichee() {
+  const semestre = etat.pubEchelle === "semestre";
+  const d0 = semestre ? debutSemestre(etat.mois) : etat.mois;
+  const fin = semestre ? new Date(d0.getFullYear(), d0.getMonth() + 6, 0) : new Date(d0.getFullYear(), d0.getMonth() + 1, 0);
+  return [cle(d0), cle(fin), semestre ? "sur le semestre" : "sur le mois"];
+}
+function rendrePalette() {
+  const P = etat.peinture, [du, au, libPeriode] = periodeAffichee();
+  const plages = etat.publications.filter(p => p.prevue && p.plateforme === P.plateforme && p.jour >= du && p.jour <= au);
+  const compte = c => plages.filter(p => (p.categorie_prevue || p.categorie) === c).length;
+  const z = $("pub-peinture-pinceaux");
+  const boutons = [];
+  let n = 0;
+  for (const [c, def] of Object.entries(CATEGORIES)) {
+    n++;
+    const b = el("button", "pinceau");
+    b.type = "button"; b.dataset.pinceau = c;
+    b.setAttribute("aria-pressed", String(P.pinceau === c));
+    b.title = `${def.libelle} : ${compte(c)} plage${compte(c) > 1 ? "s" : ""} ${libPeriode} (touche ${n})`;
+    const pt = el("span", "pt"); pt.style.background = def.c;
+    b.append(pt, el("span", null, def.court || def.libelle), el("small", "pinceau-nb", String(compte(c))));
+    boutons.push(b);
+  }
+  for (const [k, lib] of Object.entries(PINCEAUX_SPECIAUX)) {
+    const b = el("button", "pinceau special " + k, lib);
+    b.type = "button"; b.dataset.pinceau = k;
+    b.setAttribute("aria-pressed", String(P.pinceau === k));
+    b.title = k === "importante" ? "Marquer ou démarquer une publication importante (touche I)" : "Retirer la plage prévue (touche E)";
+    if (k === "importante") b.append(el("small", "pinceau-nb", String(plages.filter(p => p.importante).length)));
+    boutons.push(b);
+  }
+  z.replaceChildren(...boutons);
+  $("pub-peinture-total").textContent = `${plages.length} plage${plages.length > 1 ? "s" : ""} ${P.plateforme} ${libPeriode}`;
+  $("pub-peinture-plateforme").value = P.plateforme;
+  const etatS = $("pub-peinture-etat");
+  etatS.textContent = P.enCours ? "Enregistrement…" : P.erreur ? P.erreur : "Enregistré";
+  etatS.className = "plage-etat " + (P.enCours ? "" : P.erreur ? "ko" : "ok");
+}
+function peindre(k) {
+  const P = etat.peinture;
+  if (!P) return;
+  const pf = P.plateforme, pin = P.pinceau;
+  const ligne = etat.publications.find(p => p.plateforme === pf && p.jour === k);
+  const prevue = ligne && ligne.prevue;
+  let v;
+  if (pin === "importante") { if (!prevue) return; v = { prevue: true, categorie_prevue: ligne.categorie_prevue || ligne.categorie, importante: !ligne.importante }; }
+  else if (pin === "gomme" || (prevue && (ligne.categorie_prevue || ligne.categorie) === pin && P.trait.premier)) {
+    if (!prevue) return;
+    v = { prevue: false, categorie_prevue: null, importante: false };
+  } else {
+    if (prevue && (ligne.categorie_prevue || ligne.categorie) === pin) return;   // déjà ce service
+    v = { prevue: true, categorie_prevue: pin, importante: !!(ligne && ligne.importante) };
+  }
+  P.trait.premier = false;
+  // Le reste de la ligne (publication éventuelle) est conservé.
+  const publie = ligne && ligne.statut === "publie";
+  const complet = { ...v, statut: publie ? "publie" : "non_publie", publie_le: ligne && ligne.publie_le,
+    categorie: publie ? ligne.categorie : v.categorie_prevue, lien: ligne && ligne.lien };
+  // Mise à jour immédiate de l'affichage.
+  if (ligne) {
+    if (!v.prevue && !publie) etat.publications = etat.publications.filter(p => p !== ligne);
+    else Object.assign(ligne, { prevue: v.prevue, categorie_prevue: v.categorie_prevue, importante: v.importante, categorie: complet.categorie },
+      !v.prevue && publie ? { jour: ligne.publie_le || ligne.jour } : {});
+  } else etat.publications.push({ id: null, jour: k, plateforme: pf, categorie: pin, categorie_prevue: pin, prevue: true, importante: false, statut: "non_publie", lien: null, publie_le: null, texte: null, _nouveau: true });
+  const cible = ligne && etat.publications.includes(ligne) ? ligne : etat.publications.find(p => p.plateforme === pf && p.jour === k && p._nouveau) || null;
+  P.enCours++; P.erreur = "";
+  dessinerPublications();
+  P.file = P.file.then(async () => {
+    try {
+      const obj = ligne || cible;   // l'identifiant est lu au moment d'enregistrer (une création précédente a pu le fixer)
+      const id = await enregistrerPlage(obj ? obj.id : null, k, pf, complet);
+      if (obj) { obj.id = id; delete obj._nouveau; }
+    } catch (e) {
+      P.erreur = `${fmtCourt.format(lireDate(k))} : ${e.message}`;
+      P.recharger = true;
+    } finally {
+      P.enCours--;
+      if (!P.enCours && P.recharger) { P.recharger = false; await rendrePublications(); }
+      else if (etat.peinture) rendrePalette();
+    }
+  });
+}
+function brancherPeinture() {
+  $("pub-peinture-btn").addEventListener("click", () => basculerPeinture(!etat.peinture));
+  $("pub-peinture-fin").addEventListener("click", () => basculerPeinture(false));
+  $("pub-peinture-plateforme").addEventListener("change", e => { etat.peinture.plateforme = e.target.value; dessinerPublications(); });
+  $("pub-peinture-pinceaux").addEventListener("click", e => {
+    const b = e.target.closest("[data-pinceau]");
+    if (b) { etat.peinture.pinceau = b.dataset.pinceau; rendrePalette(); }
+  });
+  // Cliquer ou glisser sur les jours du mois ou du semestre.
+  for (const id of ["pub-grille", "pub-semestre"]) {
+    const g = $(id);
+    g.addEventListener("pointerdown", e => {
+      if (!etat.peinture) return;
+      const c = e.target.closest("[data-k]");
+      if (!c || c.classList.contains("vide")) return;
+      e.preventDefault();
+      etat.peinture.trait = { premier: true, vus: new Set([c.dataset.k]) };
+      peindre(c.dataset.k);
+    });
+    g.addEventListener("pointerover", e => {
+      const P = etat.peinture;
+      if (!P || !P.trait || !(e.buttons & 1)) return;
+      const c = e.target.closest("[data-k]");
+      if (!c || c.classList.contains("vide") || P.trait.vus.has(c.dataset.k)) return;
+      P.trait.vus.add(c.dataset.k);
+      peindre(c.dataset.k);
+    });
+  }
+  addEventListener("pointerup", () => { if (etat.peinture) etat.peinture.trait = null; });
+  document.addEventListener("keydown", e => {
+    if (!etat.peinture || etat.vue !== "publications" || e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const cats = Object.keys(CATEGORIES);
+    if (/^[1-9]$/.test(e.key) && cats[+e.key - 1]) etat.peinture.pinceau = cats[+e.key - 1];
+    else if (e.key === "i" || e.key === "I") etat.peinture.pinceau = "importante";
+    else if (e.key === "e" || e.key === "E") etat.peinture.pinceau = "gomme";
+    else if (e.key === "Escape") return basculerPeinture(false);
+    else return;
+    e.preventDefault(); rendrePalette();
+  });
 }
 
 function puceePublication(p) {

@@ -82,6 +82,7 @@ export function rendreSemestre(conteneur, debut, parJour, { surClic = null, esto
         if (j.getMonth() !== m.getMonth()) { g.append(el("div", "sm-case vide")); continue; }
         const k = cle(j), liste = parJour.get(k) || [];
         const c = el(surClic ? "button" : "div", "sm-case" + (k === auj ? " auj" : ""));
+        c.dataset.k = k;
         if (surClic) { c.type = "button"; c.addEventListener("click", () => surClic(j, k)); }
         c.append(el("span", "sm-num", j.getDate()));
         const zone = el("span", "sm-plages");

@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/gip.css?v=20261210h">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210h">
+<link rel="stylesheet" href="../assets/css/gip.css?v=20261210i">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261210i">
 </head>
 <body class="attente">
 
@@ -185,8 +185,19 @@
           <button type="button" id="pub-mode-prevu" aria-pressed="true" title="Les plages attribuées à chaque service">Prévisionnel</button>
           <button type="button" id="pub-mode-effectif" aria-pressed="false" title="Les publications réellement publiées, à leur date">Effectif</button>
         </div>
+        <button class="bouton secondaire petit" id="pub-peinture-btn" type="button" aria-pressed="false" title="Placer rapidement les services sur les plages du calendrier prévisionnel">Saisie rapide</button>
         <button class="bouton secondaire petit" id="pub-importer" type="button" title="Lire un export LinkedIn (.xls) et rattacher les posts et leurs résultats au calendrier">Importer l'export LinkedIn</button>
         <input type="file" id="pub-fichier" accept=".xls,.xlsx,.csv" hidden>
+      </div>
+      <div class="peinture-barre" id="pub-peinture" hidden>
+        <div class="peinture-pinceaux" id="pub-peinture-pinceaux" role="group" aria-label="Service à placer"></div>
+        <div class="peinture-outils">
+          <label class="sr" for="pub-peinture-plateforme">Plateforme</label>
+          <select id="pub-peinture-plateforme"><option>LinkedIn</option><option>Instagram</option></select>
+          <span class="peinture-total" id="pub-peinture-total"></span>
+          <span class="plage-etat" id="pub-peinture-etat" aria-live="polite"></span>
+          <button class="bouton petit" id="pub-peinture-fin" type="button">Terminer</button>
+        </div>
       </div>
       <div class="pub-legende" id="pub-legende"></div>
       <p class="aide pub-aide">« Prévisionnel » montre les plages attribuées à chaque service ; « Effectif » montre les publications réellement publiées, à leur date et avec le service qui a publié. Cliquez sur « + » dans un jour, ou sur une plage, pour indiquer la plage prévue et la publication (date, service, lien, résultats). Ce calendrier est consultable par tous sur la page <a href="../outils/publications/index.html">Calendrier des publications</a> (sans les résultats).</p>
@@ -225,7 +236,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261210h"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261210i"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

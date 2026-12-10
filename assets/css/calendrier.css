@@ -447,3 +447,22 @@ button.sm-case:hover{border-color:var(--bleu)}
 .bord-comp td small{display:block;font-size:11px;font-weight:700}
 .bord-comp .hausse{color:#1E7B46}.bord-comp .baisse{color:#B3261E}.bord-comp .stable{color:var(--gris)}
 .bord-comp tr.choisie{background:var(--bleu-pale,#E6ECF8)}
+
+/* Saisie rapide du prévisionnel (2026-12-10) */
+.peinture-barre{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--gris-clair);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 10px 24px -18px rgba(18,32,64,.5)}
+.peinture-pinceaux{display:flex;flex-wrap:wrap;gap:6px}
+.pinceau{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #CDD1E0;border-radius:999px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--encre);cursor:pointer}
+.pinceau .pt{width:10px;height:10px;border-radius:50%}
+.pinceau-nb{min-width:18px;padding:0 5px;border-radius:999px;background:var(--fond);color:var(--gris);font-size:11px;font-weight:700;text-align:center}
+.pinceau[aria-pressed="true"]{border-color:var(--bleu);background:var(--bleu);color:#fff}
+.pinceau[aria-pressed="true"] .pinceau-nb{background:rgba(255,255,255,.2);color:#fff}
+.pinceau.special.importante{color:#B3261E}
+.pinceau.special.importante[aria-pressed="true"]{background:#E30613;border-color:#E30613;color:#fff}
+.pinceau.special.gomme[aria-pressed="true"]{background:#4B5161;border-color:#4B5161}
+.peinture-outils{display:flex;align-items:center;gap:10px}
+.peinture-outils select{height:34px;border:1px solid #CDD1E0;border-radius:9px;padding:0 8px;font:inherit;font-size:13px;font-weight:600;background:#fff}
+.peinture-total{font-size:12.5px;color:var(--gris)}
+.peinture .pub{pointer-events:none}
+.peinture .case,.peinture .sm-case{cursor:crosshair;user-select:none;-webkit-user-select:none}
+.peinture .case:hover,.peinture .sm-case:not(.vide):hover{box-shadow:inset 0 0 0 2px var(--bleu)}
+#pub-peinture-btn[aria-pressed="true"]{background:var(--bleu);color:#fff;border-color:var(--bleu)}

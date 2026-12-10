@@ -297,3 +297,12 @@ modification de CSS ou de JS, changer le suffixe `?v=` des liens dans
 - Historique 2024-2026 chargé le 2026-12-10 depuis les calendriers Word de Loïs (371 plages ; 2e sem. 2025 : version v2 ; juillet-août 2024 : calendrier du 2e semestre). Sauvegarde avant chargement : `prive.sauvegarde_calendrier_20261210` ; rapprochement : `prive.rapprochement_20261210`.
 - Graphiques : `assets/js/graphiques.js` (SVG, bulles au survol et au clavier).
 - Page publique `outils/publications/` : bascule « Prévisionnel / Effectif » (sans indicateurs) ; en prévisionnel, bouton « Imprimer ou PDF » : calendrier du semestre en portrait A4 (avec règles de publication modifiables, gardées dans le navigateur) ou en paysage A4 / A3, et « Les publications de mon service » (échéancier avec jours restants). Code : `assets/js/impression-publications.js`, `assets/css/impression.css` (impression du navigateur, `@page` posé à la volée).
+
+## Saisie rapide du prévisionnel (2026-12-10)
+
+Calendrier administrateur › bouton « Saisie rapide » (passe en mode Prévisionnel).
+- Palette : un pinceau par service (compteur des plages de la période affichée, mois ou semestre, pour la plateforme choisie), « Importante » (bascule) et « Effacer ».
+- Clic ou glisser sur les jours : la plage prend le service du pinceau. Recliquer avec le même service sur une plage déjà à ce service la retire.
+- « Effacer » retire la plage prévue ; une publication déjà publiée reste, en « hors prévision ».
+- Clavier : 1 à 7 = services, I = importante, E = effacer, Échap = terminer.
+- Affichage immédiat, enregistrements en file (`enregistrerPlage`), état « Enregistré » / erreur dans la barre.
