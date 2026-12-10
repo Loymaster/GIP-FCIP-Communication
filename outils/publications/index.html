@@ -5,14 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendrier des publications · GIP FCIP de l'académie de Reims</title>
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/css/gip.css?v=20261210d">
-<link rel="stylesheet" href="../../assets/css/calendrier.css?v=20261210d">
+<link rel="stylesheet" href="../../assets/css/gip.css?v=20261210e">
+<link rel="stylesheet" href="../../assets/css/calendrier.css?v=20261210e">
+<link rel="stylesheet" href="../../assets/css/impression.css?v=20261210e">
 <style>
   .pub{cursor:default}
   .pub:hover{box-shadow:none}
   .pub.estompe{opacity:.28}
   .filtres select{height:40px;border:1px solid #C9D1EA;border-radius:10px;padding:0 36px 0 12px;font-size:14px;font-weight:600;color:var(--encre);background:#fff}
   .agenda .date{font-size:13px;font-weight:700;color:var(--gris)}
+  .dialogue-export{width:min(640px,94vw);border:0;border-radius:20px;padding:0;box-shadow:0 30px 80px -30px rgba(18,32,64,.6)}
+  .dialogue-export::backdrop{background:rgba(18,32,64,.45)}
+  .dialogue-export form{display:flex;flex-direction:column;gap:14px;padding:22px 24px}
+  .dialogue-export h2{margin:0;font-size:22px;font-weight:800;color:var(--bleu)}
+  .choix-export{display:grid;gap:8px}
+  .choix-export label{display:grid;grid-template-columns:20px 1fr;gap:4px 10px;align-items:start;padding:10px 12px;border:1px solid var(--gris-clair);border-radius:12px;cursor:pointer}
+  .choix-export label:has(input:checked){border-color:var(--bleu);background:var(--bleu-pale,#E6ECF8)}
+  .choix-export input{margin-top:3px;accent-color:#154194}
+  .choix-export b{font-size:15px}
+  .choix-export small{grid-column:2;font-size:13px;color:var(--gris)}
+  .champs-export{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .champs-export label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+  .champs-export select,.champs-export input[type=date],.champs-export textarea{min-height:38px;border:1px solid #CDD1E0;border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;font-weight:500;background:#fff}
+  .champs-export .large{grid-column:1/-1}
+  .champs-export textarea{min-height:120px;resize:vertical}
+  .services-export{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:500}
+  .services-export label{flex-direction:row;align-items:center;gap:6px;font-weight:600}
+  .pied-export{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+  .pied-export .aide{margin-right:auto;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -31,7 +51,7 @@
     <a class="retour" href="../index.html">Outils de communication</a>
     <div class="surtitre"><span>Réseaux sociaux</span></div>
     <h1>Calendrier des publications</h1>
-    <p>Les jours réservés à chaque service pour publier sur les réseaux sociaux du GIP FCIP. Pour une plage, adressez-vous au service communication.</p>
+    <p>Les jours réservés à chaque service pour publier sur les réseaux sociaux du GIP FCIP (« Prévisionnel ») et les publications déjà parues (« Effectif »). Pour une plage, adressez-vous au service communication.</p>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
@@ -53,8 +73,13 @@
             <button type="button" id="echelle-mois" aria-pressed="true">Mois</button>
             <button type="button" id="echelle-semestre" aria-pressed="false">Semestre</button>
           </div>
+          <div class="echelle-pub" role="group" aria-label="Calendrier affiché">
+            <button type="button" id="mode-prevu" aria-pressed="true" title="Les plages attribuées à chaque service">Prévisionnel</button>
+            <button type="button" id="mode-effectif" aria-pressed="false" title="Les publications déjà publiées, à leur date">Effectif</button>
+          </div>
           <label class="sr" for="service">Mettre en avant un service</label>
           <select id="service"><option value="">Tous les services</option></select>
+          <button class="bouton secondaire petit" id="exporter" type="button">Imprimer ou PDF</button>
         </div>
       </div>
       <div class="pub-legende" id="legende"></div>
@@ -64,6 +89,32 @@
       <ol class="agenda" id="agenda" aria-label="Publications du mois"></ol>
       <p class="vide" id="vide" hidden>Aucune plage réservée ce mois-ci.</p>
     </section>
+
+    <dialog class="dialogue-export" id="dialogue-export" aria-labelledby="export-titre">
+      <form method="dialog" id="form-export">
+        <h2 id="export-titre">Imprimer ou enregistrer en PDF</h2>
+        <div class="choix-export" role="radiogroup" aria-label="Document">
+          <label><input type="radio" name="doc" value="portrait" checked><b>Calendrier du semestre, portrait (A4)</b><small>Les six mois et les règles de publication.</small></label>
+          <label><input type="radio" name="doc" value="paysage"><b>Calendrier du semestre, paysage (A4 ou A3)</b><small>Grand format pour l'affichage au bureau.</small></label>
+          <label><input type="radio" name="doc" value="service"><b>Les publications de mon service</b><small>Échéancier des dates du ou des services choisis, avec les jours restants.</small></label>
+        </div>
+        <div class="champs-export">
+          <label data-pour="portrait paysage">Semestre<select id="ex-semestre"></select></label>
+          <label data-pour="portrait paysage">Plateforme<select id="ex-plateforme"><option>LinkedIn</option><option>Instagram</option></select></label>
+          <label data-pour="paysage">Format<select id="ex-format"><option value="A3">A3 (affichage)</option><option value="A4">A4</option></select></label>
+          <label class="large" data-pour="portrait">Règles de publication (une par ligne, modifiables)<textarea id="ex-regles"></textarea></label>
+          <div class="large" data-pour="service"><span style="font-size:13px;font-weight:700">Services</span><div class="services-export" id="ex-services"></div></div>
+          <label data-pour="service">Du<input type="date" id="ex-du"></label>
+          <label data-pour="service">Au<input type="date" id="ex-au"></label>
+        </div>
+        <div class="pied-export">
+          <span class="aide">Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF » pour obtenir un PDF.</span>
+          <button class="bouton secondaire petit" type="button" id="ex-annuler">Annuler</button>
+          <button class="bouton petit" type="submit" id="ex-imprimer">Imprimer</button>
+        </div>
+        <p class="alerte erreur" id="ex-erreur" role="alert" hidden></p>
+      </form>
+    </dialog>
   </div>
 </main>
 
@@ -74,7 +125,7 @@
   </div>
 </footer>
 
-<script type="module" src="../../assets/js/publications.js?v=20261210d"></script>
+<script type="module" src="../../assets/js/publications.js?v=20261210e"></script>
 <script src="../../assets/js/lien-admin.js" data-tableau-de-bord="../../admin/tableau-de-bord.html"></script>
 </body>
 </html>

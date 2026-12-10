@@ -113,3 +113,34 @@ export function rendreLegende(conteneur) {
   const imp = el("span", "pub-leg"); imp.append(el("span", "pub-imp", "Importante"), el("span", null, "publication importante"));
   conteneur.replaceChildren(...items, pfs, imp);
 }
+
+// ── Prévisionnel / effectif (partagé par le tableau de bord et la page publique) ──
+// - prévisionnel : les plages prévues, à leur date, couleur du service prévu ; repère si la
+//   publication est sortie un autre jour, par un autre service, ou si la plage passée n'a pas servi ;
+// - effectif : les publications publiées, à leur date réelle, couleur du service qui a publié ;
+//   repère si elle était prévue un autre jour, pour un autre service, ou hors prévision.
+const fmtJM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const dateDe = s => { const [a, m, j] = s.split("-").map(Number); return new Date(a, m - 1, j); };
+export function lignesSelonMode(liste, mode, { notes = true } = {}) {
+  const auj = cle(new Date());
+  const nomCat = c => (CATEGORIES[c] || {}).libelle || c;
+  if (mode === "effectif") return liste.filter(p => p.statut === "publie").map(p => {
+    const jour = p.publie_le || p.jour, n = [];
+    let marque = "";
+    if (p.prevue === false) { n.push("hors prévision"); marque = "hors-prevision"; }
+    else {
+      if (p.jour !== jour) { n.push("prévue le " + fmtJM.format(dateDe(p.jour))); marque = "decalee"; }
+      if (p.categorie_prevue && p.categorie_prevue !== p.categorie) { n.push("plage " + nomCat(p.categorie_prevue)); marque = marque || "autre-service"; }
+    }
+    return { ...p, jour, statut: "", note: notes ? n.join(" · ") : "", marque };
+  });
+  return liste.filter(p => p.prevue !== false).map(p => {
+    const n = [];
+    let marque = "";
+    if (p.statut === "publie") {
+      if (p.publie_le && p.publie_le !== p.jour) { n.push("publiée le " + fmtJM.format(dateDe(p.publie_le))); marque = "decalee"; }
+      if (p.categorie_prevue && p.categorie !== p.categorie_prevue) { n.push("par " + nomCat(p.categorie)); marque = marque || "autre-service"; }
+    } else if (p.jour < auj) { n.push("non utilisée"); marque = "non-utilisee"; }
+    return { ...p, categorie: p.categorie_prevue || p.categorie, note: notes ? n.join(" · ") : "", marque };
+  });
+}

@@ -9,13 +9,13 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210d";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210d";
+} from "./session.js?v=20261210e";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210e";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
-  pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre
-} from "./publications-commun.js?v=20261210d";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210d";
+  pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
+} from "./publications-commun.js?v=20261210e";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210e";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -989,7 +989,7 @@ async function rendrePublications() {
     etat.publications = [];
   }
   if (demande !== cle(etat.mois) + etat.pubEchelle + etat.pubMode || etat.vue !== "publications") return;  // l'affichage a changé entre-temps
-  const parJour = grouperParJour(lignesAffichees(etat.publications, etat.pubMode));
+  const parJour = grouperParJour(lignesSelonMode(etat.publications, etat.pubMode));
 
   $("pub-grille").hidden = semestre; $("pub-agenda").hidden = semestre; $("pub-semestre").hidden = !semestre;
   if (semestre) {
@@ -1030,36 +1030,6 @@ async function rendrePublications() {
     $("pub-vide").hidden = jours.length > 0;
   }
   if (etat.indic.suivreAnnee !== false) etat.indic.annee = d0.getFullYear();
-}
-
-// Ce que montre chaque calendrier :
-// - prévisionnel : les plages prévues, à leur date, couleur du service prévu ;
-//   repère si la publication est sortie un autre jour, par un autre service, ou si la plage passée n'a pas servi ;
-// - effectif : les publications publiées, à leur date réelle, couleur du service qui a publié ;
-//   repère si elle était prévue un autre jour, pour un autre service, ou hors prévision.
-const fmtJM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
-function lignesAffichees(liste, mode) {
-  const auj = cle(new Date());
-  const nomCat = c => (CATEGORIES[c] || {}).libelle || c;
-  if (mode === "effectif") return liste.filter(p => p.statut === "publie").map(p => {
-    const jour = p.publie_le || p.jour, notes = [];
-    let marque = "";
-    if (!p.prevue) { notes.push("hors prévision"); marque = "hors-prevision"; }
-    else {
-      if (p.jour !== jour) { notes.push("prévue le " + fmtJM.format(lireDate(p.jour))); marque = "decalee"; }
-      if (p.categorie_prevue && p.categorie_prevue !== p.categorie) { notes.push("plage " + nomCat(p.categorie_prevue)); marque = marque || "autre-service"; }
-    }
-    return { ...p, jour, statut: "", note: notes.join(" · "), marque };
-  });
-  return liste.filter(p => p.prevue).map(p => {
-    const notes = [];
-    let marque = "";
-    if (p.statut === "publie") {
-      if (p.publie_le && p.publie_le !== p.jour) { notes.push("publiée le " + fmtJM.format(lireDate(p.publie_le))); marque = "decalee"; }
-      if (p.categorie_prevue && p.categorie !== p.categorie_prevue) { notes.push("par " + nomCat(p.categorie)); marque = marque || "autre-service"; }
-    } else if (p.jour < auj) { notes.push("non utilisée"); marque = "non-utilisee"; }
-    return { ...p, categorie: p.categorie_prevue || p.categorie, note: notes.join(" · "), marque };
-  });
 }
 
 function puceePublication(p) {
