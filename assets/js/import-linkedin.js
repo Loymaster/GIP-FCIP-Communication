@@ -167,8 +167,8 @@ function dateReleveDuFichier(fichier) {
 const REGLES = [
   ["GIP FCIP", /\b(recrute|recrutons)\b|offre d.emploi|bonne ann[ée]e|fin d.ann[ée]e/gi, 6],
   ["PEI", /erasmus|\bFSE\b|FSE\+|fseplus|mobilit[ée]s? (internationale|europ[ée]enne|des [ée]l[èe]ves|des apprentis)|exp[ée]rience sans fronti[èe]res|europ[ée]en/gi, 3],
-  ["DAVA/DABM", /\bVAE\b|\bDAVA\b|\bDABM\b|validation des acquis|bilan de comp[ée]tences/gi, 3],
-  ["PMSG", /\bPMSG\b|m[ée]diat(eur|eurs|ion|rice)s? sociale?s?|adulte.relais/gi, 3],
+  ["DAVA/DABM", /\bVAE\b|\bDAVA\b|\bDABM\b|validation des acquis|bilan de comp[ée]tences|m[ée]diat(eur|eurs|ion|rice)s? sociale?s?|adulte.relais/gi, 3],
+  // PMSG : aucun mot-clé (Loïs, 2026-12-10 : les posts de médiation sociale relèvent de DABM).
   ["CAFOC", /\bCAFOC\b|\bTP ?FPA\b|formateur professionnel d.adultes|\btutorat\b|\btuteurs?\b|cap ?form|conseill(er|ers|[èe]re)s? en formation professionnelle|ann[ée]e probatoire/gi, 2],
   ["CFA-A", /\bCFA\b|apprenti|apprentissage|alternan|parcoursup|mini-stage/gi, 1],
 ];
