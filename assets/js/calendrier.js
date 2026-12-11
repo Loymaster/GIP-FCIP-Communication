@@ -9,13 +9,14 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261211b";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211b";
+} from "./session.js?v=20261211c";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211c";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261211b";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211b";
+} from "./publications-commun.js?v=20261211c";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211c";
+import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261211c";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -69,11 +70,18 @@ const etat = {
   echelle: "mois",
   service: "",
   statuts: new Set(Object.keys(STATUTS)),
-  vue: "calendrier",
+  vue: "bordprod",   // bordprod, calendrier, tableau, config (Production de communication) ou publications
   t: { recherche: "", support: "", urgence: "", avis: "", du: "", au: "", tri: "echeance", sens: 1 },
   ficheOuverte: null
 };
 const T_DEFAUT = JSON.stringify(etat.t);
+// Onglets principaux (la Production de communication a ses sous-onglets) ; pour ajouter
+// un onglet principal : son nom ici, un bouton id="onglet-<nom>", une section id="vue-<nom>"
+// et un cas dans rendre().
+const VUES_PRINCIPALES = ["production", "publications"];
+const VUES_PRODUCTION = ["bordprod", "calendrier", "tableau", "config"];
+const principale = v => VUES_PRODUCTION.includes(v) ? "production" : v;
+let derniereProd = "bordprod";
 
 // ── Mémoire des filtres (le temps de la session) ──
 function restaurerFiltres() {
@@ -83,7 +91,7 @@ function restaurerFiltres() {
     if (typeof f.service === "string") etat.service = f.service;
     if (Array.isArray(f.statuts)) etat.statuts = new Set(f.statuts.filter(s => STATUTS[s]));
     if (typeof f.mois === "string" && /^\d{4}-\d{2}$/.test(f.mois)) etat.mois = lireDate(f.mois + "-01");
-    if (["calendrier", "tableau", "publications"].includes(f.vue)) etat.vue = f.vue;
+    if (VUES_PRODUCTION.includes(f.vue) || VUES_PRINCIPALES.includes(f.vue)) etat.vue = f.vue;
     if (["mois", "annee"].includes(f.echelle)) etat.echelle = f.echelle;
     if (f.t && typeof f.t === "object") for (const k of Object.keys(etat.t))
       if (typeof f.t[k] === typeof etat.t[k]) etat.t[k] = f.t[k];
@@ -178,6 +186,7 @@ function installerBandeauDemo() {
     choisirRoleDemo(sel.value);
     etat.admin = await adminCourant();
     afficherCompte();
+    oublierConfiguration();
     rendre();
     if (etat.ficheOuverte) { const d = etat.demandes.find(x => x.id === etat.ficheOuverte); if (d) ouvrirFiche(d); }
   });
@@ -206,8 +215,10 @@ function brancherCommandes() {
   $("echelle-mois").addEventListener("click", () => { etat.echelle = "mois"; rendre(); });
   $("echelle-annee").addEventListener("click", () => { etat.echelle = "annee"; rendre(); });
   $("filtre-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
-  for (const v of ["calendrier", "tableau", "publications"])
-    $("onglet-" + v).addEventListener("click", () => { etat.vue = v; rendre(); });
+  for (const v of VUES_PRINCIPALES)
+    $("onglet-" + v).addEventListener("click", () => { etat.vue = v === "production" ? derniereProd : v; rendre(); });
+  for (const v of VUES_PRODUCTION)
+    $("prod-onglet-" + v).addEventListener("click", () => { etat.vue = v; rendre(); });
 
   $("t-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
   $("t-recherche").addEventListener("input", e => { etat.t.recherche = e.target.value; rendre(); });
@@ -259,7 +270,7 @@ function brancherCommandes() {
     if (/^#COM-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   });
   document.addEventListener("keydown", e => {
-    if ($("volet").open || etat.vue === "tableau" || e.target.closest("input, select, textarea")) return;
+    if ($("volet").open || !["calendrier", "publications"].includes(etat.vue) || e.target.closest("input, select, textarea")) return;
     if (e.key === "ArrowLeft") changerPeriode(-1);
     if (e.key === "ArrowRight") changerPeriode(1);
   });
@@ -299,8 +310,14 @@ function ouvrirDepuisAdresse() {
 // ── Rendu général ──
 function rendre() {
   memoriserFiltres();
-  for (const v of ["calendrier", "tableau", "publications"]) {
-    $("onglet-" + v).setAttribute("aria-selected", String(etat.vue === v));
+  const p = principale(etat.vue);
+  if (p === "production") derniereProd = etat.vue;
+  for (const v of VUES_PRINCIPALES) {
+    $("onglet-" + v).setAttribute("aria-selected", String(p === v));
+    $("vue-" + v).hidden = p !== v;
+  }
+  for (const v of VUES_PRODUCTION) {
+    $("prod-onglet-" + v).setAttribute("aria-selected", String(etat.vue === v));
     $("vue-" + v).hidden = etat.vue !== v;
   }
   $("filtre-service").value = etat.service;
@@ -310,6 +327,8 @@ function rendre() {
   badge.hidden = !nb;
   badge.title = nb ? `${nb} demande${nb > 1 ? "s" : ""} attend${nb > 1 ? "ent" : ""} votre avis` : "";
 
+  if (etat.vue === "bordprod") { $("bloc-sans-echeance").hidden = true; rendreBordProduction(etat.demandes, STATUTS); return; }
+  if (etat.vue === "config") { $("bloc-sans-echeance").hidden = true; rendreConfiguration(etat.admin); return; }
   if (etat.vue === "tableau") { $("bloc-sans-echeance").hidden = true; rendreTableau(); return; }
   if (etat.vue === "publications") { $("bloc-sans-echeance").hidden = true; rendreVuePublications(); return; }
   rendreCalendrier();

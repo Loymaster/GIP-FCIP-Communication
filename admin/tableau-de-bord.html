@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/gip.css?v=20261211b">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261211b">
+<link rel="stylesheet" href="../assets/css/gip.css?v=20261211c">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261211c">
 </head>
 <body class="attente">
 
@@ -30,8 +30,8 @@
 <section class="hero compact">
   <div class="conteneur">
     <div class="surtitre"><span>Espace administrateur</span></div>
-    <h1>Demandes de production</h1>
-    <p>Demandes de production de communication : avis, décisions et suivi de production. Et le calendrier des publications sur les réseaux sociaux.</p>
+    <h1>Tableau de bord</h1>
+    <p>Production de communication : demandes, avis, décisions et suivi. Publications sur les réseaux sociaux : calendrier et résultats.</p>
     <div class="ligne-raccourcis"><a class="raccourci" href="../outils/index.html">Outils de communication</a></div>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
@@ -46,14 +46,39 @@
 
     <div class="barre-vues">
       <div class="vues" role="tablist" aria-label="Affichage">
-        <button type="button" role="tab" id="onglet-calendrier" aria-controls="vue-calendrier" aria-selected="true">Calendrier</button>
-        <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="false">Tableau</button>
+        <button type="button" role="tab" id="onglet-production" aria-controls="vue-production" aria-selected="true">Production de communication</button>
         <button type="button" role="tab" id="onglet-publications" aria-controls="vue-publications" aria-selected="false">Publications réseaux</button>
       </div>
       <button type="button" class="badge-a-traiter" id="badge-a-traiter" hidden></button>
     </div>
 
-    <section class="calendrier" id="vue-calendrier" role="tabpanel" aria-labelledby="onglet-calendrier">
+    <div class="production" id="vue-production" role="tabpanel" aria-labelledby="onglet-production">
+    <div class="sous-onglets prod-onglets" role="tablist" aria-label="Production de communication">
+      <button type="button" role="tab" id="prod-onglet-bordprod" aria-controls="vue-bordprod" aria-selected="true">Tableau de bord</button>
+      <button type="button" role="tab" id="prod-onglet-calendrier" aria-controls="vue-calendrier" aria-selected="false">Calendrier</button>
+      <button type="button" role="tab" id="prod-onglet-tableau" aria-controls="vue-tableau" aria-selected="false">Tableau</button>
+      <button type="button" role="tab" id="prod-onglet-config" aria-controls="vue-config" aria-selected="false">Configuration</button>
+    </div>
+
+    <section class="calendrier" id="vue-bordprod" role="tabpanel" aria-labelledby="prod-onglet-bordprod">
+      <div class="indic-barre">
+        <h2>Demandes de production</h2>
+        <div class="indic-filtres">
+          <label class="sr" for="prod-annee">Année de dépôt</label>
+          <select id="prod-annee"></select>
+        </div>
+      </div>
+      <div class="indic-cartes bord-cartes" id="prod-cartes"></div>
+      <p class="vide" id="prod-vide" hidden></p>
+      <div class="bord-grille">
+        <div class="bord-carte large" id="prod-gr-mois"></div>
+        <div class="bord-carte" id="prod-gr-service"></div>
+        <div class="bord-carte" id="prod-gr-etape"></div>
+        <div class="bord-carte large" id="prod-gr-support"></div>
+      </div>
+    </section>
+
+    <section class="calendrier" id="vue-calendrier" role="tabpanel" aria-labelledby="prod-onglet-calendrier" hidden>
       <div class="barre">
         <div class="nav-mois">
           <button class="rond" id="mois-prec" type="button" aria-label="Mois précédent">‹</button>
@@ -84,7 +109,7 @@
       <div class="liste-simple" id="sans-echeance"></div>
     </section>
 
-    <section class="calendrier tableau" id="vue-tableau" role="tabpanel" aria-labelledby="onglet-tableau" hidden>
+    <section class="calendrier tableau" id="vue-tableau" role="tabpanel" aria-labelledby="prod-onglet-tableau" hidden>
       <div class="t-filtres">
         <label class="t-champ t-large"><span>Rechercher</span>
           <input type="search" id="t-recherche" placeholder="Référence, objet, demandeur, dispositif…" autocomplete="off">
@@ -127,6 +152,12 @@
       </div>
       <p class="vide" id="t-vide" hidden>Aucune demande ne correspond aux filtres choisis.</p>
     </section>
+
+    <section class="calendrier configuration" id="vue-config" role="tabpanel" aria-labelledby="prod-onglet-config" hidden>
+      <div class="indic-barre"><h2>Configuration</h2></div>
+      <div id="config-contenu"></div>
+    </section>
+    </div>
 
     <section class="calendrier publications" id="vue-publications" role="tabpanel" aria-labelledby="onglet-publications" hidden>
       <div class="sous-onglets" role="tablist" aria-label="Publications réseaux">
@@ -236,7 +267,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261211b"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261211c"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

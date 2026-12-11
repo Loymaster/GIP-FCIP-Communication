@@ -4,15 +4,13 @@
 // référence et les dates sont fixés par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
+import { FORMULAIRE_DEFAUT, completerFormulaire } from "./configuration-defaut.js?v=20261211c";
 
 const DEMO = !SUPABASE_URL;
 
-export const SUPPORTS = ["Affiche", "Flyer / dépliant", "Plaquette / brochure", "Kakemono / roll-up",
-  "Visuel réseaux sociaux", "Vidéo / motion design", "Logo / identité visuelle", "Signalétique",
-  "Objets promotionnels", "Autre support"];
-export const DIFFUSION = ["Impression interne", "Impression externe (imprimeur)", "Réseaux sociaux",
-  "Site web GIP FCIP", "Moodle / intranet", "Emailing", "Affichage dans les locaux",
-  "Salon / événement", "Presse locale", "Diffusion partenaires"];
+// Listes et textes du formulaire : réglés dans l'espace administrateur
+// (Production de communication › Configuration), lus dans public.configuration.
+let reglages = FORMULAIRE_DEFAUT;
 
 const $ = (s) => document.querySelector(s);
 const form = $("#formulaire");
@@ -29,8 +27,41 @@ function puces(conteneur, nom, valeurs) {
     conteneur.append(l);
   }
 }
-puces($("#puces-supports"), "supports", SUPPORTS);
-puces($("#puces-diffusion"), "diffusion", DIFFUSION);
+async function lireReglages() {
+  if (DEMO) {
+    try { return completerFormulaire(JSON.parse(sessionStorage.getItem("gipfcip-com-demo-config") || "{}").formulaire); } catch (e) { return FORMULAIRE_DEFAUT; }
+  }
+  try {
+    const sb = await supabase();
+    const { data, error } = await sb.from("configuration").select("valeur").eq("cle", "formulaire").maybeSingle();
+    if (error || !data) throw error || new Error("configuration absente");
+    return completerFormulaire(data.valeur);
+  } catch (e) { console.warn("Configuration du formulaire indisponible : valeurs par défaut.", e); return FORMULAIRE_DEFAUT; }
+}
+function appliquerReglages(r) {
+  reglages = r;
+  if (r.introduction) $("#introduction").textContent = r.introduction;
+  const coches = new Set([...form.querySelectorAll("input[name=supports]:checked, input[name=diffusion]:checked")].map(i => i.name + "|" + i.value));
+  const sel = form.service, choisi = sel.value;
+  sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "Choisir…" }));
+  for (const v of r.services) sel.append(Object.assign(document.createElement("option"), { value: v, textContent: v }));
+  $("#puces-supports").replaceChildren(); $("#puces-diffusion").replaceChildren();
+  puces($("#puces-supports"), "supports", r.supports.concat(r.autre_support === false ? [] : ["Autre support"]));
+  puces($("#puces-diffusion"), "diffusion", r.diffusion);
+  sel.value = r.services.includes(choisi) ? choisi : "";
+  form.querySelectorAll("input[name=supports], input[name=diffusion]").forEach(i => { i.checked = coches.has(i.name + "|" + i.value); });
+  $("#champ-autre").hidden = !form.querySelector('input[name=supports][value="Autre support"]:checked');
+  verifierDelai();
+}
+appliquerReglages(FORMULAIRE_DEFAUT);
+
+// Délai conseillé : simple avertissement, la demande reste possible.
+function verifierDelai() {
+  const z = $("#delai-court"), n = Number(reglages.delai_conseille_jours) || 0, v = form.echeance.value;
+  const court = n > 0 && v && v >= form.echeance.min && v < dansJours(n);
+  z.hidden = !court;
+  if (court) z.textContent = `Délai court (moins de ${n} jours) : cochez « Urgente » si la date ne peut pas être décalée.`;
+}
 
 // Date du jour (heure de Paris) : borne basse de l'échéance.
 function aujourdhui() {
@@ -43,12 +74,13 @@ function dansJours(n) {
 }
 form.echeance.min = aujourdhui();
 form.echeance.max = dansJours(730);
+form.echeance.addEventListener("change", verifierDelai);
 
 if (DEMO) $("#bandeau-demo").hidden = false;
 
 form.addEventListener("change", (e) => {
   if (e.target.name === "supports") {
-    const autre = form.querySelector('input[name=supports][value="Autre support"]').checked;
+    const autre = !!form.querySelector('input[name=supports][value="Autre support"]:checked');
     $("#champ-autre").hidden = !autre;
   }
   effacerErreur(e.target);
@@ -154,9 +186,9 @@ form.addEventListener("submit", async (ev) => {
       const { error } = await sb.from("demandes").insert(d);
       if (error) throw error;
     }
+    const variables = { objet: d.objet, demandeur: d.demandeur_nom, email_demandeur: d.demandeur_email };
     $("#merci-texte").textContent =
-      `Le service communication a bien reçu votre demande « ${d.objet} ». ` +
-      `Il reviendra vers vous à l'adresse ${d.demandeur_email}.` +
+      String(reglages.confirmation || FORMULAIRE_DEFAUT.confirmation).replace(/\{(\w+)\}/g, (m, k) => (k in variables ? variables[k] : m)) +
       (DEMO ? " (Démonstration : rien n'a été enregistré.)" : "");
     form.hidden = true;
     $("#merci").hidden = false;
@@ -176,7 +208,11 @@ form.addEventListener("submit", async (ev) => {
 $("#nouvelle").addEventListener("click", () => {
   form.reset();
   $("#champ-autre").hidden = true;
+  $("#delai-court").hidden = true;
   $("#merci").hidden = true;
   form.hidden = false;
   form.demandeur_nom.focus();
 });
+
+// Réglages lus après le chargement du module (le client Supabase est déclaré plus haut).
+lireReglages().then(appliquerReglages);

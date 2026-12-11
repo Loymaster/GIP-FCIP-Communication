@@ -335,3 +335,12 @@ Calendrier administrateur › bouton « Saisie rapide » (passe en mode Prévisi
 - QR code : lien signé (HMAC, clé = clé service + code d'accès) vers la fonction, qui renvoie un fichier `.vcf` (vCard 3.0, téléphones en +33). **Changer le code rend inutilisables les QR codes déjà imprimés.** Impression : liste avec un QR commun, ou une carte (QR vCard) par contact.
 - Administrateurs (connectés au tableau de bord) : lecture et écriture directes (RLS `prive.est_administrateur()`), ajout / modification / suppression de fiches, import d'un tableur (collage ou .xlsx, colonnes reconnues par leur titre : Prénom, Nom, Service, Fonction, Site, Mail, Mail 2, Fixe, Portable, Fax, Diffusable…), changement du code, option « inclure aussi les portables non diffusables ».
 - Contacts de test : 50 personnes + 5 standards fictifs (domaines `.test`, numéros réservés à la fiction par l'ARCEP). Pour les retirer : `delete from public.annuaire_contacts where fictif;`
+
+## Production de communication (espace administrateur, 2026-12-11)
+
+- Onglets principaux : **Production de communication** (sous-onglets Tableau de bord, Calendrier, Tableau, Configuration) et **Publications réseaux**. Liste `VUES_PRINCIPALES` dans `calendrier.js` pour ajouter un onglet principal.
+- Tableau de bord (`assets/js/production.js`) : chiffres clés et graphiques par année de dépôt (mois, service, étape, supports), calculés à partir des demandes lues.
+- Configuration (table `public.configuration`, migration `20261211100000_configuration_demandes.sql`) :
+  - `formulaire` (lisible par tous) : texte d'introduction, services, supports, option « Autre support », canaux de diffusion, délai conseillé, message après l'envoi. Le formulaire public le lit ; la base contrôle le dépôt avec ces mêmes listes (`prive.liste_formulaire`).
+  - `courriels` (administrateurs) : signature, adresses en copie des nouvelles demandes, modèles (actif, objet, texte) des mails nouvelle demande, accusé de réception (désactivé au départ), arbitrage, validation, refus. Variables entre accolades remplacées par `prive.remplir_modele` ; aperçu dans la page.
+  - Modification par le chargé et le responsable seulement (`prive.peut_gerer`), refusée à la consultation seule.

@@ -466,3 +466,51 @@ button.sm-case:hover{border-color:var(--bleu)}
 .peinture .case,.peinture .sm-case{cursor:crosshair;user-select:none;-webkit-user-select:none}
 .peinture .case:hover,.peinture .sm-case:not(.vide):hover{box-shadow:inset 0 0 0 2px var(--bleu)}
 #pub-peinture-btn[aria-pressed="true"]{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+
+/* ── Production de communication : sous-onglets, tableau de bord, configuration ── */
+.production{display:flex;flex-direction:column;gap:16px}
+.prod-onglets{margin-bottom:0}
+.production .vide{margin:0}
+.configuration h3{margin:0;font-size:18px;font-weight:800;color:var(--bleu)}
+#config-contenu{display:flex;flex-direction:column;gap:18px}
+.cf-lecture{margin:0;padding:10px 14px;border-radius:12px;background:#FFF7EA;border:1px solid #F6DFB5;color:#8A5300;font-size:14px;font-weight:600}
+.cf-bloc{border:1px solid var(--gris-clair);border-radius:16px;padding:18px clamp(14px,2vw,20px);display:flex;flex-direction:column;gap:14px;background:#fff}
+.cf-tete{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.cf-tete .lien{font-size:14px;font-weight:700;color:var(--bleu)}
+.cf-champ{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700;color:#3A3F4B;min-width:0}
+.cf-champ small{font-size:12.5px;font-weight:500;color:var(--gris)}
+.cf-champ input[type=text],.cf-champ input[type=number],.cf-champ textarea{width:100%;border:1px solid #CDD1E0;border-radius:10px;padding:9px 12px;font:inherit;font-size:14.5px;font-weight:400;color:var(--encre);background:#fff}
+.cf-champ input[type=number]{max-width:140px}
+.cf-champ textarea{resize:vertical;line-height:1.45}
+.cf-champ input:focus,.cf-champ textarea:focus{outline:none;border-color:var(--bleu);box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+.cf-champ :disabled{background:var(--fond);color:#3A3F4B}
+.cf-listes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cf-listes.deux{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cf-coche{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+.cf-coche input,.cf-modele summary input{width:18px;height:18px;accent-color:#154194;margin:0;flex:none}
+.cf-pied{display:flex;justify-content:flex-end;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--gris-clair);padding-top:12px}
+.cf-etat{font-size:13px;color:var(--gris)}
+.cf-etat.modifie{color:#8A5300;font-weight:700}
+.cf-etat.ok{color:#2E7D4F;font-weight:700}
+.cf-etat.erreur{color:var(--rouge,#B3261E);font-weight:700}
+.cf-modele{border:1px solid var(--gris-clair);border-radius:12px;background:var(--fond)}
+.cf-modele[open]{background:#fff}
+.cf-modele summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
+.cf-modele summary::-webkit-details-marker{display:none}
+.cf-modele summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--gris);border-bottom:2px solid var(--gris);transform:rotate(45deg);margin-left:4px;flex:none;transition:transform .15s}
+.cf-modele[open] summary::after{transform:rotate(-135deg)}
+.cf-modele-titre{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.cf-modele-titre b{font-size:15px;color:var(--encre)}
+.cf-modele-titre small{font-size:12.5px;color:var(--gris)}
+.cf-pastille{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#EEEFF3;color:#5A5E67;white-space:nowrap}
+.cf-pastille.on{background:#E3F3E8;color:#2E7D4F}
+.cf-modele-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:4px 14px 16px}
+.cf-modele-corps>div:first-child{display:flex;flex-direction:column;gap:10px}
+.cf-variables{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px;color:var(--gris)}
+.cf-variables button{border:1px solid #C9D1EA;background:#fff;border-radius:999px;padding:3px 9px;font:inherit;font-size:12px;font-weight:700;color:var(--bleu);cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cf-variables button:hover{background:#EEF3FC}
+.cf-apercu{border:1px dashed #C9D1EA;border-radius:12px;padding:12px 14px;background:var(--fond);display:flex;flex-direction:column;gap:8px;min-width:0;align-self:start}
+.cf-apercu-titre{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--gris)}
+.cf-apercu b{font-size:14px;color:var(--encre)}
+.cf-apercu pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13.5px;line-height:1.5;color:#3A3F4B}
+@media (max-width:900px){.cf-listes,.cf-listes.deux,.cf-modele-corps{grid-template-columns:1fr}}

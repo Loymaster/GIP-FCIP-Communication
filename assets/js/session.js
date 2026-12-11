@@ -129,7 +129,7 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js?v=20261211b");
+    const { demandesDemo } = await import("./demo.js?v=20261211c");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -154,7 +154,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211b");
+    const demo = await import("./demo.js?v=20261211c");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -172,7 +172,7 @@ export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211b");
+    const demo = await import("./demo.js?v=20261211c");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -189,7 +189,7 @@ export async function chargerSuivi(id) {
 const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte, prevue, categorie_prevue";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211b");
+    const demo = await import("./demo.js?v=20261211c");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
@@ -222,7 +222,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
   if (!ligne.prevue && publie) ligne.jour = ligne.publie_le;
   else if (!id) ligne.jour = k;
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211b");
+    const demo = await import("./demo.js?v=20261211c");
     return demo.enregistrerPlageDemo(id, plateforme, ligne, supprimer);
   }
   const sb = await supabase();
@@ -243,7 +243,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
 // Relevés de performance (administrateurs seulement).
 export async function chargerMesures(ids) {
   if (!ids.length) return [];
-  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211c"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
   const sb = await supabase();
   const res = [];
   for (let i = 0; i < ids.length; i += 150) {
@@ -254,13 +254,13 @@ export async function chargerMesures(ids) {
   return res;
 }
 export async function ajouterMesure(publicationId, m) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.ajouterMesureDemo(publicationId, m); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211c"); return demo.ajouterMesureDemo(publicationId, m); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
   if (error) throw erreurAction(error);
 }
 export async function supprimerMesure(id) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.supprimerMesureDemo(id); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211c"); return demo.supprimerMesureDemo(id); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").delete().eq("id", id);
   if (error) throw erreurAction(error);
@@ -274,7 +274,7 @@ export async function importerPublicationLinkedIn(l, dateReleve) {
   const maj = { categorie: l.categorie, lien: l.lien, statut: "publie", publie_le: l.publie_le, texte: l.texte || null };
   const mesure = { releve_le: dateReleve, source: "export_linkedin" };
   for (const [k, v] of Object.entries(l.mesures || {})) if (v != null) mesure[k] = v;
-  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.importerLinkedInDemo(l, maj, mesure); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211c"); return demo.importerLinkedInDemo(l, maj, mesure); }
   const sb = await supabase();
   let id = l.plageId;
   if (id) {
@@ -299,4 +299,40 @@ function erreurImport(error) {
       : "Le calendrier a déjà une ligne pour cette plateforme ce jour-là : rattachez la publication à cette plage.");
   }
   return erreurAction(error);
+}
+
+// ── Configuration des demandes de production (formulaire et modèles de mails) ──
+// Lecture : tout administrateur. Modification : chargé et responsable (la base
+// refuse la consultation seule). En démonstration : gardée dans l'onglet.
+const CLE_CONFIG_DEMO = "gipfcip-com-demo-config";
+export async function chargerConfiguration() {
+  const { completerFormulaire, completerCourriels } = await import("./configuration-defaut.js?v=20261211c");
+  if (DEMO) {
+    let c = {}; try { c = JSON.parse(sessionStorage.getItem(CLE_CONFIG_DEMO) || "{}"); } catch (e) { c = {}; }
+    return {
+      formulaire: { valeur: completerFormulaire(c.formulaire), modifie_le: null, modifie_par: null },
+      courriels: { valeur: completerCourriels(c.courriels), modifie_le: null, modifie_par: null }
+    };
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("configuration").select("cle, valeur, modifie_le, modifie_par");
+  if (error) throw new Error(error.message || "Lecture de la configuration impossible.");
+  const par = Object.fromEntries((data || []).map(r => [r.cle, r]));
+  return {
+    formulaire: { ...par.formulaire, valeur: completerFormulaire(par.formulaire && par.formulaire.valeur) },
+    courriels: { ...par.courriels, valeur: completerCourriels(par.courriels && par.courriels.valeur) }
+  };
+}
+export async function enregistrerConfiguration(cle, valeur) {
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error("Votre accès permet de consulter la configuration, pas de la modifier.");
+    let c = {}; try { c = JSON.parse(sessionStorage.getItem(CLE_CONFIG_DEMO) || "{}"); } catch (e) { c = {}; }
+    c[cle] = valeur; sessionStorage.setItem(CLE_CONFIG_DEMO, JSON.stringify(c));
+    return { modifie_le: new Date().toISOString(), modifie_par: "Compte de démonstration" };
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("configuration").update({ valeur }).eq("cle", cle).select("modifie_le, modifie_par");
+  if (error) throw erreurAction(error);
+  if (!data || !data.length) throw new Error("Votre accès permet de consulter la configuration, pas de la modifier.");
+  return data[0];
 }
