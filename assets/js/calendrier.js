@@ -9,13 +9,13 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261210i";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261210i";
+} from "./session.js?v=20261211b";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211b";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261210i";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261210i";
+} from "./publications-commun.js?v=20261211b";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211b";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -157,7 +157,7 @@ async function demarrer() {
 function afficherCompte() {
   const nom = $("compte-nom");
   nom.textContent = etat.admin.nom;
-  nom.append(el("small", null, etat.admin.role === "responsable" ? "Responsable de la communication" : (etat.admin.fonction || "Chargé de communication")));
+  nom.append(el("small", null, etat.admin.role === "responsable" ? "Responsable de la communication" : etat.admin.role === "lecteur" ? "Consultation seule" : (etat.admin.fonction || "Chargé de communication")));
   const sel = $("t-avis");
   const arb = sel.querySelector('option[value="arbitrage"]');
   if (etat.admin.role === "responsable" && !arb) { const o = el("option", null, "Arbitrage à faire"); o.value = "arbitrage"; sel.append(o); }
@@ -169,7 +169,7 @@ function installerBandeauDemo() {
   b.replaceChildren(el("span", null, "Mode démonstration : demandes fictives, rien n'est enregistré. Rôle essayé : "));
   const sel = el("select");
   sel.setAttribute("aria-label", "Rôle essayé en démonstration");
-  for (const [v, l] of [["charge", "Chargé de communication"], ["responsable", "Responsable"]]) {
+  for (const [v, l] of [["charge", "Chargé de communication"], ["responsable", "Responsable"], ["lecteur", "Consultation seule"]]) {
     const o = el("option", null, l); o.value = v; sel.append(o);
   }
   sel.value = roleDemo();
@@ -651,6 +651,8 @@ function blocAvis(d) {
 // Formulaire d'action selon le rôle et l'état de la demande.
 function blocAction(d) {
   const role = etat.admin.role;
+  // Accès en consultation seule : ni avis, ni arbitrage, ni changement d'étape (bloqué aussi par Supabase).
+  if (role === "lecteur") { const n = el("div", "bloc action"); n.append(el("p", "aide", "Consultation seule : avis et étapes réservés au chargé et au responsable.")); return n; }
   const b = el("form", "bloc action");
   b.noValidate = true;
   const erreur = el("p", "alerte erreur"); erreur.hidden = true; erreur.setAttribute("role", "alert");

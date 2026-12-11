@@ -130,6 +130,7 @@ export function actionDemo(nom, a, role) {
   if (!d) throw new Error("Demande introuvable.");
   const motif = String(a.p_motif || "").trim();
   const maintenant = new Date().toISOString();
+  if (role === "lecteur" && nom !== "arbitrer") throw new Error(nom === "donner_avis" ? "Votre accès permet de consulter les demandes, pas de donner un avis." : "Votre accès permet de consulter les demandes, pas de changer leur étape.");
   if (nom === "donner_avis") {
     if (d.decision) throw new Error("La décision est déjà prise pour cette demande.");
     if (role === "charge") {

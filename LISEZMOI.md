@@ -104,6 +104,13 @@ rattachées automatiquement à `administrateurs` dès que le compte est créé
 mot de passe avec le bouton « Mot de passe » du tableau de bord. Prévu :
 Anthony GRIMPLET, responsable.
 
+**Consultation seule** (colonne `lecture_seule`, migration du 2026-12-11) : la personne
+voit les demandes et leur suivi, mais la base refuse ses avis, arbitrages et changements
+d'étape, et elle ne reçoit pas les mails du circuit. Pour la prévoir :
+`insert into prive.administrateurs_prevus (email, nom, fonction, role, lecture_seule) values ('adresse@ac-reims.fr', 'Prénom NOM', 'Fonction', 'charge', true);`
+puis créer le compte (Add user). Pour un compte déjà créé :
+`update public.administrateurs set lecture_seule = true where user_id = (select id from auth.users where email = 'adresse@ac-reims.fr');`
+
 ## Mode démonstration
 
 Si `SUPABASE_URL` est vide dans `assets/js/config.js`, le site fonctionne

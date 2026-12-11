@@ -5,7 +5,7 @@
 //   avec le nombre de jours restants au moment de l'impression.
 // Le navigateur imprime ou enregistre en PDF (« Enregistrer au format PDF »).
 
-import { CATEGORIES } from "./publications-commun.js?v=20261210i";
+import { CATEGORIES } from "./publications-commun.js?v=20261211b";
 
 const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; };
 const p2 = n => String(n).padStart(2, "0");

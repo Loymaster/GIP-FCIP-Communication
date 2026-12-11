@@ -67,20 +67,21 @@ async function ficheAdministrateur(sb, user) {
   if (!user) return null;
   const { data, error } = await sb
     .from("administrateurs")
-    .select("nom, fonction, role")
+    .select("nom, fonction, role, lecture_seule")
     .eq("user_id", user.id)
     .maybeSingle();
   if (error || !data) return null;
-  return { nom: data.nom || user.email, fonction: data.fonction || "", email: user.email, role: data.role || "charge" };
+  return { nom: data.nom || user.email, fonction: data.fonction || "", email: user.email, role: data.lecture_seule ? "lecteur" : (data.role || "charge") };
 }
 
 // En démonstration, le rôle se choisit dans le bandeau pour essayer les deux côtés du circuit.
 const CLE_ROLE_DEMO = "gipfcip-com-demo-role";
-export function roleDemo() { return sessionStorage.getItem(CLE_ROLE_DEMO) === "responsable" ? "responsable" : "charge"; }
-export function choisirRoleDemo(role) { sessionStorage.setItem(CLE_ROLE_DEMO, role === "responsable" ? "responsable" : "charge"); }
+const ROLES_DEMO = ["charge", "responsable", "lecteur"];
+export function roleDemo() { const r = sessionStorage.getItem(CLE_ROLE_DEMO); return ROLES_DEMO.includes(r) ? r : "charge"; }
+export function choisirRoleDemo(role) { sessionStorage.setItem(CLE_ROLE_DEMO, ROLES_DEMO.includes(role) ? role : "charge"); }
 function adminDemo() {
   const role = roleDemo();
-  return { nom: "Compte de démonstration", fonction: role === "responsable" ? "Responsable de la communication" : "Chargé de communication",
+  return { nom: "Compte de démonstration", fonction: role === "responsable" ? "Responsable de la communication" : role === "lecteur" ? "Consultation seule" : "Chargé de communication",
            email: DEMO_IDENTIFIANT, role };
 }
 
@@ -128,7 +129,7 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js?v=20261210i");
+    const { demandesDemo } = await import("./demo.js?v=20261211b");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -153,7 +154,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210i");
+    const demo = await import("./demo.js?v=20261211b");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -171,7 +172,7 @@ export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210i");
+    const demo = await import("./demo.js?v=20261211b");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -188,7 +189,7 @@ export async function chargerSuivi(id) {
 const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte, prevue, categorie_prevue";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210i");
+    const demo = await import("./demo.js?v=20261211b");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
@@ -221,7 +222,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
   if (!ligne.prevue && publie) ligne.jour = ligne.publie_le;
   else if (!id) ligne.jour = k;
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261210i");
+    const demo = await import("./demo.js?v=20261211b");
     return demo.enregistrerPlageDemo(id, plateforme, ligne, supprimer);
   }
   const sb = await supabase();
@@ -242,7 +243,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
 // Relevés de performance (administrateurs seulement).
 export async function chargerMesures(ids) {
   if (!ids.length) return [];
-  if (DEMO) { const demo = await import("./demo.js?v=20261210i"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
   const sb = await supabase();
   const res = [];
   for (let i = 0; i < ids.length; i += 150) {
@@ -253,13 +254,13 @@ export async function chargerMesures(ids) {
   return res;
 }
 export async function ajouterMesure(publicationId, m) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210i"); return demo.ajouterMesureDemo(publicationId, m); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.ajouterMesureDemo(publicationId, m); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
   if (error) throw erreurAction(error);
 }
 export async function supprimerMesure(id) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261210i"); return demo.supprimerMesureDemo(id); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.supprimerMesureDemo(id); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").delete().eq("id", id);
   if (error) throw erreurAction(error);
@@ -273,7 +274,7 @@ export async function importerPublicationLinkedIn(l, dateReleve) {
   const maj = { categorie: l.categorie, lien: l.lien, statut: "publie", publie_le: l.publie_le, texte: l.texte || null };
   const mesure = { releve_le: dateReleve, source: "export_linkedin" };
   for (const [k, v] of Object.entries(l.mesures || {})) if (v != null) mesure[k] = v;
-  if (DEMO) { const demo = await import("./demo.js?v=20261210i"); return demo.importerLinkedInDemo(l, maj, mesure); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261211b"); return demo.importerLinkedInDemo(l, maj, mesure); }
   const sb = await supabase();
   let id = l.plageId;
   if (id) {
