@@ -4,7 +4,7 @@
 // et ne les garde qu'en mémoire (rien dans le stockage du navigateur).
 // Un administrateur connecté lit et modifie directement la table.
 
-import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261210k";
+import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261211a";
 
 const DEMO = !SUPABASE_URL;
 const FONCTION = SUPABASE_URL + "/functions/v1/annuaire";
@@ -62,13 +62,13 @@ async function chargerAvecCode(code) {
   if (DEMO) {
     await new Promise(r => setTimeout(r, 250));
     if (code.trim().toUpperCase() !== "GIPREIMS") { const e = new Error("Code d'accès incorrect."); e.statut = 401; throw e; }
-    if (!demo) demo = (await import("./annuaire-demo.js?v=20261210k")).CONTACTS_DEMO;
+    if (!demo) demo = (await import("./annuaire-demo.js?v=20261211a")).CONTACTS_DEMO;
     return demo.map(c => ({ ...c, portable: c.portable_diffusable ? c.portable : null }));
   }
   return (await appel({ action: "lister", code })).contacts;
 }
 async function chargerAdmin() {
-  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261210k")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
+  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261211a")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
   const sb = await client();
   const { data, error } = await sb.from("annuaire_contacts").select("id, numero, type, civilite, prenom, nom, service, fonction, site, email, email2, fixe, portable, fax, portable_diffusable, fictif").order("nom");
   if (error) throw error;
@@ -284,11 +284,19 @@ function vcard(c, k = E.champs, portable = portableDe(c)) {
 }
 $("vcf").addEventListener("click", () => {
   const S = selection(); if (!S.length) return;
-  const url = URL.createObjectURL(new Blob([S.map(vcard).join("\r\n") + "\r\n"], { type: "text/vcard;charset=utf-8" }));
-  const a = document.createElement("a"); a.href = url; a.download = "contacts-gip-fcip.vcf"; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  telecharger(S.map(c => vcard(c)).join("\r\n") + "\r\n", "contacts-gip-fcip.vcf");
   toast(plur(S.length, "contact") + " dans le fichier : ouvrez-le sur le téléphone ou envoyez-le par mail.");
 });
+
+/* ---------- téléchargement ---------- */
+// Le lien est placé dans la fenêtre ouverte s'il y en a une : hors d'elle, la page est inerte
+// (fenêtre modale) et certains navigateurs ignorent alors le clic.
+function telecharger(texte, nom) {
+  const url = URL.createObjectURL(new File([texte], nom, { type: "text/vcard;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = nom; a.rel = "noopener"; a.hidden = true;
+  (document.querySelector("dialog[open]") || document.body).append(a);
+  a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
+}
 
 /* ---------- fiche d'un contact ---------- */
 let vu = null;
@@ -316,9 +324,8 @@ $("voir-qr-btn").addEventListener("click", () => {
   z.hidden = !ouvrir; $("voir-qr-btn").textContent = ouvrir ? "Masquer le QR code" : "QR code";
 });
 $("voir-vcf").addEventListener("click", () => {
-  const url = URL.createObjectURL(new Blob([vcard(vu, TOUT, vu.portable) + "\r\n"], { type: "text/vcard;charset=utf-8" }));
-  const a = document.createElement("a"); a.href = url; a.download = (nomComplet(vu).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-") || "contact") + ".vcf"; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  if (!vu) return;
+  telecharger(vcard(vu, TOUT, vu.portable) + "\r\n", (nomComplet(vu).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "contact") + ".vcf");
 });
 
 /* ---------- impression ---------- */
