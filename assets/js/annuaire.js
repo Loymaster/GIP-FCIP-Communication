@@ -86,6 +86,9 @@ async function demarrer() {
   if (memo) { try { E.contacts = await chargerAvecCode(memo); E.code = memo; ouvrirAnnuaire(); return; } catch (e) { sessionStorage.removeItem("gipfcip-annuaire-code"); } }
   $("verrou").hidden = false; $("code").focus();
 }
+// Mesure d'usage anonyme (assets/js/mesure.js) : jamais un nom, un code ni un texte recherché.
+const mesure = (...a) => { if (window.gipMesure) window.gipMesure(...a); };
+
 $("form-code").addEventListener("submit", async ev => {
   ev.preventDefault();
   const code = $("code").value.trim(), err = $("code-erreur"), b = $("code-ok");
@@ -94,7 +97,9 @@ $("form-code").addEventListener("submit", async ev => {
     E.contacts = await chargerAvecCode(code); E.code = code.toUpperCase();
     sessionStorage.setItem("gipfcip-annuaire-code", E.code);
     $("verrou").hidden = true; ouvrirAnnuaire();
+    mesure("acces_ouvert");
   } catch (e) {
+    mesure(e.statut === 401 ? "code_refuse" : "annuaire_indisponible");
     err.textContent = e.statut === 401 ? "Code incorrect. Vérifiez-le auprès du service communication." : "L'annuaire ne répond pas. Réessayez dans un instant.";
     err.hidden = false; $("code").select();
   } finally { b.disabled = false; b.textContent = "Ouvrir l'annuaire"; }
@@ -191,7 +196,7 @@ function rendreTout() {
   rendreListe(); majSelection();
   rendreListesSaisie();
 }
-$("recherche").addEventListener("input", e => { E.filtres.q = e.target.value; rendreTout(); });
+$("recherche").addEventListener("input", e => { E.filtres.q = e.target.value; rendreTout(); if (e.target.value.trim()) mesure("recherche", null, null, { attente: 2500 }); });
 document.querySelectorAll("#f-type button").forEach(b => b.addEventListener("click", () => { E.filtres.type = b.dataset.v; rendreTout(); }));
 $("raz").addEventListener("click", () => { const f = E.filtres; f.q = ""; f.type = ""; f.service.clear(); f.fonction.clear(); f.site.clear(); $("recherche").value = ""; rendreTout(); });
 $("tri").addEventListener("change", e => { E.tri = e.target.value; rendreListe(); });
@@ -235,6 +240,7 @@ function majQr() {
       const lien = await lienSelection(S);
       if (j !== jetonQr) return;
       $("qr-image").innerHTML = qrSvg(lien);
+      mesure("qr_selection", null, S.length, { attente: 4000 });
       $("qr").classList.remove("attente");
       $("qr-legende").innerHTML = "Scannez avec l'appareil photo pour ajouter <b>" + plur(S.length, "contact") + "</b> à votre téléphone.";
     } catch (e) {
@@ -284,6 +290,7 @@ function vcard(c, k = E.champs, portable = portableDe(c)) {
 }
 $("vcf").addEventListener("click", () => {
   const S = selection(); if (!S.length) return;
+  mesure("telechargement", "vcf sélection", S.length);
   telecharger(S.map(c => vcard(c)).join("\r\n") + "\r\n", "contacts-gip-fcip.vcf");
   toast(plur(S.length, "contact") + " dans le fichier : ouvrez-le sur le téléphone ou envoyez-le par mail.");
 });
@@ -301,6 +308,7 @@ function telecharger(texte, nom) {
 /* ---------- fiche d'un contact ---------- */
 let vu = null;
 function voirContact(c) {
+  mesure("fiche_vue");
   vu = c;
   $("voir-avatar").textContent = initiales(c); $("voir-avatar").className = "avatar grand" + (c.type === "standard" ? " standard" : "");
   $("voir-nom").textContent = nomComplet(c);
@@ -320,11 +328,12 @@ $("voir-choisir").addEventListener("click", () => { if (!vu) return; E.choisis.h
 $("voir-modifier").addEventListener("click", () => { const c = vu; $("d-voir").close(); ouvrirFiche(c); });
 $("voir-qr-btn").addEventListener("click", () => {
   const z = $("voir-qr"), ouvrir = z.hidden;
-  if (ouvrir) $("voir-qr-image").innerHTML = qrSvg(vcard(vu, TOUT, vu.portable));
+  if (ouvrir) { $("voir-qr-image").innerHTML = qrSvg(vcard(vu, TOUT, vu.portable)); mesure("qr_contact"); }
   z.hidden = !ouvrir; $("voir-qr-btn").textContent = ouvrir ? "Masquer le QR code" : "QR code";
 });
 $("voir-vcf").addEventListener("click", () => {
   if (!vu) return;
+  mesure("telechargement", "vcf contact", 1);
   telecharger(vcard(vu, TOUT, vu.portable) + "\r\n", (nomComplet(vu).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "contact") + ".vcf");
 });
 
@@ -353,6 +362,7 @@ $("d-impression").addEventListener("close", async () => {
       + tableau("");
   }
   $("impression").innerHTML = tete + corps;
+  mesure("impression", mode, S.length);
   const imgs = [...$("impression").querySelectorAll("img")];
   await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   window.print();

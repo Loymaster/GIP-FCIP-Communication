@@ -104,6 +104,7 @@ function changer(delta) {
 for (const [id, v] of [["echelle-mois", "mois"], ["echelle-semestre", "semestre"]])
   $(id).addEventListener("click", () => {
     etat.echelle = v;
+    if (window.gipMesure) window.gipMesure("vue", v === "semestre" ? "semestre" : "mois");
     $("echelle-mois").setAttribute("aria-pressed", String(v === "mois"));
     $("echelle-semestre").setAttribute("aria-pressed", String(v === "semestre"));
     rendre();
@@ -112,6 +113,7 @@ for (const [id, v] of [["echelle-mois", "mois"], ["echelle-semestre", "semestre"
 for (const [id, v] of [["mode-prevu", "prevu"], ["mode-effectif", "effectif"]])
   $(id).addEventListener("click", () => {
     etat.mode = v;
+    if (window.gipMesure) window.gipMesure("vue", v === "effectif" ? "effectif" : "prévisionnel");
     $("mode-prevu").setAttribute("aria-pressed", String(v === "prevu"));
     $("mode-effectif").setAttribute("aria-pressed", String(v === "effectif"));
     $("exporter").hidden = v !== "prevu";   // les exports portent sur le calendrier prévisionnel
@@ -163,6 +165,7 @@ async function imprimerExport(ev) {
       const lignes = lignesSelonMode(await lire(du, au), "prevu", { notes: false })
         .filter(p => services.includes(p.categorie)).sort((a, b) => a.jour.localeCompare(b.jour) || a.plateforme.localeCompare(b.plateforme));
       $("dialogue-export").close();
+      if (window.gipMesure) window.gipMesure("impression", "échéancier de service", services.length);
       imprimerEcheancier({ lignes, services, du, au });
     } else {
       const debut = lireDate($("ex-semestre").value), plateforme = $("ex-plateforme").value;
@@ -170,6 +173,7 @@ async function imprimerExport(ev) {
       const plages = lignesSelonMode(await lire(cle(debut), cle(fin)), "prevu", { notes: false }).filter(p => p.plateforme === plateforme);
       if (doc === "portrait") localStorage.setItem(CLE_REGLES, $("ex-regles").value);
       $("dialogue-export").close();
+      if (window.gipMesure) window.gipMesure("impression", "semestre " + doc + " · " + plateforme);
       imprimerSemestre({ debut, plages, plateforme, orientation: doc, format: doc === "paysage" ? $("ex-format").value : "A4", regles: $("ex-regles").value });
     }
   } catch (e) { err.textContent = e.message; err.hidden = false; }
@@ -184,7 +188,7 @@ $("ex-annuler").addEventListener("click", () => $("dialogue-export").close());
 if (DEMO) $("bandeau-demo").hidden = false;
 rendreLegende($("legende"));
 for (const [c, def] of Object.entries(CATEGORIES)) { const o = el("option", null, def.libelle); o.value = c; $("service").append(o); }
-$("service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
+$("service").addEventListener("change", e => { etat.service = e.target.value; rendre(); if (etat.service && window.gipMesure) window.gipMesure("filtre_service", etat.service, null, { attente: 1500 }); });
 $("prec").addEventListener("click", () => changer(-1));
 $("suiv").addEventListener("click", () => changer(1));
 $("auj").addEventListener("click", () => { const d = new Date(); etat.mois = new Date(d.getFullYear(), d.getMonth(), 1); rendre(); });

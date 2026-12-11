@@ -8,6 +8,7 @@
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/gip.css?v=20261211c">
 <link rel="stylesheet" href="../assets/css/calendrier.css?v=20261211c">
+<link rel="stylesheet" href="../assets/css/indicateurs-outils.css?v=20261211m">
 </head>
 <body class="attente">
 
@@ -48,6 +49,7 @@
       <div class="vues" role="tablist" aria-label="Affichage">
         <button type="button" role="tab" id="onglet-production" aria-controls="vue-production" aria-selected="true">Production de communication</button>
         <button type="button" role="tab" id="onglet-publications" aria-controls="vue-publications" aria-selected="false">Publications réseaux</button>
+        <button type="button" role="tab" id="onglet-indicateurs" aria-controls="vue-indicateurs" aria-selected="false">Indicateurs outils</button>
       </div>
       <button type="button" class="badge-a-traiter" id="badge-a-traiter" hidden></button>
     </div>
@@ -249,6 +251,8 @@
       </div>
     </section>
 
+    <section class="calendrier indicateurs-outils" id="vue-indicateurs" role="tabpanel" aria-labelledby="onglet-indicateurs" hidden></section>
+
   </div>
 </main>
 
@@ -267,7 +271,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261211c"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261211m"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

@@ -611,6 +611,7 @@ async function enPNG(largeurPx) {
 async function exporter(type) {
   $("menu-export").hidden = true; $("btn-exporter").setAttribute("aria-expanded", "false");
   try {
+    if (window.gipMesure) window.gipMesure(type === "copier" ? "image_copiee" : "telechargement", type === "copier" ? null : type.replace("-", " ") + (type === "svg" ? "" : " px"));
     if (type === "svg") {
       const { svg } = construire(await polices());
       telecharger(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: "image/svg+xml" }), nomFichier("svg"));

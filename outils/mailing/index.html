@@ -264,6 +264,7 @@ input[type=range]{width:100%}
 @media (max-width:620px){.mail .mg-pad{padding-left:16px!important;padding-right:16px!important}.marque{font-size:16px}.tete-haut,.tete-doc{padding:8px 12px}}
 @media (max-width:440px){.duo{grid-template-columns:1fr}.scene{padding:12px 8px 120px}.pdc-saisie{padding:14px 10px 0}}
 </style>
+<script src="../../assets/js/mesure.js?v=20261211m" data-outil="mailing"></script>
 </head>
 <body>
 <div class="bande" aria-hidden="true"></div>
@@ -1269,6 +1270,7 @@ async function enregistrerAutre(m) {
   if (i < 0) S.liste.push(e); else S.liste[i] = e;
 }
 async function importerMailings(fichier) {
+  if (window.gipMesure) gipMesure("import_sauvegarde");
   let o; try { o = JSON.parse(await fichier.text()); } catch (e) { toast("Ce fichier n'est pas une sauvegarde de mailings."); return 0; }
   const L = Array.isArray(o) ? o : (o && Array.isArray(o.mailings) ? o.mailings : (o && o.blocs ? [o] : null));
   if (!L) { toast("Ce fichier n'est pas une sauvegarde de mailings."); return 0; }
@@ -1335,7 +1337,7 @@ function panneauMailings() {
           h("span", { text: (ouvert ? "Ouvert · " : "") + (m.majLe ? "Modifié le " + dateHeure(m.majLe) : "Pas encore enregistré") + " · " + nb + (nb > 1 ? " blocs" : " bloc") })]),
         h("div", { class: "gestion-actions" }, [
           ouvert ? null : bouton("btn mini primaire", "Ouvrir", { onclick: async () => { await vider(); const c = cache[x.id]; if (!c) return; delete cache[x.id]; garderCourant(); ouvrir(clone(c), true); fen.fermer(); } }),
-          bouton("btn mini", "Dupliquer", { title: "Créer une copie à adapter et l'ouvrir", onclick: async () => { const c = nouveauxId(mailingDe(x.id)); c.titre = "Copie de " + (c.titre || "Sans nom"); c.majLe = ""; fen.fermer(); await creer(c); } }),
+          bouton("btn mini", "Dupliquer", { title: "Créer une copie à adapter et l'ouvrir", onclick: async () => { const c = nouveauxId(mailingDe(x.id)); c.titre = "Copie de " + (c.titre || "Sans nom"); c.majLe = ""; fen.fermer(); if (window.gipMesure) gipMesure("mailing_cree", "Duplication"); await creer(c); } }),
           bouton("btn mini", "Exporter", { title: "Télécharger ce mailing (.json) pour le garder ou le transmettre", onclick: () => telechargerJson(paquet([mailingDe(x.id)]), nomFichier(m.titre) + ".mailing.json") }),
           suppr])]));
     });
@@ -1353,9 +1355,9 @@ function panneauMailings() {
 }
 function panneauNouveau() {
   const fen = fenetre("nouveau", "Nouveau mailing", [
-    h("div", { class: "modeles" }, MODELES.map(md => h("button", { type: "button", class: "modele", onclick: async () => { fen.fermer(); await creer(depuisModele(md.id)); toast("Mailing « " + md.nom + " » créé."); } }, [
+    h("div", { class: "modeles" }, MODELES.map(md => h("button", { type: "button", class: "modele", onclick: async () => { fen.fermer(); if (window.gipMesure) gipMesure("mailing_cree", md.nom); await creer(depuisModele(md.id)); toast("Mailing « " + md.nom + " » créé."); } }, [
       h("div", { class: "schema", "aria-hidden": "true" }, md.schema.split(",").map(k => h("i", { class: k || null }))), h("strong", { text: md.nom }), h("span", { text: md.descr })]))),
-    h("div", { class: "rangee" }, [bouton("btn", "Repartir du mailing ouvert", { title: "Une copie du mailing ouvert, à adapter : le plus rapide pour le mois suivant", onclick: async () => { const c = nouveauxId(clone(S.m)); c.titre = "Copie de " + (c.titre || "Sans nom"); c.majLe = ""; fen.fermer(); await creer(c); } })])
+    h("div", { class: "rangee" }, [bouton("btn", "Repartir du mailing ouvert", { title: "Une copie du mailing ouvert, à adapter : le plus rapide pour le mois suivant", onclick: async () => { const c = nouveauxId(clone(S.m)); c.titre = "Copie de " + (c.titre || "Sans nom"); c.majLe = ""; fen.fermer(); if (window.gipMesure) gipMesure("mailing_cree", "Copie du mailing ouvert"); await creer(c); } })])
   ], true);
   const f = fen.voile.querySelector(".modele"); if (f) f.focus();
 }
@@ -1395,6 +1397,7 @@ async function copierMail() {
   fermerMenu();
   const v = verifications(S.m, S.reglages);
   const ok = await copierRiche(codeCorps(), texteMail(S.m, S.reglages));
+  if (window.gipMesure) gipMesure("mail_copie", null, (S.m.blocs || []).length);
   if (!ok) { secoursCopie("Code du mail", codeCorps()); return; }
   const b = $("btn-copier"); b.classList.add("copie");
   if (v.length) toast("Mail copié. Collez-le dans un nouveau message (Ctrl + V). " + (v.length > 1 ? v.length + " points restent à vérifier." : "1 point reste à vérifier."), "Voir", () => resoudre(v[0]));
@@ -1403,6 +1406,7 @@ async function copierMail() {
 async function copierObjet() {
   fermerMenu();
   if (!S.m.objet.trim()) { toast("L'objet est vide.", "L'écrire", () => resoudre({ vers: "@objet" })); return; }
+  if (window.gipMesure) gipMesure("objet_copie");
   if (await copierTexte(S.m.objet.trim())) toast("Objet copié : collez-le dans le champ « Objet » du message.");
   else secoursCopie("Objet du mail", S.m.objet.trim());
 }
@@ -1420,11 +1424,11 @@ function ouvrirMenu() {
   menu = h("div", { class: "menu", role: "menu", "aria-label": "Récupérer le mail" }, [
     item("Copier le mail", "Mis en forme, à coller dans un nouveau message", copierMail),
     item("Copier l'objet", "À coller dans le champ « Objet »", copierObjet),
-    item("Copier le texte seul", "Sans mise en forme : Teams, SMS, messagerie simple", async () => { const t = texteMail(S.m, S.reglages); if (await copierTexte(t)) toast("Texte copié."); else secoursCopie("Texte du mail", t); }),
+    item("Copier le texte seul", "Sans mise en forme : Teams, SMS, messagerie simple", async () => { if (window.gipMesure) gipMesure("texte_copie"); const t = texteMail(S.m, S.reglages); if (await copierTexte(t)) toast("Texte copié."); else secoursCopie("Texte du mail", t); }),
     h("hr"),
     item("Ouvrir dans Outlook ou Thunderbird", "Télécharge un brouillon (.eml) à ouvrir d'un double clic", () => { telecharger(fichierEml(), nomFichier(S.m.titre) + ".eml", "message/rfc822"); toast("Brouillon téléchargé : ouvrez-le, ajoutez les destinataires et envoyez."); }),
     item("Télécharger la page (.html)", "Pour un autre outil d'envoi ou un archivage", () => telecharger(codePage(), nomFichier(S.m.titre) + ".html", "text/html;charset=utf-8")),
-    item("Copier le code HTML", "Pour un outil qui demande du code", async () => { if (await copierTexte(codePage())) toast("Code HTML copié."); else secoursCopie("Code HTML", codePage()); })
+    item("Copier le code HTML", "Pour un outil qui demande du code", async () => { if (window.gipMesure) gipMesure("html_copie"); if (await copierTexte(codePage())) toast("Code HTML copié."); else secoursCopie("Code HTML", codePage()); })
   ]);
   calques.append(menu);
   const r = $("btn-sorties").getBoundingClientRect();
@@ -1499,6 +1503,7 @@ $("btn-points").addEventListener("click", () => document.body.classList.toggle("
 document.querySelector(".assistant").addEventListener("click", e => { if (e.target === e.currentTarget) document.body.classList.remove("assistant-ouvert"); });
 
 function choisirOnglet(o) {
+  if (o === "pdc" && window.gipMesure) gipMesure("onglet_pdc", null, null, { unique: true });
   S.onglet = o;
   $("onglet-mailing").setAttribute("aria-selected", o === "mailing");
   $("onglet-pdc").setAttribute("aria-selected", o === "pdc");
@@ -1644,6 +1649,7 @@ function carteFormation(f, i) {
   return el;
 }
 async function pdcVersMailingFinal(nouveau) {
+  if (window.gipMesure) gipMesure("pdc_vers_mailing", nouveau ? "nouveau mailing" : (pdcCible() ? "mise à jour" : "création"));
   await vider();
   const cible = nouveau ? null : pdcCible();
   const blocs = pdcVersBlocs(P);

@@ -1653,7 +1653,7 @@
     p.dispositif = d.dispositif; p.blocMarque = d.blocMarque;
     if (!dispo[v.layout]) v.layout = Object.keys(dispo)[0];
     const manuels = d.pages.some(pg => pg.elements.some(e => !e.gen));
-    etat.doc = docGenere(nf, p, v, d.images); etat.page = 0; etat.selection = null; ajusterZoom(); toutRendre();
+    etat.doc = docGenere(nf, p, v, d.images); if (window.gipMesure) window.gipMesure('format_change', nf); etat.page = 0; etat.selection = null; ajusterZoom(); toutRendre();
     toast(`Visuel décliné en « ${G.FORMATS[nf].court || G.FORMATS[nf].nom} ».` + (manuels ? ' Les éléments ajoutés à la main n’ont pas été repris : « Annuler » pour revenir en arrière.' : ''));
   }
   function pictoFormat(f) {
@@ -2611,7 +2611,7 @@
           w.etape < ETAPES.length - 1 ? el('button', { class: 'btn plein', onclick: () => { if (w.etape === 2 && !w.titre.trim()) { toast('Indiquez au moins un titre.'); return; } w.etape++; rendre(); } }, 'Continuer →')
             : el('button', { class: 'btn plein', onclick: () => {
               const quitte = sortirProjet(); if (etat.doc) memoriser();
-              etat.doc = w.docs[w.choix]; etat.page = 0; etat.selection = null; fen.close(); ajusterZoom(); toutRendre();
+              etat.doc = w.docs[w.choix]; if (window.gipMesure) window.gipMesure('support_cree', 'création guidée · ' + etat.doc.format + ' · ' + (etat.doc.dispositif || 'gip')); etat.page = 0; etat.selection = null; fen.close(); ajusterZoom(); toutRendre();
               toast('Visuel créé. Modifiez le contenu à gauche, ou cliquez sur un élément du visuel.' + (quitte ? ` Le projet « ${quitte} » est refermé ; il reste dans « Projets ».` : ''), quitte ? 7000 : 4200); } }, 'Créer ce visuel ✓')));
     }
     rendre();
@@ -2718,7 +2718,7 @@
         const p = { dispositif: v.dispositif, blocMarque: v.blocMarque };
         for (const [k, c] of Object.entries(champs)) p[k] = val(c);
         sortirProjet(); if (etat.doc) memoriser();
-        etat.doc = nouveauDoc(v.gabarit, p); etat.page = 0; etat.selection = null; fen.close(); ajusterZoom(); toutRendre();
+        etat.doc = nouveauDoc(v.gabarit, p); if (window.gipMesure) window.gipMesure('support_cree', v.gabarit + ' · ' + (p.dispositif || 'gip')); etat.page = 0; etat.selection = null; fen.close(); ajusterZoom(); toutRendre();
       } }, 'Créer le visuel'));
     ouvrirFenetre('Mes supports et gabarits', corps);
   }
@@ -3115,6 +3115,7 @@
     $('#format-impression').textContent = `@page{size:${W}mm ${H}mm;margin:0}`;
     await document.fonts.ready;
     const imgs = [...zi.querySelectorAll('img')]; await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    if (window.gipMesure) window.gipMesure('impression', 'pdf ' + mode + ' · ' + etat.doc.format, etat.doc.pages.length);
     setTimeout(() => { window.print(); }, 150);
   }
   window.addEventListener('afterprint', () => { $('#zone-impression').innerHTML = ''; });
@@ -3146,6 +3147,7 @@
       const largeurPx = cible.px || Math.round(W / 25.4 * cible.dpi);
       const ratio = (largeurPx + 0.4) / (feuille.getBoundingClientRect().width || W * PX);
       const url = await htmlToImage.toPng(feuille, { pixelRatio: ratio, cacheBust: false, backgroundColor: '#ffffff' });
+      if (window.gipMesure) window.gipMesure('telechargement', 'png ' + cible.suffixe + ' · ' + etat.doc.format, 1);
       const a = el('a', { href: url, download: `${nomFichier()}-p${indexPage + 1}-${cible.suffixe}.png` }); document.body.append(a); a.click(); a.remove();
     } catch (err) { alerteDouce('Export PNG impossible : ' + err.message); }
     finally { hote.remove(); }
@@ -3537,7 +3539,7 @@
   function ajouterSupport(P, format) {
     const pris = P.supports.map(s => radical((s.doc.generation || {}).layout || '')), lay = repartir(P.fiche, [format], null, pris)[format];
     const s = { id: identifiant('sup'), format, doc: docSupport(P.fiche, format, lay, P.variante, P.graine, P.images) };
-    P.supports.push(s); return s;
+    P.supports.push(s); if (window.gipMesure) window.gipMesure('support_ajoute', format); return s;
   }
 
   /* ----- Export groupé : toutes les pages de tous les supports en PNG, dans une archive ZIP (sans compression) ----- */
@@ -3576,6 +3578,7 @@
         fichiers.push({ nom: rad + (s.doc.pages.length > 1 ? '-p' + String(i + 1).padStart(2, '0') : '') + '.png', u8: await pngDe(s.doc, i, px, false) });
       }
     }
+    if (window.gipMesure) window.gipMesure('telechargement', 'zip lot ' + (qualite === 'hd' ? 'haute définition' : 'aperçus'), fichiers.length);
     const a = el('a', { href: URL.createObjectURL(archiveZip(fichiers)), download: slug(P.nom) + '-' + (qualite === 'hd' ? 'haute-definition' : 'apercus') + '.zip' }); document.body.append(a); a.click(); a.remove();
     return fichiers.length;
   }
