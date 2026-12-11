@@ -6,7 +6,7 @@
 //   ind.afficher();      // à chaque affichage de l'onglet (lecture au 1er affichage)
 // Textes insérés par textContent uniquement.
 
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211c";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211n";
 
 export const OUTILS = {
   accueil:      { nom: "Page d'accueil du site", court: "Accueil du site",          c: "#8A8F9C" },

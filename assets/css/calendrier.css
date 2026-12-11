@@ -387,10 +387,11 @@ button.sm-case:hover{border-color:var(--bleu)}
 .indic-carte small{display:block;margin-top:2px;font-size:12px;color:var(--gris)}
 
 /* Publications réseaux : sous-onglets et tableau de bord (2026-12-10) */
-.sous-onglets{display:flex;gap:22px;border-bottom:1px solid var(--gris-clair);margin-bottom:16px;overflow-x:auto;white-space:nowrap}
+.sous-onglets{display:flex;gap:22px;border-bottom:1px solid var(--gris-clair);margin-bottom:16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+.sous-onglets::-webkit-scrollbar{display:none}
 .sous-onglets button{position:relative;height:42px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--gris);cursor:pointer}
 .sous-onglets button[aria-selected="true"]{color:var(--bleu)}
-.sous-onglets button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--orange,#F39200)}
+.sous-onglets button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--orange,#F39200)}
 .sous-onglets button:hover{color:var(--bleu)}
 #pub-filtres{margin:0 0 14px}
 .bord{display:flex;flex-direction:column;gap:14px}

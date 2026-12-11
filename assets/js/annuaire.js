@@ -4,7 +4,7 @@
 // et ne les garde qu'en mémoire (rien dans le stockage du navigateur).
 // Un administrateur connecté lit et modifie directement la table.
 
-import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261211a";
+import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js?v=20261211n";
 
 const DEMO = !SUPABASE_URL;
 const FONCTION = SUPABASE_URL + "/functions/v1/annuaire";
@@ -62,13 +62,13 @@ async function chargerAvecCode(code) {
   if (DEMO) {
     await new Promise(r => setTimeout(r, 250));
     if (code.trim().toUpperCase() !== "GIPREIMS") { const e = new Error("Code d'accès incorrect."); e.statut = 401; throw e; }
-    if (!demo) demo = (await import("./annuaire-demo.js?v=20261211a")).CONTACTS_DEMO;
+    if (!demo) demo = (await import("./annuaire-demo.js?v=20261211n")).CONTACTS_DEMO;
     return demo.map(c => ({ ...c, portable: c.portable_diffusable ? c.portable : null }));
   }
   return (await appel({ action: "lister", code })).contacts;
 }
 async function chargerAdmin() {
-  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261211a")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
+  if (DEMO) { if (!demo) demo = (await import("./annuaire-demo.js?v=20261211n")).CONTACTS_DEMO; return demo.map(c => ({ ...c })); }
   const sb = await client();
   const { data, error } = await sb.from("annuaire_contacts").select("id, numero, type, civilite, prenom, nom, service, fonction, site, email, email2, fixe, portable, fax, portable_diffusable, fictif").order("nom");
   if (error) throw error;

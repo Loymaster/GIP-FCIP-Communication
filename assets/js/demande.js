@@ -4,7 +4,7 @@
 // référence et les dates sont fixés par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
-import { FORMULAIRE_DEFAUT, completerFormulaire } from "./configuration-defaut.js?v=20261211c";
+import { FORMULAIRE_DEFAUT, completerFormulaire } from "./configuration-defaut.js?v=20261211n";
 
 const DEMO = !SUPABASE_URL;
 

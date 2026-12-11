@@ -9,15 +9,15 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, chargerUsagesOutils, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
-} from "./session.js?v=20261211c";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211c";
+} from "./session.js?v=20261211n";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211n";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261211c";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211c";
-import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261211c";
-import { installerIndicateurs } from "./indicateurs-outils.js?v=20261211m";
+} from "./publications-commun.js?v=20261211n";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211n";
+import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261211n";
+import { installerIndicateurs } from "./indicateurs-outils.js?v=20261211n";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -95,6 +95,9 @@ function restaurerFiltres() {
     if (typeof f.mois === "string" && /^\d{4}-\d{2}$/.test(f.mois)) etat.mois = lireDate(f.mois + "-01");
     if (VUES_PRODUCTION.includes(f.vue) || VUES_PRINCIPALES.includes(f.vue)) etat.vue = f.vue;
     if (["mois", "annee"].includes(f.echelle)) etat.echelle = f.echelle;
+    if (["bord", "calendrier", "tableau", "annees"].includes(f.pubOnglet)) etat.pubOnglet = f.pubOnglet;
+    if (["mois", "semestre"].includes(f.pubEchelle)) etat.pubEchelle = f.pubEchelle;
+    if (["prevu", "effectif"].includes(f.pubMode)) etat.pubMode = f.pubMode;
     if (f.t && typeof f.t === "object") for (const k of Object.keys(etat.t))
       if (typeof f.t[k] === typeof etat.t[k]) etat.t[k] = f.t[k];
     if (!COLONNES.some(c => c.id === etat.t.tri && c.triable !== false)) etat.t.tri = "echeance";
@@ -105,7 +108,7 @@ function memoriserFiltres() {
   try {
     sessionStorage.setItem(CLE_FILTRES, JSON.stringify({
       service: etat.service, statuts: [...etat.statuts], mois: cle(etat.mois).slice(0, 7),
-      vue: etat.vue, echelle: etat.echelle, t: etat.t
+      vue: etat.vue, echelle: etat.echelle, t: etat.t, pubOnglet: etat.pubOnglet, pubEchelle: etat.pubEchelle, pubMode: etat.pubMode
     }));
   } catch (e) { /* stockage indisponible : sans conséquence */ }
 }
@@ -218,9 +221,9 @@ function brancherCommandes() {
   $("echelle-annee").addEventListener("click", () => { etat.echelle = "annee"; rendre(); });
   $("filtre-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
   for (const v of VUES_PRINCIPALES)
-    $("onglet-" + v).addEventListener("click", () => { etat.vue = v === "production" ? derniereProd : v; rendre(); });
+    $("onglet-" + v).addEventListener("click", () => garderPosition(() => { etat.vue = v === "production" ? derniereProd : v; rendre(); }));
   for (const v of VUES_PRODUCTION)
-    $("prod-onglet-" + v).addEventListener("click", () => { etat.vue = v; rendre(); });
+    $("prod-onglet-" + v).addEventListener("click", () => garderPosition(() => { etat.vue = v; rendre(); }));
 
   $("t-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
   $("t-recherche").addEventListener("input", e => { etat.t.recherche = e.target.value; rendre(); });
@@ -252,9 +255,14 @@ function brancherCommandes() {
       $("pub-mode-effectif").setAttribute("aria-pressed", String(v === "effectif"));
       rendre();
     });
+  // Boutons d'échelle et de mode : reflètent l'état restauré de la session
+  $("pub-echelle-mois").setAttribute("aria-pressed", String(etat.pubEchelle === "mois"));
+  $("pub-echelle-semestre").setAttribute("aria-pressed", String(etat.pubEchelle === "semestre"));
+  $("pub-mode-prevu").setAttribute("aria-pressed", String(etat.pubMode === "prevu"));
+  $("pub-mode-effectif").setAttribute("aria-pressed", String(etat.pubMode === "effectif"));
   $("indic-plateforme").addEventListener("change", e => { etat.indic.plateforme = e.target.value; rendreVuePublications(); });
   for (const v of ["bord", "calendrier", "tableau", "annees"])
-    $("pub-onglet-" + v).addEventListener("click", () => { etat.pubOnglet = v; rendreVuePublications(); });
+    $("pub-onglet-" + v).addEventListener("click", () => garderPosition(() => { etat.pubOnglet = v; rendreVuePublications(); }));
   // Les graphiques se redessinent à la largeur de la fenêtre.
   let attente = null, largeur = innerWidth;
   addEventListener("resize", () => {
@@ -279,6 +287,19 @@ function brancherCommandes() {
 }
 
 function fermerVolet() { $("volet").close(); }
+
+// Changement d'onglet sans que la page remonte : la page garde au moins la hauteur
+// qu'il faut pour rester à la même position, le temps que le nouvel onglet se remplisse
+// (et jusqu'au prochain changement d'onglet).
+function garderPosition(action) {
+  const main = document.querySelector("main");
+  main.style.minHeight = "";
+  const haut = main.getBoundingClientRect().top + scrollY;
+  const y = scrollY;
+  main.style.minHeight = Math.max(0, Math.ceil(y + innerHeight - haut)) + "px";
+  action();
+  if (scrollY !== y) scrollTo({ top: y, behavior: "instant" });
+}
 
 function changerPeriode(delta) {
   if (etat.vue === "publications" && etat.pubEchelle === "semestre") {

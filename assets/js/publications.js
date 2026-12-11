@@ -2,7 +2,7 @@
 // Lecture anonyme de public.calendrier_publications, autorisée par la base.
 
 import { SUPABASE_URL, SUPABASE_CLE_PUBLIABLE, SUPABASE_JS } from "./config.js";
-import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode } from "./publications-commun.js?v=20261211c";
+import { CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication, rendreLegende, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode } from "./publications-commun.js?v=20261211n";
 
 const DEMO = !SUPABASE_URL;
 const NOMS_JOURS = { 1: "Lundi", 2: "Mardi", 3: "Mercredi", 4: "Jeudi", 5: "Vendredi", 6: "Samedi", 0: "Dimanche" };
@@ -19,7 +19,7 @@ const etat = { mois: (() => { const d = new Date(); return new Date(d.getFullYea
 let client = null;
 async function lire(du, au) {
   if (DEMO) {
-    const { publicationsDemo } = await import("./demo.js?v=20261211c");
+    const { publicationsDemo } = await import("./demo.js?v=20261211n");
     return publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   if (!client) {
@@ -154,7 +154,7 @@ async function imprimerExport(ev) {
   ev.preventDefault();
   const doc = $("form-export").doc.value, err = $("ex-erreur");
   err.hidden = true;
-  const { imprimerSemestre, imprimerEcheancier } = await import("./impression-publications.js?v=20261211c");
+  const { imprimerSemestre, imprimerEcheancier } = await import("./impression-publications.js?v=20261211n");
   try {
     if (doc === "service") {
       const services = [...document.querySelectorAll("#ex-services input:checked")].map(i => i.value);
@@ -179,7 +179,7 @@ async function imprimerExport(ev) {
   } catch (e) { err.textContent = e.message; err.hidden = false; }
 }
 let REGLES_PAR_DEFAUT = "";
-import("./impression-publications.js?v=20261211c").then(m => { REGLES_PAR_DEFAUT = m.REGLES_PAR_DEFAUT; });
+import("./impression-publications.js?v=20261211n").then(m => { REGLES_PAR_DEFAUT = m.REGLES_PAR_DEFAUT; });
 $("exporter").addEventListener("click", ouvrirExport);
 $("form-export").addEventListener("change", e => { if (e.target.name === "doc") majChampsExport(); });
 $("form-export").addEventListener("submit", imprimerExport);
