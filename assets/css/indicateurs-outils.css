@@ -1,0 +1,39 @@
+/* Onglet admin « Indicateurs outils » (assets/js/indicateurs-outils.js).
+   Reprend les cartes, graphiques et tableaux du tableau de bord des publications. */
+.indicateurs-outils .io-case{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--encre);cursor:pointer}
+.indicateurs-outils .io-case input{width:16px;height:16px;accent-color:var(--bleu)}
+.indicateurs-outils .io-statut{margin:-6px 0 0;font-size:13px;color:var(--gris)}
+.indicateurs-outils .io-statut:empty{display:none}
+.indicateurs-outils .io-recap th:first-child,.indicateurs-outils .io-recap td:first-child{text-align:left}
+.indicateurs-outils .io-titre-detail{margin:8px 0 0;font-size:18px;font-weight:800;color:var(--bleu)}
+.io-details{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.io-outil{border:1px solid var(--gris-clair);border-top:4px solid var(--c,#154194);border-radius:16px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:10px;min-width:0}
+.io-outil.vide{opacity:.7}
+.io-outil header{display:flex;flex-direction:column;gap:8px}
+.io-outil h4{margin:0;font-size:16px;font-weight:800;color:var(--encre)}
+.io-chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.io-chiffres div{background:var(--fond);border-radius:10px;padding:6px 8px}
+.io-chiffres b{display:block;font-size:18px;font-weight:800;color:var(--bleu);font-variant-numeric:tabular-nums}
+.io-chiffres span{font-size:11.5px;color:var(--gris)}
+.io-evenements{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.io-evenements li{padding:7px 0;border-top:1px solid var(--gris-clair)}
+.io-evenements li:first-child{border-top:0}
+.io-ev{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--encre)}
+.io-ev b{font-variant-numeric:tabular-nums}
+.io-evenements li.cle .io-ev span{font-weight:700}
+.io-evenements li.cle .io-ev span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-right:7px;vertical-align:1px}
+.io-evenements small{display:block;font-size:12px;color:var(--gris);margin-top:2px}
+.io-details-ev{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.io-puce{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--bleu);background:var(--bleu-pale);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.io-puce i{font-style:normal;font-weight:500;color:var(--encre)}
+.io-puce.plus{background:none;color:var(--gris);font-weight:500}
+.io-note{margin:0;font-size:12.5px;color:var(--gris)}
+.io-outil .bouton{align-self:flex-start;margin-top:auto}
+.io-moments-wrap{overflow-x:auto}
+.io-moments{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;font-variant-numeric:tabular-nums}
+.io-moments caption{caption-side:top;text-align:left;font-weight:800;font-size:15px;color:var(--encre);padding:0 0 8px}
+.io-moments th{font-weight:600;color:var(--gris);font-size:11px;white-space:nowrap;padding:2px 4px}
+.io-moments th[scope="row"]{text-align:left}
+.io-moments td{height:30px;min-width:38px;text-align:center;border-radius:6px;background:var(--fond);color:var(--encre);font-weight:700}
+@media (max-width:760px){.io-chiffres{grid-template-columns:1fr 1fr}.io-details{grid-template-columns:1fr}}
+@media print{.indicateurs-outils .indic-filtres{display:none}}

@@ -7,7 +7,7 @@
 import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
-  chargerMesures, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
+  chargerMesures, chargerUsagesOutils, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse
 } from "./session.js?v=20261211c";
 import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211c";
@@ -17,6 +17,7 @@ import {
 } from "./publications-commun.js?v=20261211c";
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211c";
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261211c";
+import { installerIndicateurs } from "./indicateurs-outils.js?v=20261211m";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -78,10 +79,11 @@ const T_DEFAUT = JSON.stringify(etat.t);
 // Onglets principaux (la Production de communication a ses sous-onglets) ; pour ajouter
 // un onglet principal : son nom ici, un bouton id="onglet-<nom>", une section id="vue-<nom>"
 // et un cas dans rendre().
-const VUES_PRINCIPALES = ["production", "publications"];
+const VUES_PRINCIPALES = ["production", "publications", "indicateurs"];
 const VUES_PRODUCTION = ["bordprod", "calendrier", "tableau", "config"];
 const principale = v => VUES_PRODUCTION.includes(v) ? "production" : v;
 let derniereProd = "bordprod";
+let indicateurs = null;   // onglet « Indicateurs outils » (assets/js/indicateurs-outils.js), construit au 1er affichage
 
 // ── Mémoire des filtres (le temps de la session) ──
 function restaurerFiltres() {
@@ -331,6 +333,12 @@ function rendre() {
   if (etat.vue === "config") { $("bloc-sans-echeance").hidden = true; rendreConfiguration(etat.admin); return; }
   if (etat.vue === "tableau") { $("bloc-sans-echeance").hidden = true; rendreTableau(); return; }
   if (etat.vue === "publications") { $("bloc-sans-echeance").hidden = true; rendreVuePublications(); return; }
+  if (etat.vue === "indicateurs") {
+    $("bloc-sans-echeance").hidden = true;
+    if (!indicateurs) indicateurs = installerIndicateurs($("vue-indicateurs"), { charger: chargerUsagesOutils, demo: DEMO });
+    indicateurs.afficher();
+    return;
+  }
   rendreCalendrier();
 }
 

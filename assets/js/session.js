@@ -336,3 +336,20 @@ export async function enregistrerConfiguration(cle, valeur) {
   if (!data || !data.length) throw new Error("Votre accès permet de consulter la configuration, pas de la modifier.");
   return data[0];
 }
+
+// ── Indicateurs outils (table usages_outils, mesure anonyme, lecture admin) ──
+// Toutes les lignes depuis « depuis » (ISO), lues par pages de 1 000. null en démonstration.
+export async function chargerUsagesOutils(depuis) {
+  if (DEMO) return null;
+  const sb = await supabase();
+  const lignes = [], PAGE = 1000;
+  for (let i = 0; i < 200; i++) {
+    let q = sb.from("usages_outils").select("id, cree_le, outil, evenement, detail, valeur, visite, appareil, admin").order("id").range(i * PAGE, i * PAGE + PAGE - 1);
+    if (depuis) q = q.gte("cree_le", depuis);
+    const { data, error } = await q;
+    if (error) throw erreurAction(error);
+    lignes.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return lignes;
+}

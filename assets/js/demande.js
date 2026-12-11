@@ -161,6 +161,10 @@ function afficherErreur(texte) {
   e.hidden = !texte;
 }
 
+// Mesure d'usage anonyme (assets/js/mesure.js) : jamais le contenu saisi.
+const mesure = (...a) => { if (window.gipMesure) window.gipMesure(...a); };
+form.addEventListener("input", () => mesure("saisie_commencee", null, null, { unique: true }));
+
 form.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   afficherErreur("");
@@ -171,6 +175,7 @@ form.addEventListener("submit", async (ev) => {
   const erreurs = valider(d);
   if (erreurs.length) {
     for (const [bloc, msg] of erreurs) signaler(bloc, msg);
+    mesure("formulaire_incomplet", null, erreurs.length);
     afficherErreur(erreurs.length === 1 ? "Un champ est à compléter." : `${erreurs.length} champs sont à compléter.`);
     erreurs[0][0].querySelector("input, select, textarea")?.focus();
     return;
@@ -190,11 +195,17 @@ form.addEventListener("submit", async (ev) => {
     $("#merci-texte").textContent =
       String(reglages.confirmation || FORMULAIRE_DEFAUT.confirmation).replace(/\{(\w+)\}/g, (m, k) => (k in variables ? variables[k] : m)) +
       (DEMO ? " (Démonstration : rien n'a été enregistré.)" : "");
+    if (!form.site_web.value) {
+      mesure("demande_envoyee", d.service, d.supports.length);
+      for (const sup of d.supports) mesure("support_demande", sup);
+      if (d.urgence === "Urgente") mesure("demande_urgente", d.service);
+    }
     form.hidden = true;
     $("#merci").hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
     console.error(err);
+    mesure("envoi_echoue");
     const msg = String((err && err.message) || "");
     afficherErreur(/fetch|network|failed to load/i.test(msg)
       ? "Envoi impossible : vérifiez votre accès à Internet, puis réessayez."
