@@ -116,6 +116,11 @@
     cercles: { f: 'portrait', nom: 'Cercles', description: 'Photo dans un grand disque coloré, anneau et pastilles, titre à côté.' },
     cadre: { f: 'portrait', nom: 'Cadre', description: 'Contenu dans un cadre au trait, sous-titre en étiquette à cheval sur le cadre.' },
     pastille: { f: 'portrait', nom: 'Pastille', description: 'Grande photo, pastille en éclat pour la date ou le mot d’appel, titre dessous.' },
+    question: { f: 'portrait', nom: 'Question', description: 'Sans photo : étiquette et question sur aplat, grand point d’interrogation, réponse dans une carte (repris des visuels réseaux).', sansPhoto: true, besoin: 'question' },
+    vraifaux: { f: 'portrait', nom: 'Vrai ou faux', description: 'Sans photo : affirmation sur aplat, verdict en grand cartouche (le sous-titre), explication dans une carte.', sansPhoto: true, besoin: 'vraifaux' },
+    etapes: { f: 'portrait', nom: 'Étapes', description: 'Sans photo : titre sur aplat, une ligne du texte = une étape numérotée, dans une carte.', sansPhoto: true, besoin: 'etapes' },
+    citation: { f: 'portrait', nom: 'Citation', description: 'Sans photo : grande citation centrée sur aplat, guillemet d’accent, nom de la personne dessous (repris des visuels réseaux).', sansPhoto: true, besoin: 'citation' },
+    'p-question': { f: 'paysage', nom: 'Question', description: 'Sans photo : question sur un panneau coloré, réponse sur blanc.', sansPhoto: true, besoin: 'question' },
     duo: { f: 'portrait', nom: 'Duo', description: 'Deux photos dans deux arches décalées, titre au-dessus, texte dessous.' },
     'p-bloc': { f: 'paysage', nom: 'Panneau', description: 'Panneau coloré portant le titre, photo en médaillon sur blanc.' },
     'p-clair': { f: 'paysage', nom: 'Clair', description: 'Fond blanc, titre en couleur, vague en pied.' },
@@ -578,6 +583,51 @@
         ...pied(c, yF, { carte: pale(S), texte: S.E })];
     },
 
+    /* ----- Repris des visuels réseaux sociaux : question, vrai ou faux, étapes, citation ----- */
+    /* Sans photo : étiquette et question sur aplat, grand « ? » en filigrane, réponse dans une carte blanche */
+    question(c) {
+      const S = c.S, W = c.W, H = c.H, L = c.L, yF = c.yF, rep = !c.compact && aDuTexte(c, 'texte'), yR = rep ? Math.round(44 + (yF - 50) * 0.52) : yF - 6;
+      return [F(c.bande(34, H - 34, aplat(c, 165, { nom: 'Aplat' }))), ...texture(c), ...entete(c),
+        c.t(c.mx(W - 9 - L * 0.62, L * 0.62), 36, L * 0.62, (yR - 36) * 0.9, { graisse: 800, taille: 230, interligne: 0.9, couleur: S.T, opacite: 0.13, align: c.inv ? 'left' : 'right', html: '?', nom: 'Point d’interrogation', verrou: true }),
+        ...c.pile('q', 9, 44, L, yR - 50, rep ? 'bas' : 'milieu', [c.r.pill({ alignPile: c.al }), c.r.titre({ taille: 36, align: c.al, ecart: 5 }), c.r.accroche({ taille: 18, couleur: S.M })]),
+        ...(rep ? [c.f(9, yR, L, yF - 6 - yR, { fond: 'blanc', arrondi: 5, nom: 'Carte réponse' }),
+          ...c.pile('r', 15, yR + 6, L - 12, yF - 18 - yR, 'milieu', [c.r.texte({ taille: 12, graisse: 500, couleur: S.E, accent: S.A, grandir: 1.6 })])] : []),
+        ...pied(c, yF, { carte: 'blanc', texte: S.E })];
+    },
+
+    /* Sans photo : affirmation sur aplat, verdict en grand cartouche (champ sous-titre), explication dans une carte */
+    vraifaux(c) {
+      const S = c.S, H = c.H, L = c.L, yF = c.yF, exp = !c.compact && aDuTexte(c, 'texte'), yV = Math.round(44 + (yF - 50) * (exp ? 0.5 : 0.66));
+      return [F(c.bande(34, H - 34, aplat(c, 165, { nom: 'Aplat' }))), ...texture(c), ...entete(c),
+        ...c.pile('a', 9, 44, L, yV - 50, 'bas', [c.r.accroche({ taille: 19, couleur: S.M, align: c.al }), c.r.titre({ taille: 34, align: c.al, ecart: 4 })]),
+        ...c.pile('v', 9, yV, L, 24, 'milieu', [c.r.pill({ taille: 26, graisse: 800, majuscules: true, alignPile: c.al, marge: 5, nom: 'Verdict' })]),
+        ...(exp ? [c.f(9, yV + 30, L, yF - 6 - yV - 30, { fond: 'blanc', arrondi: 5, nom: 'Carte explication' }),
+          ...c.pile('e', 15, yV + 36, L - 12, yF - 18 - yV - 30, 'milieu', [c.r.texte({ taille: 12, graisse: 500, couleur: S.E, accent: S.A, grandir: 1.6 })])] : []),
+        ...pied(c, yF, { carte: 'blanc', texte: S.E })];
+    },
+
+    /* Sans photo : titre sur aplat, une ligne du texte = une étape numérotée, dans une carte blanche */
+    etapes(c) {
+      const S = c.S, H = c.H, L = c.L, yF = c.yF, yC = Math.round(44 + (yF - 50) * 0.36);
+      return [F(c.bande(34, H - 34, aplat(c, 165, { nom: 'Aplat' }))), ...texture(c), ...entete(c),
+        ...c.pile('t', 9, 44, L, yC - 50, 'bas', [c.r.filet({ l: 26, h: 2.2, alignPile: c.al }), c.r.titre({ taille: 32, align: c.al, ecart: 4 }), c.r.pill({ alignPile: c.al })]),
+        c.f(9, yC, L, yF - 6 - yC, { fond: 'blanc', arrondi: 5, nom: 'Carte des étapes' }),
+        ...c.pile('e', 15, yC + 7, L - 12, yF - 20 - yC, 'milieu', [c.r.accroche({ taille: 16, couleur: S.E }),
+          Object.assign(c.r.texte({ taille: 13, graisse: 600, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', grandir: 1.6, nom: 'Étapes', ecart: 4 }) || {}, { puceType: 'numero', couleurPuce: S.A, espaceLignes: 4 })]),
+        ...pied(c, yF, { carte: 'blanc', texte: S.E })];
+    },
+
+    /* Sans photo : grande citation centrée sur aplat, guillemet d'accent, auteur dessous */
+    citation(c) {
+      const S = c.S, H = c.H, L = c.L, yF = c.yF, ci = specsCitation(c, { taille: 22, couleur: S.T, tailleAuteur: 12 });
+      return [F(c.bande(34, H - 34, aplat(c, 165, { nom: 'Aplat' }))), ...texture(c), ...entete(c),
+        ...c.pile('c', 9, 44, L, yF - 52, 'milieu', [c.r.pill({ alignPile: 'center' }),
+          { graisse: 800, taille: 120, interligne: 0.8, couleur: S.A, align: 'center', html: '“', nom: 'Guillemet', h0: 26, ecart: 4, police: 'spectral' },
+          Object.assign(ci.texte, { align: 'center', grandir: 1.7, ecart: 2 }), c.r.filet({ l: 16, h: 1.6, alignPile: 'center', ecart: 6 }),
+          Object.assign(ci.auteur, { align: 'center', couleur: S.T, ecart: 4 })]),
+        ...pied(c, yF, { carte: 'blanc', texte: S.E })];
+    },
+
     /* Sans photo : grand titre typographique sur aplat coloré */
     typo(c) {
       const S = c.S, H = c.H, L = c.L, yF = c.yF;
@@ -836,6 +886,15 @@
         ...piedP(c, { texte: S.E, x: xt, l: lt - 22, qx: xt + lt - 18 })];
     },
     /* Texte sur blanc, trois photos en mosaïque */
+    /* Sans photo : question sur un panneau coloré à gauche, réponse sur blanc à droite */
+    'p-question'(c) {
+      const S = c.S, W = c.W, H = c.H, lp = Math.round(W * 0.5), xt = c.mx(lp + 8, W - lp - 17), lt = W - lp - 17;
+      return [F(c.zone(c.mx(0, lp), 34, lp, H - 34, aplat(c, 160, { nom: 'Panneau', cyan: false }))), ...entete(c),
+        c.t(c.mx(lp - 9 - lp * 0.55, lp * 0.55), 34, lp * 0.55, H - 44, { graisse: 800, taille: 200, interligne: 0.9, couleur: S.T, opacite: 0.13, align: 'right', html: '?', nom: 'Point d’interrogation', verrou: true }),
+        ...c.pile('q', c.mx(9, lp - 18), 40, lp - 18, H - 46 - c.bas, 'milieu', [c.r.pill(), c.r.titre({ taille: 28, ecart: 4 })]),
+        ...c.pile('r', xt, 40, lt, H - 46 - c.bas - c.hcP(lt), 'milieu', [c.r.accroche({ taille: 15 }), c.r.texte({ taille: 11, couleur: S.E, grandir: 1.5 })]),
+        ...piedP(c, { x: xt, l: lt - 22, qx: c.mx(W - 9 - 18, 18), texte: S.E })];
+    },
     'p-mosaique'(c) {
       const S = c.S, W = c.W, H = c.H, xs = Math.round(W * (c.compact ? 0.6 : 0.5)), lpn = W - xs - 9, xp = c.inv ? 9 : xs, xt = c.inv ? lpn + 18 : 9, lt = xs - 18;
       return [...entete(c), ...mosaique(c, xp, 38, lpn, H - 38 - c.bas, 3, false),
@@ -1218,7 +1277,21 @@
   }
 
   /* ================= Assemblage ================= */
-  function pages(format, p, v) {
+  /* Mots clés en relief (assets/js/mots-cles.js) dans les titres et les citations : détectés en mode « auto » (par défaut),
+     retirés en mode « aucun ». Un titre qui porte des mots en gras passe en Medium : les mots clés ressortent en Extra-gras. */
+  function relief(res, v) {
+    const M = window.MotsCles, mode = (v && v.relief) || 'auto'; if (!M) return res;
+    for (const pg of res) for (const e of pg.elements) {
+      if (e.type !== 'texte' || !/^(titre|citation)$/.test(e.champ || '') || e.exemple || e.enveloppe) continue;
+      e.html = mode === 'aucun' ? M.retirer(e.html) : M.html(e.html);
+      // les mots composés (« Qu’est-ce ») ne se coupent pas au trait d'union quand le titre grandit
+      e.html = e.html.replace(/<span class="insec">([\s\S]*?)<\/span>/g, '$1').replace(/(^|>)([^<]+)/g, (m, a, t) => a + t.replace(/[\p{L}’']+(?:-[\p{L}’']+)+/gu, (w) => '<span class="insec">' + w + '</span>'));
+      if (/<(b|strong)[\s>]/i.test(e.html)) { e.relief = true; if ((+e.graisse || 400) >= 700) e.graisse = 500; }
+    }
+    return res;
+  }
+  function pages(format, p, v) { return relief(pagesBrutes(format, p, v), v); }
+  function pagesBrutes(format, p, v) {
     const f = G.FORMATS[format] || G.FORMATS['affiche-A3'], S = schemaDe(v), dispo = layoutsDe(format);
     const compo = COMPOS[dispo[v.layout] ? v.layout : Object.keys(dispo)[0]];
     const O = window.ORIGINAUX, tex = O && O.medias && O.medias.some(m => m.id === 'kit-2026/lignes') ? 'kit-2026/lignes' : null;

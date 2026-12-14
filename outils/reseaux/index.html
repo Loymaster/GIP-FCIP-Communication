@@ -7,6 +7,7 @@
 <link rel="icon" href="../../assets/img/favicon.svg">
 <script src="vendor/react.production.min.js"></script>
 <script src="vendor/react-dom.production.min.js"></script>
+<script src="../../assets/js/mots-cles.js?v=20261214a"></script>
 <script src="./support.js"></script>
 <script src="../../assets/js/mesure.js?v=20261211n" data-outil="reseaux"></script>
 </head>
@@ -26,7 +27,7 @@ body{margin:0;font-family:Marianne,Arial,sans-serif;color:#1E2432;background:#F4
 a{color:#154194}
 a:hover{color:#0E2E6B}
 </style>
-<script src="studio-engine.js"></script>
+<script src="studio-engine.js?v=20261214a"></script>
 </helmet>
 <div style="display:flex;flex-direction:column;gap:14px;font-family:Marianne,Arial,sans-serif;color:#1E2432">
 <sc-if value="{{ showGuide }}" hint-placeholder-val="{{ false }}">
@@ -180,7 +181,10 @@ a:hover{color:#0E2E6B}
 <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="pager" type="checkbox" checked="{{ st.pager }}" onChange="{{ onStyle }}"></input>Numérotation (carrousel)</label>
 <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="kickerUpper" type="checkbox" checked="{{ st.kickerUpper }}" onChange="{{ onStyle }}"></input>Surtitres en majuscules</label>
 <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="quoteItalic" type="checkbox" checked="{{ st.quoteItalic }}" onChange="{{ onStyle }}"></input>Citations en italique</label>
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer" title="Agrandit tous les textes ensemble quand il reste de la place (élément absent, texte court)"><input name="remplir" type="checkbox" checked="{{ st.remplir }}" onChange="{{ onStyle }}"></input>Texte agrandi pour remplir la place</label>
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input name="reliefCouleur" type="checkbox" checked="{{ st.reliefCouleur }}" onChange="{{ onStyle }}"></input>Mots clés en couleur d’accent</label>
 </div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#3A3F4B" title="Dans tous les champs : *mots* pour le gras, _mots_ pour l’italique">Mots clés en relief<select name="relief" key="{{ st.relief }}" defaultValue="{{ st.relief }}" onChange="{{ onStyle }}" style="width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #CDD1E0;border-radius:6px;font-size:13px;background:#fff"><option value="auto">Automatique (titres et citations)</option><option value="manuel">Seulement les mots balisés : *gras*, _italique_</option><option value="aucun">Aucun</option></select></label>
 </div>
 </sc-if>
 
@@ -438,7 +442,19 @@ const MODELES=[
  {n:'Offre en carte',svc:'CAFOC',t:'offre',v:'c',pal:'charte',deco:'vagues'},
  {n:'Offre AFEST',svc:'DABM',t:'offre',v:'c',pal:'orange',deco:'aucun',c:{kicker:'AFEST',titre:'Formez vos salariés directement sur leur poste',items:'Un diagnostic de votre organisation\nUn accompagnement structuré\nDes parcours finançables',cta:'Contactez le DABM'}},
  {n:'Vrai ou faux VAE',svc:'DAVA',t:'peda',v:'c',pal:'nuit',deco:'ronds'},
- {n:'Vrai ou faux apprentissage',svc:'CFA-A',t:'peda',v:'c',pal:'alt',deco:'points',c:{kicker:'Vrai ou faux ?',titre:'Un apprenti peut commencer sa formation toute l’année.',verdict:'Vrai',sous:'Le contrat d’apprentissage peut être signé à tout moment, dans la limite du calendrier de la formation.',cta:''}}];
+ {n:'Vrai ou faux apprentissage',svc:'CFA-A',t:'peda',v:'c',pal:'alt',deco:'points',c:{kicker:'Vrai ou faux ?',titre:'Un apprenti peut commencer sa formation toute l’année.',verdict:'Vrai',sous:'Le contrat d’apprentissage peut être signé à tout moment, dans la limite du calendrier de la formation.',cta:''}},
+ {n:'Grand titre VAE',svc:'DAVA',t:'annonce',v:'e',pal:'orange',deco:'aucun'},
+ {n:'Grand titre institutionnel',svc:'GIP FCIP',t:'annonce',v:'e',pal:'nuit',deco:'halo',c:{kicker:'Nouveau',titre:'Toutes nos formations au même endroit',sous:'Le GIP FCIP de l’académie de Reims ouvre son nouveau site',cta:'Lien en commentaire'}},
+ {n:'Grand titre GRETA',svc:'PMSG',t:'annonce',v:'e',pal:'blanc',deco:'formes',c:{kicker:'Formation continue',titre:'Se former à tout âge, près de chez soi',sous:'Les GRETA de l’académie de Reims',cta:''}},
+ {n:'Places disponibles',svc:'CFA-A',t:'annonce',v:'f',pal:'bleu',deco:'aucun'},
+ {n:'Partir en Europe',svc:'PEI',t:'annonce',v:'f',pal:'nuit',deco:'aucun',c:{kicker:'Erasmus+',titre:'Se former quelques semaines en Europe',sous:'Apprentis, élèves et personnels de l’académie',info:'Candidatures jusqu’au 31 janvier',cta:''}},
+ {n:'Formation en cercle',svc:'CAFOC',t:'offre',v:'d',pal:'blanc',deco:'aucun'},
+ {n:'Bilan de compétences en cercle',svc:'DABM',t:'offre',v:'d',pal:'alt',deco:'aucun',c:{kicker:'Bilan de compétences',titre:'Faire le point sur votre parcours',sous:'Un accompagnement individuel et confidentiel, finançable par le CPF',cta:'Prendre rendez-vous'}},
+ {n:'Le CFA en chiffres',svc:'CFA-A',t:'annonce',v:'g',pal:'alt',deco:'aucun'},
+ {n:'La VAE en chiffres',svc:'DAVA',t:'annonce',v:'g',pal:'charte',deco:'halo',c:{kicker:'Bilan de l’année',titre:'La VAE dans l’académie',chiffres:'00 | candidats accompagnés\n00 % | de diplômes obtenus\n00 | diplômes différents',cta:''}},
+ {n:'Devenir apprenti en 3 étapes',svc:'CFA-A',t:'peda',v:'b',pal:'blanc',deco:'points',c:{kicker:'Mode d’emploi',titre:'Devenir apprenti en 3 étapes',items:'Choisir sa formation et son diplôme\nTrouver une entreprise d’accueil\nSigner le contrat d’apprentissage',cta:''}},
+ {n:'Agenda des réunions',svc:'CAFOC',t:'forum',v:'b',pal:'alt',deco:'aucun',c:{kicker:'Agenda',titre:'Réunions d’information de janvier',dates:'08 JANV. | Reims · CAFOC\n15 JANV. | Troyes · en ligne\n22 JANV. | Charleville-Mézières',cta:'Inscription : lien en commentaire'}},
+ {n:'Le saviez-vous ? VAE',svc:'DAVA',t:'peda',v:'a',pal:'nuit',deco:'halo',c:{kicker:'Le saviez-vous ?',titre:'Un an d’expérience suffit pour demander une VAE',sous:'L’expérience doit être en lien avec le diplôme visé : salariée, bénévole, syndicale ou en tant qu’aidant familial.',cta:''}}];
 const linesOf=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const today=()=>new Date().toISOString().slice(0,10);
 const fdate=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});}catch(e){return d||'';}};
@@ -446,9 +462,9 @@ function getRaw(c,b){const p=b.split('.');if(p.length===1)return c[p[0]]==null?'
 function setBind(c,b,v){const p=b.split('.');if(p.length===1){c[p[0]]=v;return;}const a=linesOf(c[p[0]]),i=+p[1];v=String(v).replace(/\n/g,' ');if(p.length>2){const parts=(a[i]||'').split('|').map(x=>x.trim());parts[+p[2]]=v;a[i]=parts.join(' | ');}else a[i]=v;c[p[0]]=a.filter(Boolean).join('\n');}
 function mergeVariant(type,v,c){const nc=Object.assign({},clone(E().DEF[type+'_'+v]||{}),c);const fk=(E().FIELDS[type+'_'+v]||[]).map(x=>x[0]);if(!fk.includes('ligne1')&&nc.ligne1){nc.titre=(nc.ligne1+' '+(nc.titre||'')).trim();nc.ligne1='';}return nc;}
 const GW_TYPES=[['annonce','Annonce d’un événement'],['forum','Présence sur un ou plusieurs forums'],['story','Raconter une histoire'],['offre','Présenter un service ou une offre'],['peda','Expliquer quelque chose']];
-const GW_PT=[['contenu','Un titre et un texte','contenu','a'],['etapes','Des étapes','peda','b'],['citation','Un témoignage','story','a'],['chiffre','Un chiffre clé','annonce','b'],['photo','Une photo et un texte','contenu','b'],['liste','Une liste de points','contenu','c'],['vraifaux','Un vrai ou faux','peda','c'],['fin','Une page de fin (contact)','fin','a']];
+const GW_PT=[['contenu','Un titre et un texte','contenu','a'],['etapes','Des étapes','peda','b'],['citation','Un témoignage','story','a'],['chiffre','Un chiffre clé','annonce','b'],['photo','Une photo et un texte','contenu','b'],['liste','Une liste de points','contenu','c'],['chiffres','Des chiffres clés','annonce','g'],['vraifaux','Un vrai ou faux','peda','c'],['fin','Une page de fin (contact)','fin','a']];
 const GW_FMT={LinkedIn:{paysage:'1200x627',carre:'1080x1080',portrait:'1080x1350'},Instagram:{paysage:'1080x566',carre:'1080x1080',portrait:'1080x1350'}};
-const GW_Q={kicker:['Quel surtitre ?','Quelques mots au-dessus du titre, par exemple le dispositif.'],titre:['Quel est le titre ?',''],sous:['Un sous-titre ?','Une phrase courte qui complète le titre.'],info:['Quand et où ?','Date, horaires, lieu.'],cta:['Quel appel à l’action ?','Par exemple : inscription, lien en commentaire.'],chiffre:['Quel chiffre souhaitez-vous mettre en avant ?',''],ligne1:['Quelle structure sera présente ?','Ce texte sera surligné.'],dates:['Quelles dates ?','Une date par ligne.'],citation:['Quelle est la citation ?','Les mots de la personne, entre guillemets.'],auteur:['Qui parle ?','Prénom, âge…'],role:['Quel est son parcours ?',''],items:['Quels sont les points forts ?','Un point par ligne.'],photo:['Ajoutez une photo','Vérifiez que vous disposez des droits à l’image.'],jour:['Quel jour ?','Le numéro du jour, par exemple 17.'],mois:['Quel mois ?','En abrégé, par exemple Nov.'],verdict:['Vrai ou faux ?','La réponse à l’affirmation.']};
+const GW_Q={kicker:['Quel surtitre ?','Quelques mots au-dessus du titre, par exemple le dispositif.'],titre:['Quel est le titre ?',''],sous:['Un sous-titre ?','Une phrase courte qui complète le titre.'],info:['Quand et où ?','Date, horaires, lieu.'],cta:['Quel appel à l’action ?','Par exemple : inscription, lien en commentaire.'],chiffre:['Quel chiffre souhaitez-vous mettre en avant ?',''],ligne1:['Quelle structure sera présente ?','Ce texte sera surligné.'],dates:['Quelles dates ?','Une date par ligne.'],citation:['Quelle est la citation ?','Les mots de la personne, entre guillemets.'],auteur:['Qui parle ?','Prénom, âge…'],role:['Quel est son parcours ?',''],items:['Quels sont les points forts ?','Un point par ligne.'],photo:['Ajoutez une photo','Vérifiez que vous disposez des droits à l’image.'],jour:['Quel jour ?','Le numéro du jour, par exemple 17.'],mois:['Quel mois ?','En abrégé, par exemple Nov.'],verdict:['Vrai ou faux ?','La réponse à l’affirmation.'],chiffres:['Quels chiffres clés ?','Un chiffre par ligne : la valeur, une barre verticale, puis le libellé (93 % | de réussite).']};
 const GW_QX={annonce_b:{titre:['Que représente ce chiffre ?','']},forum_a:{titre:['Quelle est la suite du titre ?','Par exemple : de l’académie de Reims'],sous:['Quelle annonce ?','Par exemple : sera présent au forum de Reims']},forum_b:{dates:['Quelles dates et quels lieux ?','Une ligne par date, sous la forme : date | lieu']},story_b:{kicker:['Quelle étiquette ?','']},peda_a:{kicker:['Quelle étiquette ?',''],titre:['Quelle question posez-vous ?',''],sous:['Quelle est la réponse ?','']},peda_b:{items:['Quelles sont les étapes ?','Une étape par ligne.']},contenu_a:{sous:['Quel texte ?','']},fin_a:{sous:['Quel texte ?',''],cta:['Quel contact indiquer ?','Adresse électronique, téléphone…']},offre_b:{sous:['Quelle description ?','']},forum_c:{sous:['Où ?','Ville et lieu.'],info:['À quelle heure ?','']},peda_c:{titre:['Quelle affirmation ?',''],sous:['Quelle explication ?','']},story_c:{kicker:['Quelle étiquette ?','']},contenu_b:{sous:['Quel texte ?','']},contenu_c:{items:['Quels points ?','Un point par ligne.']}};
 const GW_REQ=['titre','citation','chiffre'];
 const PM4=['haut','cote','fond','cadre'];const PMODES={offre_b:PM4,annonce_c:PM4,contenu_b:PM4,story_a:['cercle','arrondi']};
@@ -477,7 +493,7 @@ function textToSlides(txt){let ps=String(txt||'').split(/\n\s*\n/).map(x=>x.trim
  out.push(mkSlide('fin','a'));return out;}
 const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function mkSlide(type,variant){return {id:uid('s'),type,variant,c:Object.assign({imgPos:50},clone(E().DEF[type+'_'+variant]||{})),layers:null};}
-function mkDoc(net){const p=clone(E().PRESETS.charte);delete p.l;const st=Object.assign({palette:'charte',fontTitle:'Marianne',fontText:'Marianne',wTitle:800,scale:1,align:'left',logoPos:'bas-centre',logoScale:1,pager:true,service:net==='LinkedIn'?'CFA-A':'DAVA',kickerUpper:true,quoteItalic:false,deco:'aucun'},p);return {format:net==='LinkedIn'?'1080x1139':'1080x1350',W:1080,H:1080,mode:'normal',cur:0,style:st,slides:[net==='LinkedIn'?mkSlide('forum','a'):mkSlide('story','a')],legende:'',exportScale:1,exportFmt:'png'};}
+function mkDoc(net){const p=clone(E().PRESETS.charte);delete p.l;const st=Object.assign({palette:'charte',fontTitle:'Marianne',fontText:'Marianne',wTitle:800,scale:1,align:'left',logoPos:'bas-centre',logoScale:1,pager:true,service:net==='LinkedIn'?'CFA-A':'DAVA',kickerUpper:true,quoteItalic:false,deco:'aucun',relief:'auto',remplir:true},p);return {format:net==='LinkedIn'?'1080x1139':'1080x1350',W:1080,H:1080,mode:'normal',cur:0,style:st,slides:[net==='LinkedIn'?mkSlide('forum','a'):mkSlide('story','a')],legende:'',exportScale:1,exportFmt:'png'};}
 const toHex=v=>{v=String(v||'#000000');if(/^#[0-9a-f]{6}$/i.test(v))return v;if(/^#[0-9a-f]{3}$/i.test(v))return '#'+v.slice(1).split('').map(x=>x+x).join('');return '#000000';};
 function loadScript(url,glob){return new Promise((res,rej)=>{if(window[glob])return res(window[glob]);const s=document.createElement('script');s.src=url;s.onload=()=>res(window[glob]);s.onerror=rej;document.head.appendChild(s);});}
 function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},800);}
@@ -793,7 +809,7 @@ class Component extends DCLogic {
       docSummary:(n>1?'Carrousel · '+n+' diapositives':'Visuel simple')+' · '+net,
       typeCards,extraTypes,variantBtns,fields,onField,onPhoto,hasPhoto:!!c.img,onPhotoRemove:()=>this.updSlide(s=>{s.c.img='';}),imgPos:c.imgPos==null?50:c.imgPos,showForme:slide.type==='story'&&slide.variant==='a',formeBtns,
       isFrozen:!isExp&&!!slide.layers,onRegen:()=>{this.setState({sel:null});this.updDoc(d=>{d.slides[d.cur].layers=null;if(d.mode==='expert')this.freeze(d,d.cur);});},
-      st:Object.assign({},st,{scale:st.scale||1,logoScale:st.logoScale||1,angle:st.angle==null?180:st.angle}),scaleLabel:Math.round((st.scale||1)*100)+' %',paletteBtns,onStyle,onStyleColor,alignBtns,
+      st:Object.assign({},st,{relief:st.relief||'manuel',remplir:st.remplir!==false,scale:st.scale||1,logoScale:st.logoScale||1,angle:st.angle==null?180:st.angle}),scaleLabel:Math.round((st.scale||1)*100)+' %',paletteBtns,onStyle,onStyleColor,alignBtns,
       layerRows,addBtns,hasSel:!!L&&multi.length<2,L:L||{},geoFields,textFields,imgFields,shapeFields,onLayer,
       selIsText:!!L&&L.type==='text',selIsImage:!!L&&L.type==='image',selIsShape:!!L&&(L.type==='rect'||L.type==='ellipse'),selIsIcon:!!L&&L.type==='image'&&String(L.src).startsWith('icon:'),
       selText,selBound:!!L&&L.text==null&&!!L.bind&&L.bind[0]!=='#',selBindLabel:BIND_LABEL[bindRoot]||bindRoot,

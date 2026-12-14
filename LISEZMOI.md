@@ -207,6 +207,33 @@ ni alerte au service.
   utilisateur (localStorage, IndexedDB) : rien n'est partagé ni sauvegardé
   sur un serveur.
 
+## Visuels : mots clés en relief, texte qui remplit la place, nouvelles mises en page (2026-12-14)
+
+- `assets/js/mots-cles.js` (script classique, `window.MotsCles`), chargé par les deux outils.
+  Balisage dans n'importe quel champ : `*mots*` = gras, `_mots_` = italique (un `*` ou `_`
+  au milieu d'un mot, comme dans une adresse, n'est pas une balise). Détection automatique
+  dans les titres et les citations : chiffres et leur nom, sigles, vocabulaire formation /
+  emploi, noms propres, puis mots longs ; deux groupes au plus en gras, un en italique dans
+  un texte d'au moins six mots. Un titre (graisse ≥ 700) qui porte des mots en gras passe en
+  Medium, les mots clés en Extra-gras.
+- Studio réseaux : style « Mots clés en relief » (Automatique pour les nouveaux visuels,
+  « Seulement les mots balisés » pour les anciens, Aucun), « Mots clés en couleur d'accent »,
+  « Texte agrandi pour remplir la place » (`style.remplir`, actif par défaut) : la composition
+  est essayée de 150 % à 60 % ; au-dessus de 100 %, elle est gardée si tout tient et qu'aucun
+  texte ajusté n'est réduit de plus de 14 %. Nouvelles mises en page : Annonce « Grand titre »
+  (e), « Diagonale » (f), « Chiffres clés » (g, `valeur | libellé`), Offre « Photo en cercle »
+  (d) ; 12 modèles de plus (36 au total).
+- Supports imprimés : réglage « Mots clés en relief » (Automatique / Aucun, `generation.relief`) ;
+  les mots détectés sont des `<b class="mc">` / `<i class="mc">`, recalculés à chaque
+  recomposition ; une mise en forme posée par l'usager désactive la détection. Mots composés
+  insécables dans les titres (`<span class="insec">`). Piles : quand un élément est vide ou
+  que la pile ne porte qu'un ou deux textes, les textes peuvent grandir 1,45 fois plus et le
+  titre gagner une ligne ; un contenu court dans une grande zone « haut » descend vers le
+  centre optique. Nouvelles mises en page : Question, Vrai ou faux (le sous-titre sert de
+  verdict), Étapes (une ligne du texte = une étape numérotée), Citation sans photo, Question
+  en paysage ; l'assistant les propose quand le titre finit par « ? », que le sous-titre
+  commence par Vrai / Faux, que le texte compte plusieurs lignes ou qu'une citation est saisie.
+
 ## Vue tableau (espace administrateur)
 
 - Onglets « Calendrier » / « Tableau » ; la vue choisie, les filtres et le tri

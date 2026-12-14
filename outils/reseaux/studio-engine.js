@@ -12,10 +12,10 @@ const LOGO_OF={'GIP FCIP':'logo-gip',DAVA:'logo-dava',DABM:'logo-dabm',CAFOC:'lo
 const ICONS=['groupe','calendrier','monde','ordinateur','medaille','diplome','coche','cible','ampoule','engrenage','cle','livre','lieu','personne','email','bulle','graphique','micro','haut-parleur','main','reflexion','drapeau','coeur','lecture','image','video','telecharger','partager','fleche','cercle','exclamation','linkedin','instagram'];
 const ICONS_DEF=['groupe','medaille','coche','calendrier','cible'];
 const TYPES={
- annonce:{l:'Annonce',d:'Informations officielles, événements, chiffres clés',v:[['a','Titre fort'],['b','Chiffre clé'],['c','Bandeau photo'],['d','Encadré']]},
+ annonce:{l:'Annonce',d:'Informations officielles, événements, chiffres clés',v:[['a','Titre fort'],['b','Chiffre clé'],['c','Bandeau photo'],['d','Encadré'],['e','Grand titre'],['f','Diagonale'],['g','Chiffres clés']]},
  forum:{l:'Forum / événement',d:'Présence à un forum, un salon, des portes ouvertes',v:[['a','Modèle CFA forums'],['b','Agenda'],['c','Date en grand']]},
  story:{l:'Storytelling',d:'Témoignages et parcours de bénéficiaires',v:[['a','Portrait'],['b','Photo pleine'],['c','Citation centrée']]},
- offre:{l:'Offre de service',d:'Présenter un service, avec un appel à l’action',v:[['a','Points forts'],['b','Photo + offre'],['c','Carte']]},
+ offre:{l:'Offre de service',d:'Présenter un service, avec un appel à l’action',v:[['a','Points forts'],['b','Photo + offre'],['c','Carte'],['d','Photo en cercle']]},
  peda:{l:'Pédagogique',d:'Expliquer une notion, un dispositif, une démarche',v:[['a','Le saviez-vous ?'],['b','Étapes'],['c','Vrai ou faux ?']]},
  contenu:{l:'Diapo de contenu',d:'Pour les carrousels',v:[['a','Numérotée'],['b','Avec photo'],['c','Liste']]},
  fin:{l:'Diapo de fin',d:'Pour les carrousels',v:[['a','Contact']]}};
@@ -39,7 +39,11 @@ const FIELDS={
  offre_c:[['kicker','Surtitre','text'],['titre','Accroche','area'],['items','Points forts (un par ligne)','lines'],['cta','Bouton','text']],
  peda_c:[['kicker','Étiquette','text'],['titre','Affirmation','area'],['verdict','Verdict (Vrai / Faux)','text'],['sous','Explication','area'],['cta','Appel à l’action','text']],
  contenu_b:[['kicker','Surtitre','text'],['titre','Titre','area'],['sous','Texte','area'],['photo','Photo','photo']],
- contenu_c:[['kicker','Surtitre','text'],['titre','Titre','area'],['items','Points (un par ligne)','lines']]};
+ contenu_c:[['kicker','Surtitre','text'],['titre','Titre','area'],['items','Points (un par ligne)','lines']],
+ annonce_e:[['kicker','Étiquette','text'],['titre','Titre','area'],['sous','Phrase d’appui','area'],['cta','Appel à l’action','text']],
+ annonce_f:[['kicker','Surtitre','text'],['titre','Titre','area'],['sous','Sous-titre','text'],['info','Bandeau (date, lieu)','text'],['cta','Appel à l’action','text'],['photo','Photo','photo']],
+ annonce_g:[['kicker','Surtitre','text'],['titre','Titre','area'],['chiffres','Chiffres clés (valeur | libellé, un par ligne)','lines'],['cta','Appel à l’action','text']],
+ offre_d:[['kicker','Surtitre','text'],['titre','Titre','area'],['sous','Description','area'],['cta','Bouton','text'],['photo','Photo','photo']]};
 const DEF={
  annonce_a:{kicker:'Annonce',titre:'Le GIP FCIP à la Foire de Châlons 2026',sous:'Retrouvez nos conseillers VAE, apprentissage et formation',info:'Du 28 août au 7 septembre 2026',cta:'Plus d’informations en commentaire'},
  annonce_b:{kicker:'Erasmus+',chiffre:'523',titre:'mobilités Erasmus+ réalisées sur les trois derniers exercices',sous:'Un engagement concret pour l’inclusion',cta:''},
@@ -60,14 +64,34 @@ const DEF={
  peda_c:{kicker:'Vrai ou faux ?',titre:'La VAE est réservée aux salariés.',verdict:'Faux',sous:'Toute personne justifiant d’au moins un an d’expérience en lien avec le diplôme peut demander une VAE.',cta:''},
  contenu_b:{kicker:'',titre:'Titre de la diapositive',sous:'Texte court qui accompagne la photo.'},
  contenu_c:{kicker:'',titre:'À retenir',items:'Premier point\nDeuxième point\nTroisième point'},
+ annonce_e:{kicker:'VAE',titre:'Votre expérience vaut un diplôme',sous:'Le DAVA vous accompagne à chaque étape',cta:''},
+ annonce_f:{kicker:'Apprentissage',titre:'Il reste des places pour la rentrée',sous:'Des contrats possibles jusqu’en décembre',info:'Candidatures ouvertes',cta:''},
+ annonce_g:{kicker:'En chiffres',titre:'Le CFA académique',chiffres:'00 % | de réussite aux examens\n00 | apprentis formés\n00 % | en emploi six mois après',cta:''},
+ offre_d:{kicker:'Formation de formateurs',titre:'Animer une formation avec l’IA',sous:'Une journée pour découvrir des usages concrets en formation',cta:'Inscription : lien en commentaire'},
  fin_a:{titre:'Envie d’en savoir plus ?',sous:'Contactez le GIP FCIP de l’académie de Reims',cta:'ce.gip@ac-reims.fr · 03 26 61 65 65'}};
 const OWN_CTA=['offre','fin'];
 
 const FF=(fam,w,s,it)=>(it?'italic ':'')+w+' '+Math.max(1,Math.round(s))+'px "'+fam+'", Arial, sans-serif';
 function setLS(ctx,v){try{ctx.letterSpacing=(v||0)+'px';}catch(e){}}
-function wrapT(ctx,text,w){const out=[];String(text||'').split('\n').forEach(p=>{const ws=p.split(/\s+/).filter(Boolean);let line='';ws.forEach(x=>{const t=line?line+' '+x:x;if(ctx.measureText(t).width>w&&line){out.push(line);line=x;}else line=t;});out.push(line);});while(out.length>1&&out[out.length-1]==='')out.pop();return out;}
-function fitT(ctx,text,w,maxH,start,min,fam,wt,lh){for(let s=start;s>=min;s-=2){ctx.font=FF(fam,wt,s);const ls=wrapT(ctx,text,w);if(ls.length*s*lh<=maxH&&ls.every(l=>ctx.measureText(l).width<=w+0.5))return s;}return min;}
-function fitW(ctx,text,w,start,min,fam,wt){let s=start;ctx.font=FF(fam,wt,s);while(s>min&&ctx.measureText(text).width>w){s-=2;ctx.font=FF(fam,wt,s);}return s;}
+// Mots clés en relief (assets/js/mots-cles.js) : *gras* et _italique_ dans la ligne
+const MC=()=>window.MotsCles;
+const hasMk=t=>!!(MC()&&/[*_]/.test(t||'')&&MC().aMarques(t));
+const FIT={r:1};   // plus forte réduction subie par un texte ajusté (1 = taille prévue), pour l'agrandissement automatique
+function fontParts(f){const m=/^(italic |oblique )?(?:(normal|bold|\d+) )?([\d.]+)px (.*)$/.exec(f);return m?{it:!!m[1],w:m[2]==='bold'?700:m[2]&&m[2]!=='normal'?+m[2]:400,s:+m[3],fam:m[4]}:null;}
+// Lignes d'un texte balisé : mots faits de morceaux de polices différentes. Police de base : ctx.font.
+// Un texte de titre (graisse 700 ou plus) qui porte des mots en gras passe en Medium, pour que les mots clés ressortent.
+function richLines(ctx,text,w){const base=ctx.font,P=fontParts(base),runs=MC().enRuns(text);const heavy=!!P&&P.w>=700&&runs.some(r=>r.b&&r.t.trim());
+ const fnt=r=>P?(((r.i||P.it)?'italic ':'')+(r.b?Math.max(800,P.w):heavy?500:P.w)+' '+P.s+'px '+P.fam):base;const memo={};
+ const mw=(f,t)=>{const k=f+'|'+t;if(memo[k]==null){ctx.font=f;memo[k]=ctx.measureText(t).width;}return memo[k];};
+ const paras=[[]];let word=null;
+ for(const r of runs){const f=fnt(r);for(const part of r.t.split(/(\n|[^\S\n]+)/)){if(!part)continue;if(part==='\n'){word=null;paras.push([]);continue;}if(!part.trim()){word=null;continue;}
+  if(!word){word={segs:[],w:0};paras[paras.length-1].push(word);}const sw=mw(f,part);word.segs.push({t:part,f,b:r.b,i:r.i,w:sw});word.w+=sw;}}
+ ctx.font=base;const spw=ctx.measureText(' ').width;const out=[];
+ for(const ws of paras){let line=[],lw=0;for(const wd of ws){const add=(line.length?spw:0)+wd.w;if(lw+add>w&&line.length){out.push({ws:line,w:lw});line=[wd];lw=wd.w;}else{line.push(wd);lw+=add;}}out.push({ws:line,w:lw});}
+ while(out.length>1&&!out[out.length-1].ws.length)out.pop();out.spw=spw;return out;}
+function wrapT(ctx,text,w){if(hasMk(text)){const L=richLines(ctx,text,w);const res=L.map(l=>l.ws.map(x=>x.segs.map(g=>g.t).join('')).join(' '));res.ws=L.map(l=>l.w);return res;}const out=[];String(text||'').split('\n').forEach(p=>{const ws=p.split(/\s+/).filter(Boolean);let line='';ws.forEach(x=>{const t=line?line+' '+x:x;if(ctx.measureText(t).width>w&&line){out.push(line);line=x;}else line=t;});out.push(line);});while(out.length>1&&out[out.length-1]==='')out.pop();return out;}
+function fitT(ctx,text,w,maxH,start,min,fam,wt,lh){for(let s=start;s>=min;s-=2){ctx.font=FF(fam,wt,s);const ls=wrapT(ctx,text,w);const ws=ls.ws||ls.map(l=>ctx.measureText(l).width);if(ls.length*s*lh<=maxH&&ws.every(x=>x<=w+0.5)){if(String(text||'').trim())FIT.r=Math.min(FIT.r,s/start);return s;}}if(String(text||'').trim())FIT.r=Math.min(FIT.r,min/start);return min;}
+function fitW(ctx,text,w,start,min,fam,wt){let s=start;ctx.font=FF(fam,wt,s);while(s>min&&ctx.measureText(text).width>w){s-=2;ctx.font=FF(fam,wt,s);}FIT.r=Math.min(FIT.r,s/start);return s;}
 function rr(ctx,x,y,w,h,r){r=Math.max(0,Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function rgba(hex,a){let h=String(hex||'#000').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16)||0;return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';}
 const col=(v,st)=>v&&v[0]==='@'?(st[v.slice(1)]||'#000000'):(v||'#000000');
@@ -79,8 +103,12 @@ function dims(doc){const f=doc.format==='perso'?[doc.W||1080,doc.H||1080]:doc.fo
 function geo(W,H){const u=Math.min(W,H*1.25)/1080,land=W/H>1.5,story=H/W>1.6;const px=(land?60:80)*u;return {W,H,u,land,story,px,top:story?250:px,bot:story?250:(land?28:44)*u};}
 function srcUrl(src,c,st,imgs){if(!src)return null;if(src==='@photo')return c.img&&imgs[c.img]||null;if(src==='@logo')return ASSET[LOGO_OF[st.service]||'logo-gip'];if(src.startsWith('photo:'))return imgs[src.slice(6)]||null;if(src.startsWith('asset:'))return ASSET[src.slice(6)]||null;if(src.startsWith('icon:'))return 'assets/icones/'+src.slice(5)+'.png';return null;}
 
+// Contenu tel qu'il est composé : mots clés détectés dans les titres et citations (mode « auto »), ou balises retirées (« aucun »)
+function derive(c,st){const mode=st.relief||'manuel',M=MC();if(!M||mode==='manuel')return c;const o=Object.assign({},c);
+ if(mode==='aucun'){for(const k in o)if(typeof o[k]==='string')o[k]=M.sans(o[k]);return o;}
+ for(const k of ['titre','citation'])if(typeof o[k]==='string'&&o[k].trim()&&!M.aMarques(o[k]))o[k]=M.baliser(o[k]);return o;}
 function mkB(ctx,doc,slide,idx,n,R,k){const [W,H]=dims(doc);const g=geo(W,H);const st=doc.style;let id=0;const L=[];
- const B={g,st,c:slide.c||{},L,ctx,W,H,idx,n,R,sc:(st.scale||1)*k,region:null,logoBox:null,
+ const B={g,st,c:derive(slide.c||{},st),L,ctx,W,H,idx,n,R,sc:(st.scale||1)*k,region:null,logoBox:null,
   add(o){if(B.onCard){if(o.fill==='@card')o.fill='@accent';if(o.color==='@cardText')o.color='@accentText';else if(o.color==='@title'||o.color==='@text')o.color='@cardText';}o.id='L'+(++id);if(o.op==null)o.op=1;o.rot=o.rot||0;L.push(o);return o;},
   rect(name,x,y,w,h,fill,o){return B.add(Object.assign({type:'rect',name,x,y,w,h,fill,r:0},o||{}));},
   ell(name,x,y,w,h,fill,o){return B.add(Object.assign({type:'ellipse',name,x,y,w,h,fill},o||{}));},
@@ -115,6 +143,14 @@ function inCard(key,center){return (B,a)=>{const u=B.g.u,reg=R0(B),pad=(B.g.land
  const maxY=Math.max(a.top+pad,...B.L.slice(i0).map(l=>l.y+(l.h||0)));const ch=maxY-a.top+pad;const off=Math.max(0,(a.bottom-a.top-ch)/2);card.h=ch;card.y=a.top+off;for(let i=i0;i<B.L.length;i++)B.L[i].y+=off;return card.y+card.h;};}
 const PRE={
  story_b:B=>{B.img('Photo','@photo',0,0,B.W,B.H,{posX:null,posY:null});B.rect('Dégradé',0,0,B.W,B.H,'@overlay');},
+ // Diagonale (repris des supports imprimés) : photo coupée en biais par un pan de couleur, liseré d'accent
+ annonce_f:B=>{const {g,W,H}=B,u=g.u;B.rect('Fond uni',0,0,W,H,'@bg1',{locked:true});
+  if(g.land){const xp=Math.round(W*0.46);B.img('Photo','@photo',xp,0,W-xp,H,{posX:null,posY:null});B.rect('Pan coupé',xp-W*0.14,-H*0.3,W*0.16,H*1.6,'@bg1',{rot:8});B.rect('Liseré',xp+W*0.02-2*u,-H*0.3,12*u,H*1.6,'@accent',{rot:8});B.region={x:g.px,w:xp-W*0.06-g.px*1.4};return;}
+  const ih=Math.round(H*(g.story?0.42:0.46));B.img('Photo','@photo',0,0,W,ih,{posX:null,posY:null});B.rect('Pan coupé',-W*0.2,ih-100*u,W*1.4,320*u,'@bg1',{rot:-5});B.rect('Liseré',-W*0.2,ih-114*u,W*1.4,14*u,'@accent',{rot:-5});B.topOverride=ih+(g.story?70:50)*u;},
+ // Photo en cercle (repris des supports imprimés) : grand disque qui sort de la page, anneau et pastille d'accent
+ offre_d:B=>{const {g,W,H}=B,u=g.u;
+  if(g.land){const D=Math.round(H*0.92),x=W-D*0.82,y=(H-D)/2;B.ell('Anneau',x-26*u,y-26*u,D+52*u,D+52*u,'none',{stroke:'@accent',sw:10*u});B.img('Photo','@photo',x,y,D,D,{clip:'circle',posX:null,posY:null});B.ell('Pastille',x-10*u,y+D*0.72,70*u,70*u,'@accent');B.region={x:g.px,w:x-g.px*2.2};return;}
+  const D=Math.round(Math.min(W*0.74,H*(g.story?0.42:0.52))),x=W-D*0.8,y=-D*0.2;B.ell('Anneau',x-28*u,y-28*u,D+56*u,D+56*u,'none',{stroke:'@accent',sw:12*u});B.img('Photo','@photo',x,y,D,D,{clip:'circle',posX:null,posY:null});B.ell('Pastille',x+D*0.02,y+D*0.78,84*u,84*u,'@accent');B.topOverride=Math.max(g.story?g.top:g.px,y+D+(g.story?60:40)*u);},
  annonce_c:B=>PRE.offre_b(B),contenu_b:B=>PRE.offre_b(B),
  offre_b:B=>{const {g,W,H}=B,u=g.u,m=B.c.pmode||'haut';
   if(m==='fond'){B.img('Photo','@photo',0,0,W,H,{posX:null,posY:null});B.rect('Dégradé',0,0,W,H,'@overlay');B.topOverride=Math.round(H*(g.land?0.34:g.story?0.46:0.42));return;}
@@ -181,13 +217,35 @@ const PRE={
   if(c.sous){const fs=(g.land?24:34)*u*B.sc,pad=(g.land?26:40)*u;const th=B.hText(c.sous,w-2*pad,'@text',500,fs,1.35);const ch=th+2*pad;B.rect('Carte explication',x,bottom-ch,w,ch,'@card',{r:20*u});B.txt('Explication','sous',x+pad,bottom-ch+pad,w-2*pad,{wt:500,size:fs,lh:1.35,align:al,color:'@cardText'});bottom-=ch+30*u;}
   if(c.verdict){const vs=(g.land?40:58)*u*B.sc;B.ctx.font=FF(B.fam('@title'),800,vs);const vw=B.ctx.measureText(String(c.verdict).toUpperCase()).width+64*u,vh=vs*1.25+20*u,vx=al==='center'?x+(w-vw)/2:x;B.rect('Verdict (fond)',vx,bottom-vh,vw,vh,'@accent',{r:vh/2});B.txt('Verdict','verdict',vx,bottom-vh+10*u,vw,{fam:'@title',wt:800,size:vs,lh:1.25,align:'center',upper:true,color:'@accentText'});bottom-=vh+30*u;}
   const t=titleFit(B,'Affirmation','titre',y,bottom-y,g.land?64:88,24);return y+t.h;},
+ // Grand titre (repris de « Typo » des supports imprimés) : titre très grand, filet d'accent, phrase d'appui en couleur
+ annonce_e(B,a){const {g,c}=B,u=g.u,{x,w}=R0(B),al=AL(B);let y=a.top;if(c.kicker){const ph=pill(B,al==='center'?x+w/2:x,y,'kicker',al==='center');y+=ph+(g.land?28:44)*u;}
+  const subS=(g.land?30:44)*u*B.sc,gap=62*u,subH=c.sous?B.hText(c.sous,w,'@title',700,subS,1.2):0;const bottom=ctaPill(B,a.bottom,al==='center'),cut=a.bottom-bottom;
+  const t=titleFit(B,'Titre','titre',y,bottom-y-gap-subH,g.story?180:g.land?124:156,30,{lh:1.02});y+=t.h+24*u;B.rect('Filet accent',al==='center'?x+(w-120*u)/2:x,y,120*u,10*u,'@accent');y+=38*u;
+  if(c.sous){const s=B.txt('Phrase d’appui','sous',x,y,w,{fam:'@title',wt:700,size:subS,lh:1.2,align:al,color:'@accent'});y+=s.h;}return y+cut;},
+ annonce_f(B,a){return MAINS.annonce_a(B,{top:B.topOverride||a.top,bottom:a.bottom});},
+ offre_d(B,a){return MAINS.offre_b(B,a);},
+ // Chiffres clés en cartes (repris des supports imprimés) : « valeur | libellé », un par ligne, quatre au plus
+ annonce_g(B,a){const {g,c}=B,u=g.u,{x,w}=R0(B),al=AL(B),i0=B.L.length;let y=bar(B,a.top);y=kicker(B,y);const bottom=ctaPill(B,a.bottom,al==='center'),cut=a.bottom-bottom;
+  const rows=linesOf(c.chiffres).slice(0,4).map(r=>{const i=r.indexOf('|');return i<0?[r,'']:[r.slice(0,i).trim(),r.slice(i+1).trim()];});const n=rows.length;
+  const cols=n?(g.land?n:B.H/B.W>1.15?(n===3?1:Math.min(2,n)):(n<=3?n:2)):1,nl=Math.ceil(n/cols),gap=(g.land?18:24)*u,cw=(w-gap*(cols-1))/cols,pad=(g.land?22:30)*u;
+  const fs0=(g.land?84:(cols===1?110:120))*u*B.sc,ls=(g.land?22:30)*u*B.sc;const r0=FIT.r,fsz=rows.map(r=>fitW(B.ctx,r[0]||'0',cw-2*pad,fs0,36*u,B.fam('@title'),800));FIT.r=r0;/* les chiffres suivent la largeur des cartes, sans freiner l’agrandissement */const fs=Math.min(fs0,...fsz);
+  const lh=rows.map(r=>r[1]?B.hText(r[1],cw-2*pad,'@text',600,ls,1.2):0),chs=[];for(let i=0;i<nl;i++)chs.push(2*pad+fs+(Math.max(0,...lh.slice(i*cols,i*cols+cols))?12*u+Math.max(...lh.slice(i*cols,i*cols+cols)):0));
+  const gridH=chs.reduce((p,v)=>p+v,0)+gap*Math.max(0,nl-1);const t=titleFit(B,'Titre','titre',y,bottom-y-gridH-(g.land?30:44)*u,g.land?64:88,24);y+=t.h+(g.land?30:44)*u;
+  rows.forEach((r,i)=>{const ci=i%cols,li=Math.floor(i/cols),cx=x+ci*(cw+gap),cy=y+chs.slice(0,li).reduce((p,v)=>p+v+gap,0);const cent=cols>1||al==='center';
+   B.rect('Carte '+(i+1),cx,cy,cw,chs[li],'@card',{r:24*u});B.txt('Chiffre '+(i+1),'chiffres.'+i+'.0',cx+pad,cy+pad,cw-2*pad,{fam:'@title',wt:800,size:fs,lh:1,align:cent?'center':'left',color:'@accent'});
+   if(r[1])B.txt('Libellé '+(i+1),'chiffres.'+i+'.1',cx+pad,cy+pad+fs+12*u,cw-2*pad,{wt:600,size:ls,lh:1.2,align:cent?'center':'left',color:'@cardText'});});
+  const libre=bottom-(y+gridH);if(libre>0)for(let i=i0;i<B.L.length;i++)B.L[i].y+=libre/2;   // bloc centré dans la hauteur disponible
+  return y+gridH+Math.max(0,libre/2)+cut;},
  fin_a(B,a){const {g,c}=B,u=g.u,{x,w}=R0(B);const subS=(g.land?26:36)*u*B.sc;const s=fitT(B.ctx,c.titre||'',w,(a.bottom-a.top)*0.4,(g.land?72:96)*u*B.sc,26*u,B.fam('@title'),B.st.wTitle||800,1.08);const th=B.hText(c.titre||'',w,'@title',B.st.wTitle||800,s,1.08);const sh=c.sous?B.hText(c.sous,w,'@text',500,subS,1.3)+28*u:0;
   const fs=(g.land?22:30)*u*B.sc;let ph=0;if(c.cta){B.ctx.font=FF(B.fam('@text'),700,fs);const ctw=Math.min(B.ctx.measureText(c.cta).width,w-72*u);ph=wrapT(B.ctx,c.cta,ctw+4).length*fs*1.25+32*u+40*u;}const tot=64*u+th+28*u+sh+ph;let y=a.top+Math.max(0,(a.bottom-a.top-tot)/2);
   B.rect('Trait accent',x+(w-64*u)/2,y,64*u,8*u,'@accent');y+=36*u;B.txt('Titre','titre',x,y,w,{fam:'@title',wt:B.st.wTitle||800,size:s,lh:1.08,align:'center',color:'@title'});y+=th+28*u;
   if(c.sous){B.txt('Texte','sous',x,y,w,{wt:500,size:subS,lh:1.3,align:'center'});y+=sh;}if(c.cta){ctaPill(B,y+ph-40*u,true);y+=ph;}return y;}};
 
 function genLayers(ctx,doc,slide,idx,n,R){const key=slide.type+'_'+slide.variant;const main=MAINS[key]||MAINS.annonce_a,pre=PRE[key];const own=OWN_CTA.includes(slide.type);let res=[];
- for(const k of [1,.92,.84,.76,.68,.6]){const B=mkB(ctx,doc,slide,idx,n,R,k);B.rect('Fond',0,0,B.W,B.H,'@bg',{locked:true});if(doc.style.motif)B.img('Motif de lignes','asset:fond',0,0,B.W,B.H,{posY:100,locked:true});if(doc.style.deco&&doc.style.deco!=='aucun')B.add({type:'deco',name:'Décor',kind:doc.style.deco,x:0,y:0,w:B.W,h:B.H,locked:true});if(pre)pre(B);let a={top:B.g.top,bottom:B.H-B.g.bot};a=logoBlock(B,a);if(!own)a=ctaLine(B,a);const maxY=main(B,a);pager(B);res=B.L;if(maxY<=a.bottom+2*B.g.u)break;}
+ // Taille des textes : la plus grande qui tient. Au-dessus de 100 %, tout grandit ensemble tant qu'aucun texte ajusté
+ // (titre, citation, chiffre) n'est réduit de plus de 14 % : la place laissée libre par un élément absent profite aux autres.
+ const ks=doc.style.remplir===false?[1,.92,.84,.76,.68,.6]:[1.5,1.4,1.3,1.2,1.1,1,.92,.84,.76,.68,.6];
+ for(const k of ks){FIT.r=1;const B=mkB(ctx,doc,slide,idx,n,R,k);B.rect('Fond',0,0,B.W,B.H,'@bg',{locked:true});if(doc.style.motif)B.img('Motif de lignes','asset:fond',0,0,B.W,B.H,{posY:100,locked:true});if(doc.style.deco&&doc.style.deco!=='aucun')B.add({type:'deco',name:'Décor',kind:doc.style.deco,x:0,y:0,w:B.W,h:B.H,locked:true});if(pre)pre(B);let a={top:B.g.top,bottom:B.H-B.g.bot};a=logoBlock(B,a);if(!own)a=ctaLine(B,a);const maxY=main(B,a);pager(B);res=B.L;if(maxY<=a.bottom+2*B.g.u&&(k<=1||FIT.r>=0.86))break;}
  return res;}
 function gradFor(ctx,x,y,w,h,c1,c2,ang){const r=(ang==null?180:ang)*Math.PI/180,vx=Math.sin(r),vy=-Math.cos(r),hl=(Math.abs(w*vx)+Math.abs(h*vy))/2,cx=x+w/2,cy=y+h/2;const g=ctx.createLinearGradient(cx-vx*hl,cy-vy*hl,cx+vx*hl,cy+vy*hl);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;}
 function drawDeco(ctx,L,st){const W=L.w,H=L.h,u=Math.min(W,H*1.25)/1080,t=st.title,a=st.accent,P=Math.PI*2;ctx.save();
@@ -197,7 +255,7 @@ function drawDeco(ctx,L,st){const W=L.w,H=L.h,u=Math.min(W,H*1.25)/1080,t=st.tit
  else if(L.kind==='points'){const g=26*u,r=4*u,top=H/W>1.6?230:50*u;ctx.fillStyle=rgba(t,.3);for(let i=0;i<7;i++)for(let j=0;j<7;j++){ctx.beginPath();ctx.arc(W-50*u-i*g,top+j*g,r,0,P);ctx.fill();}ctx.fillStyle=rgba(a,.55);for(let i=0;i<5;i++)for(let j=0;j<5;j++){ctx.beginPath();ctx.arc(40*u+i*g,H*0.8+j*g-(H/W>1.6?220:0),r,0,P);ctx.fill();}}
  else if(L.kind==='halo'){const g=ctx.createRadialGradient(W*0.9,H*0.1,0,W*0.9,H*0.1,W*0.8);g.addColorStop(0,rgba(a,.5));g.addColorStop(1,rgba(a,0));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
  ctx.restore();}
-function drawLayers(ctx,doc,slide,layers,R,meta){const st=doc.style,c=slide.c||{};const [W,H]=dims(doc);ctx.clearRect(0,0,W,H);const boxes={};
+function drawLayers(ctx,doc,slide,layers,R,meta){const st=doc.style,c=derive(slide.c||{},st);const [W,H]=dims(doc);ctx.clearRect(0,0,W,H);const boxes={};
  layers.forEach(L=>{if(L.hidden)return;ctx.save();ctx.globalAlpha=L.op==null?1:+L.op;const hh=L.type==='text'?(L.h||0):L.h;if(L.rot){const cx=L.x+L.w/2,cy=L.y+hh/2;ctx.translate(cx,cy);ctx.rotate(L.rot*Math.PI/180);ctx.translate(-cx,-cy);}
   if(L.type==='rect'||L.type==='ellipse'){let f;if(L.fill==='@bg')f=st.bgType==='grad'?gradFor(ctx,L.x,L.y,L.w,L.h,st.bg1,st.bg2,st.angle):st.bg1;else if(L.fill==='@overlay'){f=ctx.createLinearGradient(0,L.y+L.h*0.2,0,L.y+L.h);f.addColorStop(0,rgba(st.bg1,0));f.addColorStop(0.55,rgba(st.bg1,0.78));f.addColorStop(1,rgba(st.bg1,0.96));}else if(L.grad)f=gradFor(ctx,L.x,L.y,L.w,L.h,col(L.fill,st),col(L.fill2||'@bg2',st),L.angle);else f=col(L.fill,st);
    if(L.type==='ellipse'){ctx.beginPath();ctx.ellipse(L.x+L.w/2,L.y+L.h/2,Math.abs(L.w/2),Math.abs(L.h/2),0,0,Math.PI*2);}else rr(ctx,L.x,L.y,L.w,L.h,L.r);
@@ -207,8 +265,12 @@ function drawLayers(ctx,doc,slide,layers,R,meta){const st=doc.style,c=slide.c||{
    else if(L.src==='@photo'||String(L.src).startsWith('photo:')){ctx.fillStyle='#DCE1EE';ctx.fillRect(L.x,L.y,L.w,L.h);ctx.fillStyle='#5A5E67';ctx.font=FF('Marianne',700,Math.max(16,Math.min(L.w,L.h)*0.06));ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Ajoutez une photo',L.x+L.w/2,L.y+L.h/2);ctx.textAlign='left';}
    ctx.restore();}
   else if(L.type==='deco')drawDeco(ctx,L,st);
+  else if(L.type==='text'&&hasMk(L.text!=null?L.text:resolveText(L,c,meta))){let t=resolveText(L,c,meta);if(L.upper)t=t.toUpperCase();ctx.font=FF(resFam(L.fam,st),L.wt,L.size,L.it);setLS(ctx,L.ls);ctx.textBaseline='top';ctx.textAlign='left';
+   const base=col(L.color,st),acc=st.reliefCouleur&&!/accent|card/i.test(String(L.color))?col('@accent',st):null;const RL=richLines(ctx,t,L.w),lh=L.size*L.lh;
+   RL.forEach((ln,i)=>{let x=L.align==='center'?L.x+(L.w-ln.w)/2:L.align==='right'?L.x+L.w-ln.w:L.x;const y=L.y+i*lh+(lh-L.size)/2;ln.ws.forEach((wd,j)=>{if(j)x+=RL.spw;wd.segs.forEach(g=>{ctx.font=g.f;ctx.fillStyle=g.b&&acc?acc:base;ctx.fillText(g.t,x,y);x+=g.w;});});});
+   setLS(ctx,0);L.h=Math.max(1,RL.length)*lh;}
   else if(L.type==='text'){let t=resolveText(L,c,meta);if(L.upper)t=t.toUpperCase();ctx.font=FF(resFam(L.fam,st),L.wt,L.size,L.it);setLS(ctx,L.ls);const ls=wrapT(ctx,t,L.w);ctx.fillStyle=col(L.color,st);ctx.textBaseline='top';ctx.textAlign=L.align||'left';const ax=L.align==='center'?L.x+L.w/2:L.align==='right'?L.x+L.w:L.x;const lh=L.size*L.lh;ls.forEach((l,i)=>ctx.fillText(l,ax,L.y+i*lh+(lh-L.size)/2));setLS(ctx,0);ctx.textAlign='left';L.h=Math.max(1,ls.length)*lh;}
   ctx.restore();boxes[L.id]={x:L.x,y:L.y,w:L.w,h:L.type==='text'?L.h:L.h};});
  return boxes;}
-window.StudioEngine={resolveText,PRESETS,ASSET,LOGO_OF,ICONS,TYPES,FIELDS,DEF,dims,geo,genLayers,drawLayers,srcUrl,col,resFam};
+window.StudioEngine={derive,richLines,resolveText,PRESETS,ASSET,LOGO_OF,ICONS,TYPES,FIELDS,DEF,dims,geo,genLayers,drawLayers,srcUrl,col,resFam};
 })();

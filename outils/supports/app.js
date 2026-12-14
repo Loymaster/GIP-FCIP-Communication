@@ -344,6 +344,7 @@
         if (avecLignes(e) || (interactif && etat.edition === e.id)) { c.innerHTML = htmlLignes(e); rafraichirLignes(c, e); }
         if (e.degrade) Object.assign(c.style, { backgroundImage: degradeCss(Array.isArray(e.degrade) ? { type: 'lineaire', angle: 90, arrets: [{ p: 0, c: e.degrade[0] }, { p: 1, c: e.degrade[1] }] } : e.degrade), webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
         c.querySelectorAll('span').forEach(stylerSpan);
+        if (e.relief) c.querySelectorAll('b, strong').forEach(x => { x.style.fontWeight = 800; });   // mots clés en relief : Extra-gras sur un titre en Medium
         c.querySelectorAll('mark').forEach(m => {
           if (e.accentStyle === 'surligne') Object.assign(m.style, { background: hex(e.accent || 'blanc'), color: hex(e.accentTexte || 'bleu'), padding: '0 .12em', webkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' });
           else Object.assign(m.style, { background: 'none', color: hex(e.accent || 'orange') });
@@ -978,6 +979,7 @@
   function stylerSpan(sp) {
     const D = sp.dataset, fin = (g) => thinLocale && +g === 100;
     sp.removeAttribute('style');
+    if (sp.classList.contains('insec')) sp.style.whiteSpace = 'nowrap';   // mot composé insécable (titres)
     if (D.c) sp.style.color = hex(D.c);
     if (D.g) { sp.style.fontWeight = fin(D.g) ? 300 : D.g; if (fin(D.g)) sp.style.fontFamily = '"Marianne Fin", ' + FAMILLES.marianne; }
     if (D.i) sp.style.fontStyle = D.i === '1' ? 'italic' : 'normal';
@@ -1379,14 +1381,21 @@
 
   /* ================= Panneau de gauche : contenu, style (simple) ou projet (expert) ================= */
   const echapper = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const versHtml = (t) => echapper(t).replace(/\n/g, '<br>');
+  const versHtml = (t) => { const h = echapper(t).replace(/\n/g, '<br>'); return window.MotsCles ? window.MotsCles.versHtml(h) : h; };   // *gras* et _italique_ tapés dans la fiche
   const CHAMPS = { titre: ['Titre', false], sousTitre: ['Sous-titre', false], accroche: ['Accroche manuscrite', false], texte: ['Texte', true],
     date: ['Date ou échéance', false, 'jeudi 12 mars 2026 · 14 h'], lieu: ['Lieu', false, 'Lycée, salle, ville'], public: ['Publics', false],
     chiffres: ['Chiffres clés (un par ligne)', true, '93 % | de satisfaction'], programme: ['Programme (une étape par ligne)', true, '9 h 30 | Accueil'],
     citation: ['Témoignage', true, 'Une ou deux phrases, à la première personne.'], auteur: ['Auteur du témoignage', true, 'Prénom Nom, fonction'],
     contact: ['Coordonnées', true], site: ['Site web', false] };
   /* Contenus qui ouvrent des mises en page dédiées (chiffres clés, programme, témoignage, date) */
-  const contenuDe = (p) => ['chiffres', 'programme', 'citation', 'date'].filter(k => texteBrut((p && p[k]) || '').trim());
+  const contenuDe = (p) => {
+    const r = ['chiffres', 'programme', 'citation', 'date'].filter(k => texteBrut((p && p[k]) || '').trim()), tb = (k) => texteBrut((p && p[k]) || '').trim();
+    // contenus reconnus pour les mises en page reprises des visuels réseaux
+    if (/\?\s*$/.test(tb('titre'))) r.push('question');
+    if (/^(vrai|faux)\b/i.test(tb('sousTitre'))) r.push('vraifaux');
+    const lt = GEN.lignesHtml(p && p.texte).map(h => texteBrut(h).trim()); if (lt.length >= 2 && lt.length <= 6 && lt.every(t => t.length <= 90)) r.push('etapes');   // lignes courtes : des étapes
+    return r;
+  };
   const CHAMP_PAR_NOM = { 'Titre': 'titre', 'Sous-titre': 'sousTitre', 'Accroche': 'accroche', 'Texte': 'texte', 'Texte 1': 'texte', 'Infos': 'texte', 'Date': 'date', 'Publics': 'public', 'Coordonnées': 'contact', 'Site': 'site' };
   const champDe = (e) => e.champ || (e.type === 'texte' && !etat.doc.generation ? CHAMP_PAR_NOM[e.nom] : null) || null;
   const elementsDuChamp = (ch) => etat.doc.pages.flatMap(pg => pg.elements.filter(e => champDe(e) === ch));
@@ -1486,10 +1495,11 @@
       const charte = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => !o.hc)), dehors = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => o.hc && !o.libre));
       const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
       p.append(
-        el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(n); } }, '🎲 Autre proposition'),
+        el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
         puces('Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
         puces('Couleurs de la charte', charte, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
         puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => regenerer(Object.assign({}, v, { degrade: k }))),
+        puces('Mots clés en relief', { auto: { nom: 'Automatique', description: 'Les mots porteurs du titre et de la citation passent en gras ou en italique. Vos propres mises en gras (bouton G) sont respectées.' }, aucun: { nom: 'Aucun', description: 'Titre d’une seule graisse' } }, v.relief || 'auto', (k) => regenerer(Object.assign({}, v, { relief: k }))),
         champCase('Proposer aussi des couleurs hors charte', hors, (on) => { definirHorsCharte(on); if (!on && S.hc) regenerer(Object.assign({}, v, { schema: 'bleu' })); else { rendreProjet(); accordeons($('#panneau-projet'), 'gauche'); } }),
         hors ? el('div', { class: 'hors-charte' },
           puces('Couleurs hors charte', dehors, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
@@ -1560,13 +1570,17 @@
     let aCoupe = r.coupe;
     while ((r.tot > z.h + 0.2 || r.coupe) && s > 0.5 && n++ < 40) { s *= 0.96; r = poser(s); aCoupe = aCoupe || r.coupe; }
     if (aCoupe && !r.coupe && s > 0.5) { s *= 0.95; r = poser(s); }          // marge : le rendu final peut différer d'un pixel
+    /* Place libre : un élément de la pile est vide (sous-titre, texte…) ou la pile ne porte qu'un ou deux textes.
+       Les textes peuvent alors grandir davantage (×1,45) et le titre gagner une ligne, tant que tout tient dans la zone. */
+    const libre = items.some(e => e.cache) || actifs.filter(x => x.e.type === 'texte').length <= 2;
     if (s === 1) for (const x of actifs) {
-      const max = x.e.type === 'texte' ? (x.e.grandir || 1) : 1; if (max <= 1) continue;
-      const l0 = x.lignes; let ok = 1;
-      while (x.g * 1.04 <= max + 1e-6) { x.g *= 1.04; const q = poser(1); if (q.tot > z.h || q.coupe || (x.lignes > l0 && !x.e.grandirLibre)) break; ok = x.g; }
+      const base = x.e.type === 'texte' ? (x.e.grandir || 1) : 1; if (base <= 1) continue;
+      const max = libre ? base * 1.45 : base, l0 = x.lignes; let ok = 1;
+      while (x.g * 1.04 <= max + 1e-6) { x.g *= 1.04; const q = poser(1); if (q.tot > z.h || q.coupe || (x.lignes > l0 + (libre ? 1 : 0) && !x.e.grandirLibre)) break; ok = x.g; }
       x.g = ok; r = poser(1);
     }
     let y = z.ancre === 'bas' ? z.y + z.h - r.tot : z.ancre === 'milieu' ? z.y + Math.max(0, (z.h - r.tot) / 2) : z.y;
+    if (z.ancre === 'haut' && libre && z.h - r.tot > z.h * 0.4) y = z.y + (z.h - r.tot) * 0.3;   // contenu court dans une grande zone : descendu vers le centre optique
     for (const [i, x] of actifs.entries()) {
       const e = x.e; if (i) y += e.ecart || 0;
       e.y = r2(y); e.h = r2(x.h); e.l = r2(x.l); if (e.type === 'texte') e.taille = x.t;
@@ -3410,7 +3424,7 @@
   /* Contenu d'un support : la fiche, traduite pour ce format et cette mise en page */
   function paramsSupport(F, format, layout, graine) {
     const disp = G.DISPOSITIFS[F.dispositif] || G.DISPOSITIFS.gip, f = G.FORMATS[format], t = (k) => versHtml(F[k] || '');
-    const texte = layout === 'points' && (F.points || '').trim() ? F.points : (layout === 'editorial' && (F.texteLong || '').trim() ? F.texteLong : F.texte);
+    const texte = (layout === 'points' || layout === 'etapes') && (F.points || '').trim() ? F.points : (layout === 'editorial' && (F.texteLong || '').trim() ? F.texteLong : F.texte);
     const p = { dispositif: F.dispositif, blocMarque: F.blocMarque, titre: t('titre'), sousTitre: t('sousTitre'), accroche: t('accroche'), texte: versHtml(texte || ''), date: t('date'), public: t('public'),
       lieu: t('lieu'), chiffres: t('chiffres'), programme: t('programme'), citation: t('citation'), auteur: t('auteur'),
       contact: F.contact ?? disp.contact, site: F.site ?? disp.site, qr: F.qr ?? disp.qr,
