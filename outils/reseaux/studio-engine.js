@@ -80,16 +80,18 @@ const FIT={r:1};   // plus forte réduction subie par un texte ajusté (1 = tail
 function fontParts(f){const m=/^(italic |oblique )?(?:(normal|bold|\d+) )?([\d.]+)px (.*)$/.exec(f);return m?{it:!!m[1],w:m[2]==='bold'?700:m[2]&&m[2]!=='normal'?+m[2]:400,s:+m[3],fam:m[4]}:null;}
 // Lignes d'un texte balisé : mots faits de morceaux de polices différentes. Police de base : ctx.font.
 // Un texte de titre (graisse 700 ou plus) qui porte des mots en gras passe en Medium, pour que les mots clés ressortent.
-function richLines(ctx,text,w){const base=ctx.font,P=fontParts(base),runs=MC().enRuns(text);const heavy=!!P&&P.w>=700&&runs.some(r=>r.b&&r.t.trim());
+function richLines(ctx,text,w){text=INS(text);const base=ctx.font,P=fontParts(base),runs=MC().enRuns(text);const heavy=!!P&&P.w>=700&&runs.some(r=>r.b&&r.t.trim());
  const fnt=r=>P?(((r.i||P.it)?'italic ':'')+(r.b?Math.max(800,P.w):heavy?500:P.w)+' '+P.s+'px '+P.fam):base;const memo={};
  const mw=(f,t)=>{const k=f+'|'+t;if(memo[k]==null){ctx.font=f;memo[k]=ctx.measureText(t).width;}return memo[k];};
  const paras=[[]];let word=null;
- for(const r of runs){const f=fnt(r);for(const part of r.t.split(/(\n|[^\S\n]+)/)){if(!part)continue;if(part==='\n'){word=null;paras.push([]);continue;}if(!part.trim()){word=null;continue;}
+ for(const r of runs){const f=fnt(r);for(const part of r.t.split(/(\n|[^\S\n\u00A0\u202F]+)/)){if(!part)continue;if(part==='\n'){word=null;paras.push([]);continue;}if(/^[^\S\u00A0\u202F]+$/.test(part)){word=null;continue;}
   if(!word){word={segs:[],w:0};paras[paras.length-1].push(word);}const sw=mw(f,part);word.segs.push({t:part,f,b:r.b,i:r.i,w:sw});word.w+=sw;}}
  ctx.font=base;const spw=ctx.measureText(' ').width;const out=[];
  for(const ws of paras){let line=[],lw=0;for(const wd of ws){const add=(line.length?spw:0)+wd.w;if(lw+add>w&&line.length){out.push({ws:line,w:lw});line=[wd];lw=wd.w;}else{line.push(wd);lw+=add;}}out.push({ws:line,w:lw});}
  while(out.length>1&&!out[out.length-1].ws.length)out.pop();out.spw=spw;return out;}
-function wrapT(ctx,text,w){if(hasMk(text)){const L=richLines(ctx,text,w);const res=L.map(l=>l.ws.map(x=>x.segs.map(g=>g.t).join('')).join(' '));res.ws=L.map(l=>l.w);return res;}const out=[];String(text||'').split('\n').forEach(p=>{const ws=p.split(/\s+/).filter(Boolean);let line='';ws.forEach(x=>{const t=line?line+' '+x:x;if(ctx.measureText(t).width>w&&line){out.push(line);line=x;}else line=t;});out.push(line);});while(out.length>1&&out[out.length-1]==='')out.pop();return out;}
+// espaces insécables (typographie française) : un « ! », un « ? » ou un « : » ne reste jamais seul en début de ligne
+const INS=t=>MC()&&MC().insecables?MC().insecables(t):t;
+function wrapT(ctx,text,w){text=INS(text);if(hasMk(text)){const L=richLines(ctx,text,w);const res=L.map(l=>l.ws.map(x=>x.segs.map(g=>g.t).join('')).join(' '));res.ws=L.map(l=>l.w);return res;}const out=[];String(text||'').split('\n').forEach(p=>{const ws=p.split(/[^\S\u00A0\u202F]+/).filter(Boolean);let line='';ws.forEach(x=>{const t=line?line+' '+x:x;if(ctx.measureText(t).width>w&&line){out.push(line);line=x;}else line=t;});out.push(line);});while(out.length>1&&out[out.length-1]==='')out.pop();return out;}
 function fitT(ctx,text,w,maxH,start,min,fam,wt,lh){for(let s=start;s>=min;s-=2){ctx.font=FF(fam,wt,s);const ls=wrapT(ctx,text,w);const ws=ls.ws||ls.map(l=>ctx.measureText(l).width);if(ls.length*s*lh<=maxH&&ws.every(x=>x<=w+0.5)){if(String(text||'').trim())FIT.r=Math.min(FIT.r,s/start);return s;}}if(String(text||'').trim())FIT.r=Math.min(FIT.r,min/start);return min;}
 function fitW(ctx,text,w,start,min,fam,wt){let s=start;ctx.font=FF(fam,wt,s);while(s>min&&ctx.measureText(text).width>w){s-=2;ctx.font=FF(fam,wt,s);}FIT.r=Math.min(FIT.r,s/start);return s;}
 function rr(ctx,x,y,w,h,r){r=Math.max(0,Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}

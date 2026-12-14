@@ -147,5 +147,23 @@
     return box.innerHTML;
   }
 
-  window.MotsCles = { analyser, baliser, enRuns, sans, aMarques, versHtml, html, retirer };
+  /* Typographie française : un signe ne reste jamais seul en début de ligne. L'espace devant ! ? : ; » % et
+     après « devient insécable, de même qu'entre un nombre et ce qui le suit (« 3 ans », « 12 h »), et devant un tiret
+     d'incise isolé. */
+  const RE_INS = [[/[ \t]+([!?:;»%€])/g, '\u00A0$1'], [/«[ \t]+/g, '«\u00A0'], [/(\d)[ \t]+(?=[\p{L}%€]{1,4}\b|\d{3}\b)/gu, '$1\u00A0'], [/[ \t]+([–—])(?=[ \t])/g, '\u00A0$1']];
+  function insecables(t) { let r = String(t == null ? '' : t); for (const [re, v] of RE_INS) r = r.replace(re, v); return r; }
+  /* Même chose dans un fragment HTML déjà affiché (nœuds de texte), sans toucher aux balises */
+  function insecablesDom(racine) {
+    if (!racine || typeof document === 'undefined') return;
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); const L = []; let n;
+    while ((n = w.nextNode())) L.push(n);
+    L.forEach((nd, i) => {
+      let v = insecables(nd.nodeValue);
+      // espace en fin de nœud suivie d'un signe au début du nœud suivant (« mot <b>!</b> »)
+      const s = L[i + 1]; if (/[ \t]$/.test(v) && s && /^[!?:;»%]/.test(s.nodeValue)) v = v.replace(/[ \t]+$/, '\u00A0');
+      if (v !== nd.nodeValue) nd.nodeValue = v;
+    });
+  }
+
+  window.MotsCles = { analyser, baliser, enRuns, sans, aMarques, versHtml, html, retirer, insecables, insecablesDom };
 })();

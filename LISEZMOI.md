@@ -233,6 +233,10 @@ ni alerte au service.
   verdict), Étapes (une ligne du texte = une étape numérotée), Citation sans photo, Question
   en paysage ; l'assistant les propose quand le titre finit par « ? », que le sous-titre
   commence par Vrai / Faux, que le texte compte plusieurs lignes ou qu'une citation est saisie.
+- Espaces insécables (`MotsCles.insecables` / `insecablesDom`, appliqués au rendu dans les deux
+  outils, pas dans le texte saisi) : avant `! ? : ; » % €`, après `«`, entre un nombre et une
+  unité courte ou un groupe de trois chiffres (« 14 h », « 93 % », « 1 200 »), avant un tiret
+  d'incise ; un signe de ponctuation ne se retrouve donc jamais seul en début de ligne.
 
 ## Vue tableau (espace administrateur)
 

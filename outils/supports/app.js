@@ -344,6 +344,7 @@
         if (avecLignes(e) || (interactif && etat.edition === e.id)) { c.innerHTML = htmlLignes(e); rafraichirLignes(c, e); }
         if (e.degrade) Object.assign(c.style, { backgroundImage: degradeCss(Array.isArray(e.degrade) ? { type: 'lineaire', angle: 90, arrets: [{ p: 0, c: e.degrade[0] }, { p: 1, c: e.degrade[1] }] } : e.degrade), webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
         c.querySelectorAll('span').forEach(stylerSpan);
+        if (!(interactif && etat.edition === e.id) && window.MotsCles) window.MotsCles.insecablesDom(c);   // espaces insécables : pas de « ! » ou de « : » seul en début de ligne
         if (e.relief) c.querySelectorAll('b, strong').forEach(x => { x.style.fontWeight = 800; });   // mots clés en relief : Extra-gras sur un titre en Medium
         c.querySelectorAll('mark').forEach(m => {
           if (e.accentStyle === 'surligne') Object.assign(m.style, { background: hex(e.accent || 'blanc'), color: hex(e.accentTexte || 'bleu'), padding: '0 .12em', webkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' });
