@@ -8,16 +8,17 @@ import {
   adminCourant, deconnecter, chargerDemandes, DEMO, roleDemo, choisirRoleDemo,
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, chargerUsagesOutils, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
-  changerMotDePasse
-} from "./session.js?v=20261211n";
-import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261211n";
+  changerMotDePasse, changerStatutDevis, chargerDevis, joindreDevis, modifierDevis, supprimerDevis, lienDevis,
+  verifierFichierDevis, DEVIS_TYPES
+} from "./session.js?v=20261215a";
+import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261215a";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
-} from "./publications-commun.js?v=20261211n";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211n";
-import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261211n";
-import { installerIndicateurs } from "./indicateurs-outils.js?v=20261211n";
+} from "./publications-commun.js?v=20261215a";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
+import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
+import { installerIndicateurs } from "./indicateurs-outils.js?v=20261215a";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -28,6 +29,14 @@ export const STATUTS = {
   diffusion:       { libelle: "Diffusion",         c: "#2E7D4F", f: "#E3F3E8", t: "#2E7D4F" },
   archivee:        { libelle: "Archivé",           c: "#8A8F9C", f: "#EEEFF3", t: "#5A5E67" }
 };
+// Statut des devis d'une demande (colonne « Devis » du tableau et fiche).
+export const DEVIS_STATUTS = {
+  non_demande: { libelle: "Non demandé", long: "Non demandé",       f: "#EEEFF3", t: "#5A5E67" },
+  en_attente:  { libelle: "En attente",  long: "En attente",        f: "#FDF0DC", t: "#8A4F00" },
+  recu:        { libelle: "Reçu",        long: "Reçu",              f: "#E3F3E8", t: "#2E7D4F" },
+  nc:          { libelle: "NC",          long: "NC (non concerné)", f: "#FFFFFF", t: "#5A5E67" }
+};
+const ORDRE_DEVIS = Object.keys(DEVIS_STATUTS);
 const AVIS = {
   en_attente:  { libelle: "en attente",  c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
   favorable:   { libelle: "favorable",   c: "#2E7D4F", f: "#E3F3E8", t: "#2E7D4F" },
@@ -72,7 +81,7 @@ const etat = {
   service: "",
   statuts: new Set(Object.keys(STATUTS)),
   vue: "bordprod",   // bordprod, calendrier, tableau, config (Production de communication) ou publications
-  t: { recherche: "", support: "", urgence: "", avis: "", du: "", au: "", tri: "echeance", sens: 1 },
+  t: { recherche: "", support: "", urgence: "", avis: "", devis: "", du: "", au: "", tri: "echeance", sens: 1 },
   ficheOuverte: null
 };
 const T_DEFAUT = JSON.stringify(etat.t);
@@ -227,7 +236,7 @@ function brancherCommandes() {
 
   $("t-service").addEventListener("change", e => { etat.service = e.target.value; rendre(); });
   $("t-recherche").addEventListener("input", e => { etat.t.recherche = e.target.value; rendre(); });
-  for (const k of ["support", "urgence", "avis", "du", "au"])
+  for (const k of ["support", "urgence", "avis", "devis", "du", "au"])
     $("t-" + k).addEventListener("change", e => { etat.t[k] = e.target.value; rendre(); });
   $("t-reinit").addEventListener("click", () => {
     etat.t = JSON.parse(T_DEFAUT); etat.service = ""; etat.statuts = new Set(Object.keys(STATUTS)); rendre();
@@ -593,7 +602,7 @@ function blocTexte(corps, titre, texte) {
   corps.append(b);
 }
 
-function ouvrirFiche(d) {
+function ouvrirFiche(d, options = {}) {
   etat.ficheOuverte = d.id;
   if (location.hash !== "#" + d.reference) history.replaceState(null, "", "#" + d.reference);
   $("volet-ref").textContent = d.reference;
@@ -648,6 +657,8 @@ function ouvrirFiche(d) {
   blocTexte(corps, "Éléments fournis", d.elements);
   blocTexte(corps, "Contraintes particulières", d.contraintes);
 
+  corps.append(blocDevis(d, options.devis));
+
   const suivi = el("div", "bloc");
   suivi.append(el("h4", null, "Suivi"), el("p", "aide", "Chargement de l'historique…"));
   corps.append(suivi);
@@ -657,7 +668,7 @@ function ouvrirFiche(d) {
 
   const v = $("volet");
   if (!v.open) v.showModal();
-  corps.scrollTop = 0;
+  corps.scrollTop = options.defilement || 0;
 }
 
 function blocAvis(d) {
@@ -820,6 +831,271 @@ function boutonEnvoi(texte) {
 const NATURES = { nouvelle_demande: "Nouvelle demande", arbitrage: "Demande d'arbitrage", refus: "Refus au demandeur", validation: "Validation au demandeur" };
 const ETATS_MAIL = { en_attente: "en attente d'envoi", envoye: "envoyé", erreur: "erreur d'envoi" };
 
+// ── Devis d'une demande : statut (Non demandé, En attente, Reçu, NC) et fichiers joints ──
+// Lecture et téléchargement pour tout administrateur ; changement de statut, ajout,
+// modification et retrait pour le chargé et le responsable (contrôlé aussi par Supabase).
+const peutGererDevis = () => etat.admin && etat.admin.role !== "lecteur";
+const fmtEuro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const ACCEPT_DEVIS = Object.keys(DEVIS_TYPES).map(e => "." + e).join(",") + "," + [...new Set(Object.values(DEVIS_TYPES))].join(",");
+
+function pastilleDevis(statut) {
+  const def = DEVIS_STATUTS[statut] || DEVIS_STATUTS.non_demande;
+  const ps = el("span", "pastille devis-" + (DEVIS_STATUTS[statut] ? statut : "non_demande"), def.libelle);
+  ps.style.background = def.f; ps.style.color = def.t;
+  ps.title = "Devis : " + def.long;
+  return ps;
+}
+
+// Fiche ouverte reconstruite sur place (défilement conservé), avec les devis déjà lus.
+function rafraichirFiche(id, devis) {
+  const n = etat.demandes.find(x => x.id === id);
+  if (n && etat.ficheOuverte === id && $("volet").open) ouvrirFiche(n, { defilement: $("volet-corps").scrollTop, devis });
+}
+
+function choixStatutDevis(d, dansFiche) {
+  const statut = DEVIS_STATUTS[d.devis_statut] ? d.devis_statut : "non_demande";
+  if (!peutGererDevis()) return pastilleDevis(statut);
+  const box = el("span", "devis-choix");
+  const sel = el("select", "choix-devis devis-" + statut);
+  sel.setAttribute("aria-label", "Statut du devis de la demande " + (d.reference || ""));
+  for (const [k, def] of Object.entries(DEVIS_STATUTS)) { const o = el("option", null, dansFiche ? def.long : def.libelle); o.value = k; sel.append(o); }
+  sel.value = statut;
+  const def = DEVIS_STATUTS[statut]; sel.style.backgroundColor = def.f; sel.style.color = def.t;
+  const msg = el("small", "devis-erreur"); msg.hidden = true; msg.setAttribute("role", "alert");
+  for (const t of ["click", "keydown", "mousedown"]) sel.addEventListener(t, e => e.stopPropagation());
+  sel.addEventListener("change", async () => {
+    sel.disabled = true; msg.hidden = true;
+    try {
+      await changerStatutDevis(d.id, sel.value);
+      await recharger();
+      rendre();
+      rafraichirFiche(d.id);
+    } catch (e) {
+      sel.value = statut; sel.disabled = false;
+      msg.textContent = e.message; msg.hidden = false;
+    }
+  });
+  box.append(sel, msg);
+  return box;
+}
+
+function tailleLisible(o) {
+  if (o < 1024) return o + " o";
+  if (o < 1048576) return Math.max(1, Math.round(o / 1024)) + " Ko";
+  return (Math.round(o / 1048576 * 10) / 10).toLocaleString("fr-FR") + " Mo";
+}
+function typeCourt(v) {
+  const ext = ((v.nom_fichier || "").match(/\.([A-Za-z0-9]+)$/) || [])[1] || "";
+  return { pdf: "PDF", png: "Image", jpg: "Image", jpeg: "Image", webp: "Image", doc: "Word", docx: "Word",
+           xls: "Excel", xlsx: "Excel", odt: "Texte", ods: "Tableur" }[ext.toLowerCase()] || "Fichier";
+}
+// Montant saisi en français (« 1 250,50 », « 450 € ») ; null si vide ; erreur si illisible.
+function lireMontant(texte) {
+  const t = String(texte || "").replace(/[\s  €]/g, "").replace(",", ".");
+  if (!t) return null;
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) throw new Error("Montant illisible : indiquez un nombre en euros, par exemple 1 250,50.");
+  return Number(t);
+}
+function champDevis(libelle, valeur, attrs = {}) {
+  const label = el("label", "champ-devis");
+  label.append(el("span", null, libelle));
+  const input = el("input"); input.type = "text"; input.value = valeur ?? ""; Object.assign(input, attrs);
+  label.append(input);
+  return { label, input };
+}
+
+async function ouvrirDevis(v, telecharger, erreur) {
+  erreur.hidden = true;
+  // Fenêtre ouverte tout de suite (sinon bloquée par le navigateur), adresse posée ensuite.
+  const w = telecharger ? null : window.open("", "_blank");
+  try {
+    const url = await lienDevis(v, telecharger);
+    if (telecharger) {
+      const a = el("a"); a.href = url; a.download = v.nom_fichier; a.rel = "noopener";
+      document.body.append(a); a.click(); a.remove();
+    } else if (w) {
+      w.opener = null; w.location.href = url;
+    } else {
+      const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+      document.body.append(a); a.click(); a.remove();
+    }
+  } catch (e) {
+    if (w) w.close();
+    erreur.textContent = e.message; erreur.hidden = false;
+  }
+}
+
+function blocDevis(d, devisLus) {
+  const b = el("div", "bloc devis-bloc");
+  const tete = el("div", "devis-tete");
+  const titre = el("h4", null, "Devis");
+  const statut = el("div", "devis-statut");
+  statut.append(el("span", null, "Statut"), choixStatutDevis(d, true));
+  tete.append(titre, statut);
+  b.append(tete);
+  const erreur = el("p", "alerte erreur"); erreur.hidden = true; erreur.setAttribute("role", "alert");
+  const liste = el("ul", "devis-liste");
+  b.append(liste, erreur);
+
+  const relire = async () => {
+    const devis = await chargerDevis(d.id);
+    await recharger();
+    rendre();
+    rafraichirFiche(d.id, devis);
+  };
+  const executer = async (bouton, fn) => {
+    erreur.hidden = true; bouton.disabled = true;
+    try { await fn(); } catch (e) { erreur.textContent = e.message; erreur.hidden = false; bouton.disabled = false; }
+  };
+
+  const remplir = devis => {
+    liste.replaceChildren();
+    titre.textContent = devis.length ? `Devis (${devis.length})` : "Devis";
+    if (!devis.length) liste.append(el("li", "aide devis-vide", "Aucun devis joint."));
+    for (const v of devis) {
+      const li = el("li", "devis-ligne");
+      const type = el("span", "devis-type", typeCourt(v));
+      const info = el("div", "devis-info");
+      const nom = el("button", "devis-nom", v.nom_fichier); nom.type = "button"; nom.title = "Ouvrir " + v.nom_fichier;
+      nom.addEventListener("click", () => ouvrirDevis(v, false, erreur));
+      info.append(nom);
+      const details = [v.fournisseur, v.montant != null ? fmtEuro.format(Number(v.montant)) + " TTC" : ""].filter(Boolean).join(" · ");
+      if (details) info.append(el("span", "devis-details", details));
+      info.append(el("span", "devis-meta", [tailleLisible(Number(v.taille)),
+        "joint le " + fmtHorodatage.format(new Date(v.ajoute_le)) + (v.ajoute_par ? " par " + v.ajoute_par : "")].join(" · ")));
+      const actions = el("div", "devis-actions");
+      const bOuvrir = el("button", "bouton secondaire petit", "Ouvrir"); bOuvrir.type = "button";
+      bOuvrir.addEventListener("click", () => ouvrirDevis(v, false, erreur));
+      const bTel = el("button", "bouton secondaire petit", "Télécharger"); bTel.type = "button";
+      bTel.addEventListener("click", () => ouvrirDevis(v, true, erreur));
+      actions.append(bOuvrir, bTel);
+      if (peutGererDevis()) {
+        const bMod = el("button", "bouton secondaire petit", "Modifier"); bMod.type = "button";
+        bMod.title = "Fournisseur et montant";
+        bMod.addEventListener("click", () => editerDevis(li, v));
+        const bSup = el("button", "bouton secondaire petit danger", "Retirer"); bSup.type = "button";
+        bSup.addEventListener("click", () => {
+          if (!confirm(`Retirer le devis « ${v.nom_fichier} » ? Le fichier est supprimé définitivement.`)) return;
+          executer(bSup, async () => {
+            const fichierReste = await supprimerDevis(v);
+            await relire();
+            if (fichierReste) {
+              const e2 = document.querySelector("#volet-corps .devis-bloc .alerte.erreur");
+              if (e2) { e2.textContent = "Devis retiré, mais le fichier n'a pas pu être effacé du stockage."; e2.hidden = false; }
+            }
+          });
+        });
+        actions.append(bMod, bSup);
+      }
+      li.append(type, info, actions);
+      liste.append(li);
+    }
+  };
+
+  const editerDevis = (li, v) => {
+    const f = el("form", "devis-edition"); f.noValidate = true;
+    const four = champDevis("Fournisseur", v.fournisseur || "", { maxLength: 120 });
+    const mont = champDevis("Montant TTC (€)", v.montant != null ? String(v.montant).replace(".", ",") : "", { inputMode: "decimal", maxLength: 16 });
+    const ok = el("button", "bouton petit", "Enregistrer"); ok.type = "submit";
+    const annuler = el("button", "bouton secondaire petit", "Annuler"); annuler.type = "button";
+    annuler.addEventListener("click", () => relire().catch(e => { erreur.textContent = e.message; erreur.hidden = false; }));
+    const btns = el("div", "devis-actions"); btns.append(ok, annuler);
+    f.append(el("strong", "devis-edition-nom", v.nom_fichier), four.label, mont.label, btns);
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      executer(ok, async () => {
+        const montant = lireMontant(mont.input.value);
+        await modifierDevis(v.id, { fournisseur: four.input.value.trim(), montant });
+        await relire();
+      });
+    });
+    li.replaceChildren(f);
+    four.input.focus();
+  };
+
+  if (devisLus) remplir(devisLus);
+  else {
+    liste.append(el("li", "aide", "Chargement des devis…"));
+    chargerDevis(d.id).then(remplir).catch(e => {
+      liste.replaceChildren(el("li", "aide", "Devis indisponibles : " + e.message));
+    });
+  }
+
+  if (peutGererDevis()) b.append(formulaireAjoutDevis(d, relire));
+  return b;
+}
+
+function formulaireAjoutDevis(d, relire) {
+  const f = el("form", "devis-ajout"); f.noValidate = true;
+  const zone = el("label", "devis-depot");
+  const input = el("input"); input.type = "file"; input.multiple = true; input.accept = ACCEPT_DEVIS;
+  const texte = el("span", "devis-depot-texte", "Choisir un ou plusieurs fichiers, ou les déposer ici");
+  zone.append(input, texte, el("small", null, "PDF, image (PNG, JPEG, WebP), Word, Excel ou OpenDocument · 10 Mo au plus par fichier"));
+  const choisis = el("ul", "devis-choisis"); choisis.hidden = true;
+  const four = champDevis("Fournisseur (facultatif)", "", { maxLength: 120 });
+  const mont = champDevis("Montant TTC en € (facultatif)", "", { inputMode: "decimal", maxLength: 16 });
+  const ligneChamps = el("div", "devis-champs"); ligneChamps.append(four.label, mont.label);
+  const noteMulti = el("p", "aide"); noteMulti.hidden = true;
+  noteMulti.textContent = "Plusieurs fichiers : fournisseur et montant se précisent ensuite pour chacun (bouton Modifier).";
+  const erreur = el("p", "alerte erreur"); erreur.hidden = true; erreur.setAttribute("role", "alert");
+  const bouton = el("button", "bouton petit", "Joindre"); bouton.type = "submit"; bouton.disabled = true;
+
+  const majChoix = () => {
+    const fichiers = [...input.files];
+    choisis.replaceChildren(); erreur.hidden = true;
+    let valides = 0;
+    for (const fi of fichiers) {
+      const li = el("li");
+      try { verifierFichierDevis(fi); li.textContent = `${fi.name} (${tailleLisible(fi.size)})`; valides++; }
+      catch (e) { li.className = "refuse"; li.textContent = e.message; }
+      choisis.append(li);
+    }
+    choisis.hidden = !fichiers.length;
+    const multi = fichiers.length > 1;
+    four.input.disabled = mont.input.disabled = multi;
+    if (multi) { four.input.value = ""; mont.input.value = ""; }
+    noteMulti.hidden = !multi;
+    bouton.disabled = !valides;
+    bouton.textContent = valides > 1 ? `Joindre les ${valides} fichiers` : "Joindre";
+  };
+  input.addEventListener("change", majChoix);
+  zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("survol"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("survol"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); zone.classList.remove("survol");
+    if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; majChoix(); }
+  });
+
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    erreur.hidden = true;
+    const fichiers = [...input.files].filter(fi => { try { verifierFichierDevis(fi); return true; } catch (x) { return false; } });
+    if (!fichiers.length) return;
+    let montant = null;
+    try { montant = fichiers.length === 1 ? lireMontant(mont.input.value) : null; }
+    catch (x) { erreur.textContent = x.message; erreur.hidden = false; return; }
+    const details = fichiers.length === 1 ? { fournisseur: four.input.value.trim(), montant } : {};
+    bouton.disabled = true; input.disabled = true;
+    const echecs = [];
+    for (let i = 0; i < fichiers.length; i++) {
+      bouton.textContent = fichiers.length > 1 ? `Envoi ${i + 1} sur ${fichiers.length}…` : "Envoi…";
+      try { await joindreDevis(d.id, fichiers[i], details); }
+      catch (x) { echecs.push(x.message); }
+    }
+    try { await relire(); } catch (x) { echecs.push(x.message); }
+    if (echecs.length) {
+      // La fiche a été reconstruite : message affiché dans le nouveau formulaire.
+      const e2 = document.querySelector("#volet-corps .devis-ajout .alerte.erreur") || erreur;
+      e2.textContent = (echecs.length === fichiers.length ? "Aucun devis n'a été joint. " : `${fichiers.length - echecs.length} devis joint(s), ${echecs.length} en échec. `) + echecs.join(" ");
+      e2.hidden = false;
+      bouton.disabled = false; input.disabled = false; bouton.textContent = "Joindre";
+    }
+  });
+
+  f.append(el("h4", "sous", "Joindre un devis"), zone, choisis, ligneChamps, noteMulti, erreur, bouton);
+  return f;
+}
+
 function remplirSuivi(bloc, s) {
   bloc.replaceChildren(el("h4", null, "Suivi"));
   const ol = el("ol", "journal");
@@ -870,6 +1146,7 @@ const COLONNES = [
   { id: "supports", libelle: "Supports", val: texteSupports, triable: false },
   { id: "echeance", libelle: "Échéance", val: d => d.echeance || "" },
   { id: "statut", libelle: "Étape", val: d => ORDRE_STATUTS.indexOf(d.statut) },
+  { id: "devis", libelle: "Devis", val: d => ORDRE_DEVIS.indexOf(d.devis_statut || "non_demande") },
   { id: "depose_le", libelle: "Dépôt", val: d => d.depose_le || "" },
   { id: "avis", libelle: "Avis", val: d => ORDRE_AVIS[d.avis_resp] * 3 + ORDRE_AVIS[d.avis_charge] }
 ];
@@ -880,6 +1157,7 @@ function filtresTableau(d, ignorerStatut) {
   if (etat.service && d.service !== etat.service) return false;
   if (t.support && !(d.supports || []).includes(t.support)) return false;
   if (t.urgence && d.urgence !== t.urgence) return false;
+  if (t.devis && (d.devis_statut || "non_demande") !== t.devis) return false;
   if (t.avis === "moi" && !aTraiter(d)) return false;
   if (t.avis === "arbitrage" && aTraiter(d) !== "arbitrage") return false;
   if (t.avis === "en_cours" && d.decision) return false;
@@ -909,7 +1187,7 @@ function rendreTableau() {
   const t = etat.t;
   $("t-service").value = etat.service;
   if ($("t-recherche").value !== t.recherche) $("t-recherche").value = t.recherche;
-  for (const k of ["support", "urgence", "avis", "du", "au"]) $("t-" + k).value = t[k];
+  for (const k of ["support", "urgence", "avis", "devis", "du", "au"]) $("t-" + k).value = t[k];
   for (const k of ["support", "avis"]) if ($("t-" + k).value !== t[k]) { t[k] = ""; $("t-" + k).value = ""; }
   rendreLegende($("t-legende"), s => etat.demandes.filter(d => d.statut === s && filtresTableau(d, true)).length);
 
@@ -959,6 +1237,7 @@ function rendreTableau() {
     }
     r.append(ech);
     const st = el("td"); st.append(pastilleStatut(d.statut)); r.append(st);
+    const dv = el("td", "devis-cel"); dv.append(choixStatutDevis(d)); r.append(dv);
     r.append(el("td", "date", d.depose_le ? fmtCourtParis.format(new Date(d.depose_le)) : ""));
     const av = el("td", "avis-cel");
     av.append(pastilleAvis("Responsable", d.avis_resp), pastilleAvis("Chargé", d.avis_charge));
@@ -980,6 +1259,7 @@ function exporterCsv() {
     ["Avis du responsable", d => lib(d.avis_resp)], ["Motif du responsable", d => d.avis_resp_motif],
     ["Avis du chargé", d => lib(d.avis_charge)], ["Commentaires du chargé", d => d.avis_charge_motif],
     ["Décision", d => d.decision === "validee" ? "validée" : d.decision === "refusee" ? "refusée" : ""],
+    ["Devis", d => (DEVIS_STATUTS[d.devis_statut] || DEVIS_STATUTS.non_demande).long],
     ["Objet", d => d.objet], ["Service", d => d.service], ["Dispositif", d => d.dispositif],
     ["Demandeur", d => d.demandeur_nom], ["Courriel", d => d.demandeur_email],
     ["Supports", texteSupports], ["Diffusion", d => (d.diffusion || []).join(", ")],

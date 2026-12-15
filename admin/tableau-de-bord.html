@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/gip.css?v=20261211n">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261211n">
-<link rel="stylesheet" href="../assets/css/indicateurs-outils.css?v=20261211n">
+<link rel="stylesheet" href="../assets/css/gip.css?v=20261215a">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261215a">
+<link rel="stylesheet" href="../assets/css/indicateurs-outils.css?v=20261215a">
 </head>
 <body class="attente">
 
@@ -127,6 +127,9 @@
         </label>
         <label class="t-champ"><span>Urgence</span>
           <select id="t-urgence"><option value="">Toutes</option><option>Urgente</option><option>Normale</option></select>
+        </label>
+        <label class="t-champ"><span>Devis</span>
+          <select id="t-devis"><option value="">Tous</option><option value="non_demande">Non demandé</option><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="nc">NC (non concerné)</option></select>
         </label>
         <label class="t-champ"><span>Échéance du</span>
           <input type="date" id="t-du">
@@ -271,7 +274,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261211n"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261215a"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>

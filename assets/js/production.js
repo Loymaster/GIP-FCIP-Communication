@@ -2,9 +2,9 @@
 // configuration (formulaire public et modèles des mails du circuit).
 // Les textes saisis sont insérés par textContent ou value uniquement.
 
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261211n";
-import { chargerConfiguration, enregistrerConfiguration } from "./session.js?v=20261211n";
-import { MODELES, VARIABLES, remplir } from "./configuration-defaut.js?v=20261211n";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
+import { chargerConfiguration, enregistrerConfiguration } from "./session.js?v=20261215a";
+import { MODELES, VARIABLES, remplir } from "./configuration-defaut.js?v=20261215a";
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; };
