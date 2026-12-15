@@ -15,7 +15,7 @@ export const OUTILS = {
   synthesia:    { nom: "Demande de vidéo Synthesia", court: "Vidéo Synthesia",      c: "#C0392B" },
   mailing:      { nom: "Atelier mailing", court: "Atelier mailing",                 c: "#154194" },
   reseaux:      { nom: "Studio visuels réseaux sociaux", court: "Visuels réseaux",  c: "#5BC1DC" },
-  supports:     { nom: "Atelier supports imprimés", court: "Supports imprimés",       c: "#3D6BC4" },
+  supports:     { nom: "Créateur de support de communication", court: "Supports de communication",       c: "#3D6BC4" },
   carte:        { nom: "Cartes de l'académie", court: "Cartes",            c: "#2E7D4F" },
   publications: { nom: "Calendrier des publications", court: "Calendrier publications",     c: "#7B4FA8" },
   annuaire:     { nom: "Annuaire", court: "Annuaire",                        c: "#1F6E85" }

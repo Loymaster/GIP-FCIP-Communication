@@ -1,4 +1,4 @@
-/* Atelier visuels GIP FCIP : moteur d'édition, contrôles de charte et exports. */
+/* Créateur de support de communication (GIP FCIP) : moteur d'édition, contrôles de charte et exports. */
 (function () {
   'use strict';
 
@@ -1387,6 +1387,8 @@
     date: ['Date ou échéance', false, 'jeudi 12 mars 2026 · 14 h'], lieu: ['Lieu', false, 'Lycée, salle, ville'], public: ['Publics', false],
     chiffres: ['Chiffres clés (un par ligne)', true, '93 % | de satisfaction'], programme: ['Programme (une étape par ligne)', true, '9 h 30 | Accueil'],
     citation: ['Témoignage', true, 'Une ou deux phrases, à la première personne.'], auteur: ['Auteur du témoignage', true, 'Prénom Nom, fonction'],
+    edito: ['Édito (page 2 du catalogue)', true, 'Le mot du directeur ou de la directrice, en quelques phrases.'],
+    inscription: ['S’inscrire (infos pratiques)', true], financement: ['Financer sa formation (infos pratiques)', true], accessibilite: ['Accessibilité et handicap (infos pratiques)', true],
     contact: ['Coordonnées', true], site: ['Site web', false] };
   /* Contenus qui ouvrent des mises en page dédiées (chiffres clés, programme, témoignage, date) */
   const contenuDe = (p) => {
@@ -1394,7 +1396,7 @@
     // contenus reconnus pour les mises en page reprises des visuels réseaux
     if (/\?\s*$/.test(tb('titre'))) r.push('question');
     if (/^(vrai|faux)\b/i.test(tb('sousTitre'))) r.push('vraifaux');
-    const lt = GEN.lignesHtml(p && p.texte).map(h => texteBrut(h).trim()); if (lt.length >= 2 && lt.length <= 6 && lt.every(t => t.length <= 90)) r.push('etapes');   // lignes courtes : des étapes
+    const lt = GEN.lignesHtml(p && p.texte).map(h => texteBrut(h).trim()); if ((lt.length >= 2 && lt.length <= 6 && lt.every(t => t.length <= 90)) || GEN.lignesHtml(p && p.etapes).length >= 2) r.push('etapes');   // lignes courtes : des étapes
     return r;
   };
   const CHAMP_PAR_NOM = { 'Titre': 'titre', 'Sous-titre': 'sousTitre', 'Accroche': 'accroche', 'Texte': 'texte', 'Texte 1': 'texte', 'Infos': 'texte', 'Date': 'date', 'Publics': 'public', 'Coordonnées': 'contact', 'Site': 'site' };
@@ -1403,6 +1405,83 @@
   const sansEnveloppe = (e) => (e.enveloppe === 'mark' ? (e.html || '').replace(/^<mark>/, '').replace(/<\/mark>$/, '') : (e.html || ''));
   const avecEnveloppe = (e, h) => (e.enveloppe === 'mark' ? '<mark>' + h + '</mark>' : h);
 
+  /* ----- Fiche produit et catalogue : champs d'une formation, rangés par thème ----- */
+  const CHAMPS_FORMATION = [
+    ['L’essentiel', [
+      ['titre', 'Intitulé de la formation', false, 'Construire son projet d’évolution professionnelle', 70],
+      ['sousTitre', 'Accroche : une question ou une promesse', false, 'Vous souhaitez évoluer ou vous reconvertir ?', 90],
+      ['texte', 'Présentation', true, 'Deux ou trois phrases : à qui s’adresse la formation, ce qu’elle apporte.', 320],
+      ['objectifs', 'Objectifs : un par ligne, avec un verbe d’action', true, 'Identifier ses compétences et ses atouts\nDéfinir un plan d’action réaliste'],
+      ['domaine', 'Domaine (rubrique du catalogue)', false, 'Accompagnement, Numérique, Langues…', 40],
+      ['reference', 'Référence : code, RNCP, CPF (facultatif)', false, 'RNCP 12345 · Code CPF 000', 60]]],
+    ['Informations clés', [
+      ['duree', 'Durée', false, '35 heures en collectif + 3 heures d’entretien', 60],
+      ['date', 'Dates ou calendrier', false, 'Du 12 mars au 9 avril 2026, les jeudis', 70],
+      ['public', 'Public visé', false, 'Salariés souhaitant évoluer ou se reconvertir', 80],
+      ['prerequis', 'Prérequis', false, 'Aucun prérequis', 80],
+      ['lieu', 'Lieu', false, 'Reims, ou à distance', 60],
+      ['modalite', 'Modalités : présentiel, distanciel, effectif', false, 'Présentiel · groupe de 8 à 12 personnes', 80],
+      ['tarif', 'Tarif et prise en charge', false, '1 200 € · éligible au CPF', 60],
+      ['validation', 'Validation : diplôme, certificat, attestation', false, 'Attestation de fin de formation', 80],
+      ['accessibilite', 'Accessibilité et handicap', true, 'Un référent handicap pour toute question et toute adaptation', 140]]],
+    ['Programme', [
+      ['modules', 'Programme : un module par ligne', true, 'Semaine 1 · jour 1 | Comprendre les enjeux ; Identifier ses motivations\nSemaine 1 · jour 2 | Faire le bilan de son parcours ; Repérer ses compétences'],
+      ['methodes', 'Méthodes pédagogiques', true, 'Apports théoriques, ateliers, mises en situation', 200],
+      ['evaluation', 'Évaluation', true, 'Évaluation des acquis en fin de formation', 160]]],
+    ['Inscription', [
+      ['inscription', 'Comment s’inscrire ?', true, 'Contactez-nous pour connaître les prochaines sessions.', 200],
+      ['financement', 'Financement (facultatif)', true, 'CPF, plan de développement des compétences, Transitions Pro…', 200]]]
+  ];
+  const AIDE_MODULES = 'Une ligne par module : l’intitulé, une barre verticale « | », puis les contenus séparés par des points-virgules. Exemple : « Jour 1 | Comprendre les enjeux ; Identifier ses motivations ».';
+  /* Formulaire d'une formation. F : objet des valeurs (HTML) ; changer(cle, html) à chaque saisie. o.ouverts : thèmes ouverts. */
+  function formulaireFormation(F, changer, o) {
+    o = o || {};
+    return el('div', { class: 'form-formation' }, CHAMPS_FORMATION.filter(([, L]) => L.some(([k]) => !(o.sans || []).includes(k))).map(([theme, L], it) => el('details', { class: 'theme-formation', open: (o.ouverts ? o.ouverts.includes(it) : it < 2) || null },
+      el('summary', {}, theme),
+      L.filter(([k]) => !(o.sans || []).includes(k)).map(([k, lib, multi, ex, max]) => {
+        const idc = 'ff-' + k + '-' + Math.random().toString(36).slice(2, 7);
+        const i = el(multi ? 'textarea' : 'input', Object.assign({ id: idc, placeholder: ex }, multi ? { rows: k === 'modules' || k === 'objectifs' ? 5 : 3 } : { type: 'text' }));
+        i.value = texteBrut(F[k] || '');
+        const cpt = max ? el('small', { class: 'compteur', 'aria-live': 'polite' }) : null;
+        const maj = () => { if (!cpt) return; const n = i.value.length; cpt.textContent = `${n} / ${max} caractères conseillés`; cpt.classList.toggle('trop', n > max); }; maj();
+        i.addEventListener('input', () => { maj(); changer(k, i.value.trim() ? versHtml(i.value) : ''); });
+        return el('div', { class: 'champ' }, el('label', { for: idc }, lib), i, k === 'modules' ? el('small', { class: 'note' }, AIDE_MODULES) : null, cpt);
+      }))));
+  }
+  /* Panneau de gauche d'une fiche produit : tous les champs, la page se recompose à la saisie */
+  function panneauFiche(d) {
+    const actuel = recolter(d); let memo = false, t = 0;
+    const changer = (k, h) => { if (!memo) { memoriser(); memo = true; } clearTimeout(t); t = setTimeout(() => { recomposer({ [k]: h }); sauverLocal(); clearTimeout(toutRendre.t); toutRendre.t = setTimeout(controler, 400); }, 380); };
+    return [formulaireFormation(actuel, changer, { sans: ['domaine'] }),
+      champCase('Recto verso : programme détaillé et modalités au verso', !!d.params.ficheRV, (on) => { memoriser(); recomposer({ ficheRV: on }); toutRendre(); }),
+      (() => { const m = GEN.modulesDe(actuel), n = m.ex ? 0 : m.L.length; return !d.params.ficheRV && n > 4 ? el('p', { class: 'note', role: 'note' }, `${n} modules sur une seule page : le recto verso est conseillé, pour que le programme reste lisible.`) : null; })()].filter(Boolean);
+  }
+  /* Panneau de gauche d'un catalogue : la liste des formations ; chacune s'ouvre dans une fenêtre */
+  function panneauCatalogue(d) {
+    const Fo = () => (d.params.formations = d.params.formations || []);
+    const majCat = (fn, page) => { memoriser(); const p = recolter(d); fn(p.formations = p.formations || []); recomposer({ formations: p.formations }); if (page !== undefined) etat.page = page; toutRendre(); };
+    const pageDe = (i) => 2 + i;   // couverture, sommaire, puis une page par formation
+    const lignes = Fo().map((F, i) => el('div', { class: 'ligne-partenaire ligne-formation' },
+      el('span', { class: 'nom', title: texteBrut(F.titre || '') }, (i + 1) + '. ' + (texteBrut(F.titre || '').trim() || 'Formation sans titre')),
+      el('button', { class: 'mini', title: 'Modifier cette formation', 'aria-label': 'Modifier la formation ' + (i + 1), onclick: () => fenetreFormation(i) }, '✎'),
+      el('button', { class: 'mini', title: 'Voir sa page', 'aria-label': 'Voir la page de la formation ' + (i + 1), onclick: () => { etat.page = pageDe(i); toutRendre(); const n = document.querySelectorAll('.feuille-ecran')[etat.page]; if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, '👁'),
+      el('button', { class: 'mini', title: 'Monter dans le catalogue', 'aria-label': 'Monter la formation ' + (i + 1), disabled: i === 0, onclick: () => majCat(L => { [L[i - 1], L[i]] = [L[i], L[i - 1]]; }) }, '↑'),
+      el('button', { class: 'mini', title: 'Dupliquer', 'aria-label': 'Dupliquer la formation ' + (i + 1), onclick: () => majCat(L => { L.splice(i + 1, 0, JSON.parse(JSON.stringify(L[i]))); }) }, '⧉'),
+      el('button', { class: 'mini', title: 'Retirer du catalogue', 'aria-label': 'Retirer la formation ' + (i + 1), onclick: () => { if (window.confirm('Retirer « ' + (texteBrut(F.titre || '').trim() || 'cette formation') + ' » du catalogue ?')) majCat(L => { L.splice(i, 1); }); } }, '✕')));
+    return [el('h2', { style: { marginTop: '14px' } }, 'Formations du catalogue'),
+      el('p', { class: 'note' }, `${Fo().length} formation${Fo().length > 1 ? 's' : ''}, une page chacune. Le sommaire, les numéros de page et les pages de notes (pour arriver à un multiple de 4 pages) suivent automatiquement.`),
+      el('div', { class: 'liste-partenaires' }, lignes),
+      el('div', { class: 'ligne-boutons' }, el('button', { class: 'btn plein', onclick: () => { majCat(L => { L.push({ domaine: (L[L.length - 1] || {}).domaine || '' }); }); fenetreFormation(Fo().length - 1); } }, '＋ Ajouter une formation'))];
+  }
+  function fenetreFormation(i) {
+    const d = etat.doc, F = (d.params.formations || [])[i]; if (!F) return;
+    let memo = false, t = 0;
+    const changer = (k, h) => { if (!memo) { memoriser(); memo = true; } F[k] = h; clearTimeout(t); t = setTimeout(() => { const p = recolter(d); p.formations[i] = Object.assign({}, p.formations[i], { [k]: h }); recomposer({ formations: p.formations }); etat.page = 2 + i; sauverLocal(); rendrePlan(); }, 450); };
+    const corps = el('div', {}, el('p', { class: 'note' }, 'Les modifications s’affichent sur la page de la formation au fur et à mesure. Les champs vides ne sont pas imprimés.'),
+      formulaireFormation(F, changer, { ouverts: [0, 1, 2, 3] }),
+      el('div', { class: 'pied-assistant' }, el('span'), el('button', { class: 'btn plein', onclick: () => { fen.close(); toutRendre(); } }, 'Terminé')));
+    ouvrirFenetre('Formation ' + (i + 1) + (texteBrut(F.titre || '').trim() ? ' · ' + texteBrut(F.titre).trim() : ''), corps);
+  }
   /* ----- Accordéons : chaque titre h2 (sauf .fixe) ouvre ou ferme sa partie ; l'état est retenu ----- */
   const ETAT_ACC = (() => { try { return JSON.parse(localStorage.getItem('atelier-accordeons') || '{}'); } catch (e) { return {}; } })();
   function accordeons(z, cle, defaut = () => true) {
@@ -1432,9 +1511,11 @@
     }
     /* ----- Mode simple : contenu ----- */
     p.append(el('h2', {}, 'Contenu'));
+    const tf = G.FORMATS[d.format].type, exclus = new Set(d.generation && tf === 'fiche' ? GEN.CHAMPS_FICHE : []);
+    if (d.generation && tf === 'fiche') p.append(...panneauFiche(d));
     // champs « structurels » : listes (chiffres, programme) et date découpée ; leur saisie recompose la page
     const structurel = (ch) => !!d.generation && d.pages.some(pg => pg.elements.some(e => e.gen && (e.liste === ch || e.derive === ch)));
-    const champs = Object.keys(CHAMPS).filter(ch => elementsDuChamp(ch).some(e => e.type === 'texte') || structurel(ch) || (ch === 'contact' && piedPossible(d)));
+    const champs = Object.keys(CHAMPS).filter(ch => !exclus.has(ch) && (elementsDuChamp(ch).some(e => e.type === 'texte') || structurel(ch) || (ch === 'contact' && piedPossible(d))));
     const actuel = d.generation ? recolter(d) : (d.params || {});
     for (const ch of champs) {
       const els = elementsDuChamp(ch).filter(e => e.type === 'texte'), [lib, multi, aide] = CHAMPS[ch], st = structurel(ch);
@@ -1462,6 +1543,7 @@
       p.append(el('div', { class: 'liste-textes' }, textes.map(e => el('button', { class: 'ligne-texte' + (etat.selection === e.id ? ' actif' : ''), onclick: () => selectionner(e.id, etat.page) }, texteBrut(e.html).replace(/\s+/g, ' ').slice(0, 46)))));
     }
 
+    if (d.generation && tf === 'catalogue') p.append(...panneauCatalogue(d));
     /* ----- Logos partenaires ----- */
     p.append(el('h2', { style: { marginTop: '14px' } }, 'Logos partenaires'),
       ...blocPartenaires(partenairesDe(d), { format: d.format, avant: memoriser, apres: appliquerPartenaires }));
@@ -1497,7 +1579,8 @@
       const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
       p.append(
         el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
-        puces('Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
+        puces(G.FORMATS[d.format].type === 'catalogue' ? 'Mise en page de la couverture' : 'Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
+        ...(G.FORMATS[d.format].type === 'catalogue' ? [puces('Mise en page des fiches', Object.fromEntries(Object.keys(GEN.COMPOS_FICHE).map(k => [k, GEN.LAYOUTS[k]])), v.fiche || 'f-bandeau', (k) => regenerer(Object.assign({}, v, { fiche: k })))] : []),
         puces('Couleurs de la charte', charte, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
         puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => regenerer(Object.assign({}, v, { degrade: k }))),
         puces('Mots clés en relief', { auto: { nom: 'Automatique', description: 'Les mots porteurs du titre et de la citation passent en gras ou en italique. Vos propres mises en gras (bouton G) sont respectées.' }, aucun: { nom: 'Aucun', description: 'Titre d’une seule graisse' } }, v.relief || 'auto', (k) => regenerer(Object.assign({}, v, { relief: k }))),
@@ -1509,7 +1592,7 @@
             el('span', { class: 'note' }, v.schema === 'libre' ? 'Les textes et l’accent sont ajustés pour rester lisibles.' : 'Choisissez une teinte : l’outil en déduit un jeu lisible.')),
           el('p', { class: 'note avert-hc' }, 'Hors charte : à réserver aux supports qui le justifient (partenaire, événement). Le bloc-marque, les logos, les marges et les contrastes restent contrôlés.')) : null,
         el('button', { class: 'btn', onclick: () => regenerer(Object.assign({}, v, { inv: !v.inv })) }, '⇄ Inverser photo et texte'),
-        champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k]) => k !== d.format).map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
+        G.FORMATS[d.format].type === 'catalogue' ? null : champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k, f]) => k !== d.format && f.type !== 'catalogue').map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     } else {
       p.append(el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
@@ -1555,6 +1638,7 @@
         if (e.type !== 'texte') { x.h = e.h; x.l = e.l; tot += e.h; continue; }
         x.t = Math.max(x.min, Math.floor(e.tailleBase * (e.grandirLibre ? Math.sqrt(s) : s) * x.g * 10) / 10);   // le texte courant est réduit moins vite que les titres
         n.style.fontSize = x.t + 'pt'; n.style.height = 'auto';
+        { const ct = n.querySelector('.contenu'); if (ct && ct.querySelector('.lp')) rafraichirLignes(ct, Object.assign({}, e, { taille: x.t })); }   // retraits et écarts des listes suivent la taille essayée
         if (e.ajuste) {
           n.style.width = 'max-content'; let w = n.getBoundingClientRect().width / PX + 0.4;
           // un cartouche un peu trop long est réduit pour rester sur une ligne, avant de passer sur deux
@@ -1629,7 +1713,7 @@
     const p = Object.assign({}, doc.params), vus = new Set(), listes = {}, dd = {};
     doc.pages.forEach((pg, ip) => { for (const e of pg.elements) {
       // listes (chiffres clés, programme) : relues ligne par ligne, sur la première page qui les affiche
-      if (e.gen && e.type === 'texte' && e.liste) { const L = listes[e.liste] = listes[e.liste] || { ip, rangs: [] }; if (L.ip === ip) { (L.rangs[e.rang] = L.rangs[e.rang] || {})[e.part] = e.html || ''; if (!e.exemple) L.reel = true; } continue; }
+      if (e.gen && e.type === 'texte' && e.liste) { const cle = (e.fo !== undefined && e.fo !== null ? 'fo' + e.fo + '.' : '') + e.liste, L = listes[cle] = listes[cle] || { ip, rangs: [], nom: e.liste }; if (L.ip === ip) { (L.rangs[e.rang] = L.rangs[e.rang] || {})[e.part] = e.html || ''; if (!e.exemple) L.reel = true; } continue; }
       // date découpée : un morceau corrigé sur le visuel met à jour le champ date
       if (e.gen && e.type === 'texte' && e.derive) { if (e.derive === 'date' && e.modifie && dd[e.part] === undefined) dd[e.part] = texteBrut(e.html).replace(/\s+/g, ' ').trim(); continue; }
       const ch = e.champ; if (!ch || vus.has(ch)) continue; vus.add(ch);
@@ -1637,15 +1721,25 @@
       else if (e.type === 'qr') p.qr = e.texte;
       else if (e.type === 'image') {
         const x = Object.assign({ photo: e.photo || null, src: e.src || null, nw: e.nw, nh: e.nh, detouree: imageDetouree(e) }, aFondu(e) ? { fondu: e.fondu } : {}), m = /^photo(\d)$/.exec(ch);
-        if (m) { p.photos = (p.photos || []).slice(); p.photos[+m[1] - 2] = x; } else p.photo = x;
+        if (/^(fo|lp)\d+\./.test(ch)) p[ch] = x;
+        else if (m) { p.photos = (p.photos || []).slice(); p.photos[+m[1] - 2] = x; } else p.photo = x;
       }
     } });
+    // champs préfixés : « fo3.titre » (formation 3 d'un catalogue), « lp2.texte » (page intérieure 2 d'un livret)
+    const tab = { fo: (p.formations || []).map(F => Object.assign({}, F)), lp: (p.livretContenus || []).map(x => Object.assign({}, x || {})) }, PREF_CH = /^(fo|lp)(\d+)\.(.+)$/;
+    const lire = (k) => { const m = PREF_CH.exec(k); return m ? (tab[m[1]][+m[2]] || {})[m[3]] : p[k]; };
+    const ecrire = (k, v) => { const m = PREF_CH.exec(k); if (!m) { p[k] = v; return; } if (m[1] === 'fo' && !tab.fo[+m[2]]) return; (tab[m[1]][+m[2]] = tab[m[1]][+m[2]] || {})[m[3]] = v; };
     for (const [k, L] of Object.entries(listes)) {
       if (!L.reel) continue;               // encore les exemples : rien à retenir
-      const P = GEN.LISTES[k].parts, un = (h) => String(h || '').replace(/<br\s*\/?>/gi, ' ').replace(/\|/g, '/').trim(), anciennes = GEN.lignesHtml(p[k]), lignes = [];
-      for (let i = 0; i < L.rangs.length; i++) { const r = L.rangs[i]; if (!r) { if (anciennes[i]) lignes.push(anciennes[i]); continue; } const a = un(r[P[0]]), b = un(r[P[1]]); if (a || b) lignes.push(a + ' | ' + b); }
-      p[k] = lignes.concat(anciennes.slice(L.rangs.length)).join('<br>');   // les lignes que la mise en page n'affiche pas sont gardées
+      // modules d'une fiche : les contenus, un par ligne sur le visuel, sont séparés par des points-virgules
+      const P = GEN.LISTES[L.nom].parts, sep = L.nom === 'modules' ? ' ; ' : ' ', un = (h, j) => String(h || '').replace(/<br\s*\/?>/gi, j ? sep : ' ').replace(/\|/g, '/').replace(/^( ; )+|( ; )+$/g, '').trim(), anciennes = GEN.lignesHtml(lire(k)), lignes = [];
+      for (let i = 0; i < L.rangs.length; i++) { const r = L.rangs[i]; if (!r) { if (anciennes[i]) lignes.push(anciennes[i]); continue; } const a = un(r[P[0]], 0), b = un(r[P[1]], 1); if (a || b) lignes.push(a + ' | ' + b); }
+      ecrire(k, lignes.concat(anciennes.slice(L.rangs.length)).join('<br>'));   // les lignes que la mise en page n'affiche pas sont gardées
     }
+    // champs des formations d'un catalogue (« fo3.titre ») : rangés dans p.formations
+    for (const k of Object.keys(p)) { if (!PREF_CH.test(k)) continue; ecrire(k, p[k]); delete p[k]; }
+    if (p.formations) p.formations = tab.fo;
+    if (tab.lp.length) p.livretContenus = Array.from(tab.lp, x => x || {});
     if (Object.keys(dd).length) {
       const d0 = GEN.dateDecoupee(p.date) || { sem: '', jour: '', mois: '', an: '', reste: '' };
       if (dd.mois !== undefined) { d0.mois = dd.mois; d0.an = ''; }
@@ -1728,7 +1822,7 @@
     const L = () => (P.partenaires = P.partenaires || []), f = G.FORMATS[o.format], changer = (fn) => { o.avant(); fn(); o.apres(); };
     const ajouter = (x) => changer(() => { L().push(x); });
     const lignes = L().map((x, i) => el('div', { class: 'ligne-partenaire' }, el('img', { src: x.src, alt: '' }), el('span', { class: 'nom' }, x.nom || 'Logo ' + (i + 1)),
-      el('button', { class: 'mini' + (x.principal ? ' actif' : ''), title: 'Partenaire principal ou co-émetteur : placé en bas à gauche. Les autres partenaires vont en bas à droite.', onclick: () => changer(() => { x.principal = !x.principal; }) }, x.principal ? '★' : '☆'),
+      el('button', { class: 'mini' + (x.principal ? ' actif' : ''), title: 'Partenaire principal ou co-émetteur : en bas à gauche, deux fois plus haut que les autres logos (charte de l’État). Les partenaires secondaires vont en bas à droite.', 'aria-label': (x.principal ? 'Ne plus faire de ce logo le partenaire principal' : 'Faire de ce logo le partenaire principal'), 'aria-pressed': x.principal ? 'true' : 'false', onclick: () => changer(() => { x.principal = !x.principal; }) }, x.principal ? '★' : '☆'),
       el('button', { class: 'mini', title: 'Avancer dans l’ordre', disabled: i === 0, onclick: () => changer(() => { const T = L(); [T[i - 1], T[i]] = [T[i], T[i - 1]]; }) }, '↑'),
       el('button', { class: 'mini', title: 'Remplacer ce logo par un autre fichier (même place, même rang)', onclick: () => importerFichier(async (info) => { const r = await reduireLogo(info); changer(() => { Object.assign(x, { src: r.src, nw: r.w, nh: r.h, nom: r.nom || x.nom }); }); }) }, '⟳'),
       el('button', { class: 'mini', title: 'Retirer ce logo', onclick: () => changer(() => { L().splice(i, 1); }) }, '✕')));
@@ -1739,7 +1833,8 @@
     if (L().length) {
       res.push(champSelect('Mention au-dessus des logos', Object.fromEntries(MENTIONS.map(m => [m, m || 'Aucune'])), MENTIONS.includes(texteBrut(P.partenairesMention || '')) ? texteBrut(P.partenairesMention || '') : '', (v) => changer(() => { P.partenairesMention = v; })),
         champSelect('Alignement', { charte: 'Charte de l’État : principaux à gauche, autres à droite', gauche: 'Tous à gauche', centre: 'Tous centrés', droite: 'Tous à droite' }, P.partenairesAlign || 'charte', (v) => changer(() => { P.partenairesAlign = v; })));
-      if (f && f.type === 'rv') res.push(champSelect('Page', { recto: 'Recto', verso: 'Verso' }, P.partenairesPage === 'verso' ? 'verso' : 'recto', (v) => changer(() => { P.partenairesPage = v; })));
+      if (f && (f.type === 'rv' || (f.type === 'fiche' && P.ficheRV))) res.push(champSelect('Page', { recto: 'Recto', verso: 'Verso' }, P.partenairesPage === 'verso' ? 'verso' : 'recto', (v) => changer(() => { P.partenairesPage = v; })));
+      if (f && (f.type === 'livret' || f.type === 'catalogue')) res.push(champSelect('Page', { dos: 'Dos (quatrième de couverture)', couverture: 'Couverture' }, P.partenairesPage === 'couverture' ? 'couverture' : 'dos', (v) => changer(() => { P.partenairesPage = v; })));
       if (f && f.type === 'depliant') res.push(champSelect('Page', { dos: 'Dos du dépliant', couverture: 'Couverture' }, P.partenairesPage === 'couverture' ? 'couverture' : 'dos', (v) => changer(() => { P.partenairesPage = v; })));
     }
     return res;
@@ -1747,14 +1842,15 @@
 
   /* ----- Logos partenaires placés automatiquement (charte de l'État, p. 36 à 39) -----
      Visuel issu de la création guidée : la liste est dans d.params et la page se recompose (bande blanche en pied).
-     Autre visuel : la liste est dans d.partenaires ; les logos sont posés en zone basse, dans les marges de sécurité,
-     principaux ou co-émetteurs en bas à gauche, autres en bas à droite, jamais plus hauts que 55 % du bloc-marque. */
+     Autre visuel : la liste est dans d.partenaires ; les logos sont posés en zone basse sur une bande blanche,
+     partenaire principal ou co-émetteur en bas à gauche (4X de haut), autres en bas à droite (2X), X étant la hauteur
+     du drapeau Marianne du bloc-marque (voir dispositionPartenaires dans generateur.js). */
   const partenairesDe = (d) => d.generation ? (d.params = d.params || {}) : d;
   function idsPartenaires(P) { (P.partenaires = P.partenaires || []).forEach(x => { if (!x.id) x.id = 'pa' + Math.random().toString(36).slice(2, 9); }); }
   function appliquerPartenaires() {
     const d = etat.doc, P = partenairesDe(d); idsPartenaires(P);
     if (!d.generation) placerPartenairesLibres(d);
-    else if (!placerDansBande(d)) {   // première bande ou dernière retirée : la page se recompose pour faire / rendre la place
+    else {   // la bande se recompose : sa hauteur dépend du partenaire principal (6X) ou non (4X)
       if (d.pages.some(pg => pg.elements.some(e => e.gen && e.touche)) && !window.confirm(listePart(P).length
         ? 'Pour accueillir les logos partenaires, la page se recompose : une bande blanche est créée en bas et les éléments que vous avez déplacés à la main reprennent leur place (les textes sont gardés). Continuer ?'
         : 'Sans logo partenaire, la page se recompose pour récupérer la place de la bande : les éléments que vous avez déplacés à la main reprennent leur place (les textes sont gardés). Continuer ?')) { annuler(); return; }
@@ -1763,86 +1859,38 @@
     toutRendre();
   }
   const listePart = (P) => (P.partenaires || []).filter(x => x && x.src && x.nw > 0 && x.nh > 0);
-  /* Pose les logos dans une zone { x, l, yHaut, yBas } d'une page ; renvoie les éléments créés */
-  function poserPartenaires(d, P, zone, marque, forcer) {
+  /* Logos partenaires d'un visuel hors création guidée : mêmes règles que le générateur (charte de l'État, page
+     « Opérateurs et entités servicielles » : secondaires 2X à droite, principal 4X à gauche, X autour), en millimètres.
+     X est tiré du bloc-marque posé sur le visuel. */
+  function geometriePartenaires(d, P, larg, forcer) {
     const f = G.FORMATS[d.format], k = f.k || 1, L = listePart(P);
     const bm = d.pages.flatMap(x => x.elements).find(e => e.type === 'logo' && e.role === 'blocmarque');
-    const lbm = bm ? bm.l : Math.max(22, 20.2 / k) * k, hbm = bm ? dimsLogo(bm).h : lbm / 1.15, zp = REGLES.zoneProtection * lbm;
+    const hbm = bm ? dimsLogo(bm).h : Math.max(22, 20.2 / k) * k / 1.15, X = GEN.XBLOC * hbm;
     const al = forcer || (['gauche', 'centre', 'droite'].includes(P.partenairesAlign) ? P.partenairesAlign : 'charte');
-    const mention = texteBrut(P.partenairesMention || '').trim(), hM = mention ? Math.max(4.5, 3.6 * k) : 0, entre = 1.5 * k;
-    const hDispo = zone.yBas - zone.yHaut - hM;
-    const hL = Math.min(0.55 * hbm, 11 * k, f.h * 0.12), g0 = Math.max(2 * zp, 0.6 * hL), larg = zone.l;
-    const it = L.map(x => { const a = x.nw / x.nh, h = hL * Math.min(1, Math.sqrt(2 / a)); return { x, h, l: h * a, pr: al === 'charte' && !!x.principal }; }).sort((a, b) => (b.pr ? 1 : 0) - (a.pr ? 1 : 0));
-    const total = (R) => R.reduce((t, i) => t + i.l, 0) + g0 * (R.length - 1) + (R.some(i => i.pr) && R.some(i => !i.pr) ? g0 : 0);
-    let rangs = [it];
-    if (it.length >= 4 && total(it) > larg * 1.25 && hDispo > 2 * hL * 0.6) { let m = null; for (let i = 1; i < it.length; i++) { const v = Math.max(total(it.slice(0, i)), total(it.slice(i))); if (!m || v < m.v) m = { v, i }; } rangs = [it.slice(0, m.i), it.slice(m.i)]; }
-    const hBesoin = rangs.length * hL + (rangs.length - 1) * entre;
-    const sc = Math.min(1, larg / Math.max(...rangs.map(total)), hDispo > 0 ? hDispo / hBesoin : 1), g = g0 * sc, hR = hL * sc;
-    const r2 = (v) => Math.round(v * 100) / 100, els = [];
-    let y = zone.yHaut + hM + Math.max(0, (hDispo - (rangs.length * hR + (rangs.length - 1) * entre)) / 2);
-    if (mention) els.push(FB.T(Object.assign({ x: r2(zone.x), y: r2(y - hM), l: r2(larg), h: r2(hM), taille: 7, graisse: 500, couleur: 'gris-texte', valign: 'middle', align: al === 'gauche' ? 'left' : al === 'centre' ? 'center' : 'right', html: P.partenairesMention, nom: 'Mention partenaires', champ: 'partenairesMention' }, marque)));
-    let num = 0;
-    for (const R of rangs) {
-      const largeur = (Q) => Q.reduce((t, i) => t + i.l * sc, 0) + g * Math.max(0, Q.length - 1);
-      const poser = (Q, x) => { for (const i of Q) { const l = i.l * sc, h = i.h * sc; els.push(FB.LOGO(Object.assign({ role: 'partenaire', verrou: false, pid: i.x.id, x: r2(x), y: r2(y + (hR - h) / 2), l: r2(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (++num) }, marque))); x += l + g; } };
-      const Pr = R.filter(i => i.pr), A = R.filter(i => !i.pr);
-      if (al === 'gauche') poser(R, zone.x); else if (al === 'centre') poser(R, zone.x + (larg - largeur(R)) / 2);
-      else { poser(Pr, zone.x); poser(A, zone.x + larg - largeur(A)); }
-      y += hR + entre;
-    }
-    return els;
+    const mention = texteBrut(P.partenairesMention || '').trim(), hM = mention ? Math.max(4.5, 3.6 * k) : 0;
+    const D = GEN.dispositionPartenaires(L, { X, al, larg });
+    return { X, al, D, mention, hM, hLogos: (hM ? hM + 0.5 * X : 0) + D.hC, bas: Math.max(X, REGLES.margeSecurite) };
   }
-  /* Visuel de la création guidée qui a déjà sa bande : seuls les logos (et la mention) sont reposés, le reste de la page ne bouge pas */
-  function placerDansBande(d) {
-    const P = partenairesDe(d), L = listePart(P); if (!L.length) return false;
-    const f = G.FORMATS[d.format], k = f.k || 1, estPart = (e) => (e.type === 'logo' && e.role === 'partenaire') || e.champ === 'partenairesMention';
-    let ip = d.pages.findIndex(pg => pg.elements.some(e => e.gen && e.nom === 'Bande des partenaires'));
-    if (ip >= 0) {
-      const pg = d.pages[ip], bande = pg.elements.find(e => e.gen && e.nom === 'Bande des partenaires'), filet = pg.elements.find(e => e.gen && e.nom === 'Filet des partenaires');
-      const dans = (e) => e.y >= bande.y - 0.5 && e.y < bande.y + bande.h && e !== bande && e !== filet;
-      const ancien = pg.elements.filter(e => dans(e) && estPart(e));
-      const autres = pg.elements.filter(e => dans(e) && !ancien.includes(e) && !e.cache);   // coordonnées et QR code des bandes communes
-      // bornes horizontales : le filet, sinon la bande ramenée au format fini (elle déborde dans les fonds perdus) moins les marges
-      const x0 = filet ? filet.x : Math.max(bande.x, 0) + 9 * k, xMax = filet ? filet.x + filet.l : Math.min(bande.x + bande.l, f.l) - 9 * k;
-      const xG = autres.length ? Math.max(...autres.map(e => e.x + (e.l || 0))) + 4 * k : x0;
-      // bornes verticales : celles des logos en place (la hauteur de la rangée ne change pas), sinon celles de la bande
-      const vieux = ancien.filter(e => e.type === 'logo'), men = ancien.find(e => e.champ === 'partenairesMention');
-      const yHaut = vieux.length ? (men ? men.y : Math.min(...vieux.map(e => e.y))) : (filet ? filet.y : bande.y) + 4 * k;
-      const yBas = vieux.length ? Math.max(...vieux.map(e => e.y + dimsLogo(e).h)) : Math.min(bande.y + bande.h, f.h + 5) - 5 - Math.max(6, 5 / k + 1.5) * k;
-      const els = poserPartenaires(d, P, { x: xG, l: xMax - xG, yHaut, yBas }, { gen: true }, autres.length ? 'droite' : null);
-      pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
-    } else {
-      // logos déjà posés sans bande (pied de page, mise en page retouchée) : on les reprend là où ils sont, dans la même hauteur
-      ip = d.pages.findIndex(pg => pg.elements.some(e => e.type === 'logo' && e.role === 'partenaire' && !e.cache)); if (ip < 0) return false;
-      const pg = d.pages[ip], ancien = pg.elements.filter(estPart), logos = ancien.filter(e => e.type === 'logo');
-      const B = logos.map(e => ({ x: e.x, y: e.y, x2: e.x + e.l, y2: e.y + dimsLogo(e).h }));
-      const yH = Math.min(...B.map(b => b.y)), yB = Math.max(...B.map(b => b.y2)), lx = Math.min(...B.map(b => b.x)), rx = Math.max(...B.map(b => b.x2));
-      const mx = Math.max(REGLES.margeSecurite + 3, 9 * k);
-      // voisins sur la même hauteur (coordonnées, QR code) qui bornent la zone ; les fonds qui couvrent les logos ne comptent pas
-      const voisins = pg.elements.filter(e => !ancien.includes(e) && !e.cache && e.type !== 'forme' && e.type !== 'vecteur' && e.type !== 'image' && e.y < yB && e.y + (e.type === 'logo' ? dimsLogo(e).h : (e.h || 0)) > yH);
-      const gauche = voisins.filter(e => e.x + (e.l || 0) <= lx + 0.5), droite = voisins.filter(e => e.x >= rx - 0.5);
-      const xG = gauche.length ? Math.max(...gauche.map(e => e.x + (e.l || 0))) + 4 * k : mx, xD = droite.length ? Math.min(...droite.map(e => e.x)) - 4 * k : f.l - mx;
-      const mention = ancien.find(e => e.champ === 'partenairesMention');
-      const els = poserPartenaires(d, P, { x: xG, l: Math.max(xD - xG, rx - lx), yHaut: mention ? mention.y : yH, yBas: yB }, { gen: true });
-      pg.elements = pg.elements.filter(e => !ancien.includes(e)).concat(els);
-    }
-    d.params.partenaires = P.partenaires; d.sigPied = GEN.signaturePied(recolter(d));
-    return true;
+  function poserPartenaires(d, P, zone, marque, Gm) {
+    const r2 = (v) => Math.round(v * 100) / 100, els = [];
+    let y = zone.yHaut;
+    if (Gm.mention) { els.push(FB.T(Object.assign({ x: r2(zone.x), y: r2(y), l: r2(zone.l), h: r2(Gm.hM), taille: 7, graisse: 500, couleur: 'gris-texte', valign: 'middle', align: Gm.al === 'gauche' ? 'left' : Gm.al === 'centre' ? 'center' : 'right', html: P.partenairesMention, nom: 'Mention partenaires', champ: 'partenairesMention' }, marque))); y += Gm.hM + 0.5 * Gm.X; }
+    Gm.D.logos.forEach((i, n) => els.push(FB.LOGO(Object.assign({ role: 'partenaire', verrou: false, pid: i.x.id, principal: !!i.pr, x: r2(zone.x + i.x0), y: r2(y + i.y0), l: r2(i.l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || (i.pr ? 'Partenaire principal' : 'Logo partenaire ' + (n + 1)) }, marque))));
+    return els;
   }
   function placerPartenairesLibres(d) {
     d.pages.forEach(pg => { pg.elements = pg.elements.filter(e => !e.autoPart); });
     const P = d; if (!listePart(P).length) return;
     const f = G.FORMATS[d.format], k = f.k || 1, n = d.pages.length;
     const ip = n > 1 && (P.partenairesPage === 'verso' || P.partenairesPage === 'dos' || (f.type === 'depliant' && P.partenairesPage !== 'couverture')) ? n - 1 : 0;
-    const mx = Math.max(REGLES.margeSecurite + 3, 9 * k), bas = Math.max(REGLES.margeSecurite + 4, Math.max(6, 5 / k + 1.5) * k);
-    const bm = d.pages.flatMap(x => x.elements).find(e => e.type === 'logo' && e.role === 'blocmarque');
-    const hL = Math.min(0.55 * (bm ? dimsLogo(bm).h : 20), 11 * k, f.h * 0.12), mention = texteBrut(P.partenairesMention || '').trim();
-    const hZone = hL * (listePart(P).length >= 4 ? 2 : 1) + (mention ? Math.max(4.5, 3.6 * k) + 1 : 0) + 2, yHaut = f.h - bas - hZone, r2 = (v) => Math.round(v * 100) / 100;
-    const bandeTop = yHaut - 4 * k;
+    // marges latérales : celles du bloc-marque (les logos s'alignent sur lui et sur le bord droit du logo de l'opérateur)
+    const bm = d.pages[0].elements.find(e => e.type === 'logo' && e.role === 'blocmarque');
+    const mx = Math.max(REGLES.margeSecurite + 3, bm ? bm.x : 9 * k), Gm = geometriePartenaires(d, P, f.l - 2 * mx);
+    const r2 = (v) => Math.round(v * 100) / 100, bandeTop = f.h - Gm.bas - Gm.hLogos - Gm.X;
     // bande blanche sur toute la largeur (fonds perdus compris) : les logos restent sur un fond clair et uni
     d.pages[ip].elements.push(FB.F({ x: -5, y: r2(bandeTop), l: f.l + 10, h: r2(f.h - bandeTop + 5), fond: 'blanc', verrou: true, autoPart: true, nom: 'Bande des partenaires' }),
       FB.F({ x: r2(mx), y: r2(bandeTop), l: r2(f.l - 2 * mx), h: 0.3, fond: 'bleu-pale', verrou: true, autoPart: true, nom: 'Filet des partenaires' }),
-      ...poserPartenaires(d, P, { x: mx, l: f.l - 2 * mx, yHaut, yBas: f.h - bas }, { autoPart: true }));
+      ...poserPartenaires(d, P, { x: mx, l: f.l - 2 * mx, yHaut: bandeTop + Gm.X }, { autoPart: true }, Gm));
   }
   /* Un logo partenaire retiré de la page (Suppr, couper) sort aussi de la liste, sinon il reviendrait au prochain placement */
   function oublierPartenaires(elements) {
@@ -2536,101 +2584,263 @@
     dabm: { titre: 'Faites le point sur votre parcours', sousTitre: 'Bilans et mobilités professionnelles', texte: 'Le DABM vous accompagne dans votre bilan de compétences et votre projet d’évolution professionnelle.' },
     pei: { titre: 'Partez vous former en Europe', sousTitre: 'Mobilités et projets européens', texte: 'Le pôle Europe et international accompagne les mobilités des apprenants et des personnels.' }
   };
-  function assistant() {
+  /* Cas d'usage : un point de départ pour le contenu. Les champs déjà saisis ne sont jamais écrasés ;
+     les textes d'exemple sont à remplacer (les chiffres « 00 » signalent une valeur à fournir). */
+  const USAGES = [
+    { id: 'dispositif', picto: '📣', nom: 'Présenter un dispositif', detail: 'Une offre, un service et ses atouts', f: (ex) => ({ titre: ex.titre, sousTitre: ex.sousTitre, texte: ex.texte, chiffres: ex.chiffres || '' }) },
+    { id: 'formation', picto: '🎓', nom: 'Promouvoir une formation', detail: 'Une session, ses dates, son public. Pour le détail, choisissez le support « Fiche produit ».', f: () => ({ titre: 'Intitulé de la formation', sousTitre: 'Prochaine session : avril 2026', texte: 'À qui s’adresse la formation, ce qu’elle apporte, comment s’inscrire.', public: 'Salariés · Demandeurs d’emploi', date: 'Du 12 mars au 9 avril 2026', lieu: 'Reims, ou à distance' }) },
+    { id: 'reunion', picto: '🗓️', nom: 'Réunion d’information', detail: 'Date, lieu, déroulé de la réunion', f: () => ({ titre: 'Réunion d’information', sousTitre: 'Découvrez nos parcours de formation', texte: 'Une heure pour comprendre les parcours, les financements et les démarches. Entrée libre.', date: 'Mercredi 18 mars 2026 · 14 h', lieu: 'Salle, établissement, ville', programme: '14 h | Accueil\n14 h 15 | Présentation des parcours\n15 h | Questions et inscriptions' }) },
+    { id: 'portes', picto: '🚪', nom: 'Portes ouvertes ou salon', detail: 'Un événement grand public', f: () => ({ titre: 'Journée portes ouvertes', sousTitre: 'Rencontrez nos équipes et nos apprentis', accroche: 'On vous attend !', texte: 'Visitez les ateliers, échangez avec les formateurs et les apprentis, renseignez-vous sur l’alternance.', date: 'Samedi 14 mars 2026 · 9 h – 13 h', lieu: 'Établissement, ville' }) },
+    { id: 'invitation', picto: '✉️', nom: 'Invitation officielle', detail: 'Signature, inauguration, remise de diplômes', f: () => ({ titre: 'Remise des diplômes', sousTitre: 'Vous êtes cordialement invités', texte: 'Le GIP FCIP de l’académie de Reims a le plaisir de vous convier à la cérémonie de remise des diplômes.', date: 'Jeudi 2 juillet 2026 · 17 h 30', lieu: 'Salle, établissement, ville', programme: '17 h 30 | Accueil\n18 h | Discours et remise des diplômes\n19 h | Verre de l’amitié' }) },
+    { id: 'recrutement', picto: '🤝', nom: 'Recruter', detail: 'Formateurs, apprentis, entreprises', f: () => ({ titre: 'Devenez formateur', sousTitre: 'Rejoignez le réseau des GRETA', texte: 'Vous avez une expertise ? Transmettez-la à des adultes en formation, à temps plein ou en vacations.', etapes: 'Je postule | J’envoie mon CV et ma lettre de motivation\nJe rencontre l’équipe | Un entretien pour faire connaissance\nJe démarre | Avec un accompagnement à la prise de poste' }) },
+    { id: 'parcours', picto: '🪜', nom: 'Expliquer un parcours', detail: 'Les étapes d’une démarche', f: () => ({ titre: 'La VAE en quatre étapes', sousTitre: 'Votre expérience vaut un diplôme', texte: 'Je m’informe\nJe constitue mon dossier\nJe suis accompagné\nJe passe devant le jury', etapes: 'Je m’informe | Une réunion d’information et un premier entretien\nJe constitue mon dossier | Je décris mes activités et mes compétences\nJe suis accompagné | Un conseiller m’aide à préparer le jury\nJe passe devant le jury | J’obtiens tout ou partie du diplôme' }) },
+    { id: 'chiffres', picto: '📊', nom: 'Chiffres clés, bilan', detail: 'Résultats d’une année ou d’une action', f: (ex) => ({ titre: 'L’année en chiffres', sousTitre: 'Bilan 2025', texte: 'Précisez la période et la source des chiffres.', chiffres: ex.chiffres || '00 | personnes accompagnées\n00 % | de satisfaction\n00 % | de réussite' }) },
+    { id: 'temoignage', picto: '💬', nom: 'Témoignage', detail: 'La parole d’un apprenant ou d’un partenaire', f: () => ({ titre: 'Ils en parlent', sousTitre: 'Paroles d’apprenants', citation: 'Grâce à cette formation, j’ai trouvé ma voie et un emploi qui me plaît.', auteur: 'Prénom Nom, formation suivie' }) },
+    { id: 'question', picto: '❓', nom: 'Question, vrai ou faux', detail: 'Lever une idée reçue', f: () => ({ titre: 'L’apprentissage, seulement pour les jeunes ?', sousTitre: 'Faux : il est ouvert jusqu’à 29 ans révolus, et sans limite d’âge dans certains cas.', texte: '' }) },
+    { id: 'info', picto: '📌', nom: 'Information courte, vœux', detail: 'Nouveauté, fermeture, vœux', f: () => ({ titre: 'Meilleurs vœux', sousTitre: 'pour 2027', accroche: 'Belle année à tous', texte: 'Toute l’équipe vous souhaite une excellente année.' }) },
+    { id: 'libre', picto: '✏️', nom: 'Autre chose', detail: 'Je pars d’un contenu neutre', f: (ex) => ({ titre: ex.titre, sousTitre: ex.sousTitre, texte: ex.texte }) }
+  ];
+  const CLES_USAGE = ['titre', 'sousTitre', 'accroche', 'texte', 'date', 'lieu', 'public', 'chiffres', 'programme', 'citation', 'auteur', 'etapes'];
+  /* Textes propres à une page de livret, selon son modèle : [clé, libellé, plusieurs lignes, exemple] */
+  const CHAMPS_PAGE_LIVRET = {
+    edito: [['texte', 'Texte de l’édito', true, 'Le mot du directeur ou de la directrice, en quelques paragraphes.'], ['signature', 'Signature : prénom, nom, puis fonction', true, 'Prénom Nom\nFonction']],
+    texte: [['rubrique', 'Titre de la page', false, 'Qui sommes-nous ?'], ['chapo', 'Chapô : deux lignes qui résument la page', true, ''], ['texte', 'Texte', true, 'Une idée par paragraphe.'], ['points', 'Encadré : un point par ligne', true, 'Un point à retenir']],
+    'texte-photo': [['rubrique', 'Titre de la page', false, 'Nos missions'], ['texte', 'Texte', true, '']],
+    chiffres: [['rubrique', 'Titre de la page', false, 'Chiffres clés'], ['texte', 'Commentaire des chiffres', true, 'Période, source, évolution']],
+    programme: [['rubrique', 'Titre de la page', false, 'Programme']],
+    photos: [['rubrique', 'Titre de la page', false, 'En images'], ['texte', 'Légende', true, 'Lieu, action, personnes photographiées']],
+    temoignage: [],
+    points: [['rubrique', 'Titre de la page', false, 'Nos atouts'], ['points', 'Points clés : un par ligne', true, 'Un atout, en une ligne'], ['message', 'Message à retenir', false, 'Un message à retenir']],
+    ouverture: [['titre', 'Titre de la partie', false, 'Partie 1 · Nos formations'], ['texte', 'Introduction', true, 'Une phrase qui annonce la partie.']],
+    etapes: [['rubrique', 'Titre de la page', false, 'Les étapes'], ['etapes', 'Étapes : une par ligne, « étape | précision »', true, 'Je prends contact | Un conseiller répond à mes questions']],
+    faq: [['rubrique', 'Titre de la page', false, 'Questions-réponses'], ['faq', 'Questions : une par ligne, « question | réponse »', true, 'Qui peut en bénéficier ? | Précisez le public concerné.']],
+    infos: [['rubrique', 'Titre de la page', false, 'Infos pratiques'], ['texte', 'Horaires, accès, inscription, financement', true, '']]
+  };
+  const NOTE_PAGE_LIVRET = { chiffres: 'Les chiffres viennent de la rubrique « Chiffres clés » plus bas.', programme: 'Le déroulé vient de la rubrique « Programme » plus bas.', temoignage: 'La citation vient de la rubrique « Témoignage » plus bas.', 'texte-photo': 'La photo se choisit à l’étape suivante ou sur la page.', photos: 'Les photos se changent ensuite sur la page (double-clic).' };
+  const TYPES_LONGS = ['livret', 'catalogue', 'fiche', 'depliant'];
+  function assistant(depart) {
     terminerEdition();
-    const d = etat.doc, ex0 = EXEMPLES[d ? d.dispositif : 'gip'] || EXEMPLES.gip;
-    const w = { etape: 0, format: 'affiche-A3', dispositif: d ? d.dispositif : 'gip', blocMarque: BLOC_RF,
+    const d = etat.doc, ex0 = EXEMPLES[d ? d.dispositif : 'gip'] || EXEMPLES.gip, an = new Date().getFullYear();
+    const w = { mode: depart === 'unique' ? 'unique' : null, etape: 0, format: 'affiche-A3', usage: 'dispositif', dispositif: d ? d.dispositif : 'gip', blocMarque: BLOC_RF,
       titre: ex0.titre, sousTitre: ex0.sousTitre, accroche: 'Des solutions pour votre avenir', texte: ex0.texte, date: '', public: 'Apprentis · Entreprises · Lycées',
-      lieu: '', chiffres: ex0.chiffres || '', programme: '', citation: '', auteur: '', livretPages: 8,
+      lieu: '', chiffres: ex0.chiffres || '', programme: '', citation: '', auteur: '', etapes: '', publics: '', secteurs: '', edito: '', inscription: '', financement: '', accessibilite: '',
+      livretPages: 8, livretPlan: null, livretContenus: [], F: {}, ficheRV: null, formations: [{}, {}],
       contact: null, site: null, qr: null, photo: null, partenaires: [], partenairesMention: '', partenairesAlign: 'charte', partenairesPage: null, images: (d && d.images ? d.images.slice() : []), graine: Date.now() % 100000, docs: null, choix: 0, touche: {} };
-    const ETAPES = ['Support', 'Identité', 'Message', 'Image', 'Style'];
+    const NOMS = { support: 'Support', objet: 'Objet', identite: 'Identité', contenu: 'Contenu', image: 'Image', propositions: 'Propositions' };
+    const fw = () => G.FORMATS[w.format], typ = () => fw().type;
+    const etapes = () => ['support', ...(['fiche', 'catalogue'].includes(typ()) ? [] : ['objet']), 'identite', 'contenu', 'image', 'propositions'];
+    const etapeId = () => etapes()[Math.min(w.etape, etapes().length - 1)];
     const corps = el('div', { class: 'assistant' });
     const disp = () => G.DISPOSITIFS[w.dispositif] || G.DISPOSITIFS.gip;
-    const params = () => ({ dispositif: w.dispositif, blocMarque: w.blocMarque, titre: versHtml(w.titre), sousTitre: versHtml(w.sousTitre), accroche: versHtml(w.accroche), texte: versHtml(w.texte),
-      date: versHtml(w.date), public: versHtml(w.public), lieu: versHtml(w.lieu), chiffres: versHtml(w.chiffres), programme: versHtml(w.programme), citation: versHtml(w.citation), auteur: versHtml(w.auteur), livretPages: w.livretPages,
-      contact: w.contact ?? disp().contact, site: w.site ?? disp().site, qr: w.qr ?? disp().qr,
-      partenaires: w.partenaires, partenairesMention: w.partenairesMention, partenairesAlign: w.partenairesAlign, partenairesPage: w.partenairesPage,
-      photo: w.photo || { photo: GEN.photoParDefaut(w.dispositif, w.graine), detouree: true } });
-    const champ = (cle, lib, aide, multi, max) => {
-      const i = el(multi ? 'textarea' : 'input', multi ? { rows: 3 } : { type: 'text' }); i.value = w[cle] ?? '';
-      const cpt = el('small', { class: 'compteur' }, '');
-      const maj = () => { const n = i.value.length; cpt.textContent = max ? `${n} / ${max} caractères conseillés` : ''; cpt.classList.toggle('trop', !!max && n > max); }; maj();
-      i.addEventListener('input', () => { w[cle] = i.value; w.touche[cle] = true; w.docs = null; maj(); });
-      return el('label', { class: 'champ' }, el('span', {}, lib), i, el('small', { class: 'note' }, aide, ' '), cpt);
+    const html = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, versHtml(v)]));
+    const nbModules = () => GEN.lignesHtml(w.F.modules || '').length;
+    const ficheRV = () => (w.ficheRV === null ? nbModules() > 4 : w.ficheRV);
+    const planL = () => GEN.planLivret({ livretPages: w.livretPages, livretPlan: w.livretPlan });
+    const params = () => {
+      const p = { dispositif: w.dispositif, blocMarque: w.blocMarque, livretPages: w.livretPages,
+        contact: w.contact ?? disp().contact, site: w.site ?? disp().site, qr: w.qr ?? disp().qr,
+        partenaires: w.partenaires, partenairesMention: w.partenairesMention, partenairesAlign: w.partenairesAlign, partenairesPage: w.partenairesPage,
+        photo: w.photo || { photo: GEN.photoParDefaut(w.dispositif, w.graine), detouree: true } };
+      for (const k of ['titre', 'sousTitre', 'accroche', 'texte', 'date', 'public', 'lieu', 'chiffres', 'programme', 'citation', 'auteur', 'etapes', 'publics', 'secteurs', 'edito', 'inscription', 'financement', 'accessibilite']) p[k] = versHtml(w[k] || '');
+      if (typ() === 'livret') {
+        p.livretPlan = planL(); p.livretContenus = planL().map((t, i) => html(w.livretContenus[i]));
+        for (const C of p.livretContenus) if (C.signature) { const [a, ...r] = C.signature.split('<br>'); C.signature = a + (r.length ? '<br><span data-g="400">' + r.join('<br>') + '</span>' : ''); }   // fonction en graisse normale, comme l'exemple
+      }
+      if (typ() === 'fiche') { for (const k of ['titre', 'sousTitre', 'texte', 'date', 'public', 'lieu']) p[k] = ''; Object.assign(p, w.F); p.ficheRV = ficheRV(); }
+      if (typ() === 'catalogue') p.formations = w.formations.map(F => Object.assign({}, F));
+      return p;
     };
-    const cartes = (options, courant, cb, classe = '') => el('div', { class: 'cartes ' + classe }, options.map(o => el('button', { class: 'carte' + (o.id === courant ? ' actif' : ''), onclick: () => { cb(o.id); rendre(); } }, o.visuel || null, el('b', {}, o.nom), o.detail ? el('small', {}, o.detail) : null)));
+    /* Champ de saisie : libellé relié (for / id), aide et compteur annoncés aux lecteurs d'écran */
+    const champLibre = (obj, cle, lib, aide, multi, max, o = {}) => {
+      const idc = 'as-' + cle.replace(/\W/g, '') + '-' + Math.random().toString(36).slice(2, 7);
+      const i = el(multi ? 'textarea' : 'input', Object.assign({ id: idc }, multi ? { rows: o.lignes || 3 } : { type: 'text' }, o.exemple ? { placeholder: o.exemple } : {}, aide ? { 'aria-describedby': idc + '-aide' } : {}));
+      i.value = obj[cle] ?? '';
+      const cpt = max ? el('small', { class: 'compteur', 'aria-live': 'polite' }, '') : null;
+      const maj = () => { if (!cpt) return; const n = i.value.length; cpt.textContent = `${n} / ${max} caractères conseillés`; cpt.classList.toggle('trop', n > max); }; maj();
+      i.addEventListener('input', () => { obj[cle] = i.value; if (obj === w) w.touche[cle] = true; w.docs = null; maj(); if (o.apres) o.apres(i.value); });
+      return el('div', { class: 'champ' }, el('label', { for: idc }, lib), i, aide ? el('small', { class: 'note', id: idc + '-aide' }, aide) : null, cpt);
+    };
+    const champ = (cle, lib, aide, multi, max, o) => champLibre(w, cle, lib, aide, multi, max, o);
+    const groupe = (titre, ...enfants) => el('section', { class: 'groupe-contenu' }, el('h4', {}, titre), ...enfants.flat().filter(Boolean));
+    const plus = (titre, ouvert, ...enfants) => el('details', { class: 'plus-contenus', open: ouvert || null }, el('summary', {}, titre), ...enfants.flat().filter(Boolean));
+    const rempli = (...cles) => cles.some(k => String(w[k] || '').trim());
+    const cartes = (options, courant, cb, classe = '') => el('div', { class: 'cartes ' + classe, role: 'group' }, options.map(o => el('button', { type: 'button', class: 'carte' + (o.id === courant ? ' actif' : ''), 'aria-pressed': String(o.id === courant), onclick: () => { cb(o.id); rendre(); } }, o.visuel || null, el('b', {}, o.nom), o.detail ? el('small', {}, o.detail) : null)));
     const genererDocs = () => {
       const p = params(), vs = GEN.proposer(6, w.graine, [], { hors: horsCharte(), format: w.format, contenu: contenuDe(p) });
       w.docs = vs.map(v => docGenere(w.format, JSON.parse(JSON.stringify(p)), v, w.images)); w.choix = Math.min(w.choix, w.docs.length - 1);
     };
-    function etape() {
-      if (w.etape === 0) {
-        const groupes = {};
-        for (const [id, f] of Object.entries(G.FORMATS)) (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push({ id, nom: f.court || f.nom, detail: f.detail, visuel: pictoFormat(f) });
-        return el('div', {}, el('h4', {}, 'Quel support voulez-vous créer ?'),
-          Object.entries(groupes).flatMap(([g, L]) => [el('h5', { class: 'groupe-formats' }, g), cartes(L, w.format, v => { w.format = v; w.docs = null; }, 'formats')]),
-          G.FORMATS[w.format].type === 'livret' ? el('div', { class: 'choix-livret' }, champSelect('Nombre de pages du livret', { 4: '4 pages (une feuille pliée)', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(w.livretPages), (v) => { w.livretPages = +v; w.docs = null; }),
-            el('p', { class: 'note' }, 'Couverture, pages intérieures et dos sont créés d’un coup. Le modèle de chaque page (édito, texte, chiffres clés, programme, photos, témoignage…) se choisit ensuite dans le panneau de gauche.')) : null,
-          el('p', { class: 'note' }, 'Les fonds perdus (5 mm) et la zone de sécurité sont gérés automatiquement pour les imprimés. Un visuel créé pourra ensuite être décliné dans un autre format. Pour repartir d’un de vos supports existants, fermez cette fenêtre et utilisez « Mes supports ».'));
+    const appliquerUsage = (id) => {
+      const u = USAGES.find(x => x.id === id) || USAGES[0], v = u.f(EXEMPLES[w.dispositif] || EXEMPLES.gip);
+      w.usage = u.id; w.docs = null;
+      for (const k of CLES_USAGE) if (!w.touche[k]) w[k] = v[k] ?? (k === 'accroche' ? 'Des solutions pour votre avenir' : k === 'public' ? 'Apprentis · Entreprises · Lycées' : '');
+    };
+    const coordonnees = () => {
+      if (w.contact === null) w.contact = disp().contact; if (w.site === null) w.site = disp().site; if (w.qr === null) w.qr = disp().qr;
+      return [champ('contact', 'Coordonnées', 'Reprises du dispositif choisi, modifiables.', true), champ('site', 'Site web', ''), champ('qr', 'Adresse du QR code', 'Le QR code est créé automatiquement. Testez-le avec un téléphone avant impression.')];
+    };
+    const message = (o = {}) => [
+      champ('titre', o.titre || 'Titre', o.aideTitre || (o.sobre ? 'Court et direct : 3 à 6 mots.' : 'Court et direct : 3 à 6 mots. Une question finissant par « ? » ouvre la mise en page « Question ».'), false, o.maxTitre || 40),
+      champ('sousTitre', 'Sous-titre', o.sobre ? 'Précise le titre en une ligne.' : 'Précise le titre en une ligne. Commencer par « Vrai » ou « Faux » ouvre la mise en page « Vrai ou faux ».', false, 70),
+      o.sansAccroche ? null : champ('accroche', 'Accroche manuscrite (facultatif)', 'Phrase d’ambiance, en écriture manuscrite.', false, 40),
+      o.sansTexte ? null : champ('texte', o.texte || 'Texte de présentation', o.aideTexte || (o.sobre ? 'Deux ou trois phrases.' : 'Deux ou trois phrases. Quelques lignes courtes, une idée par ligne, ouvrent la mise en page « Étapes ».'), true, o.maxTexte || 240)];
+    const dateLieu = () => [champ('date', 'Date ou échéance (facultatif)', 'Exemple : « jeudi 12 mars 2026 · 14 h ». Ouvre les mises en page « Date » et « Rendez-vous ».', false, 34), champ('lieu', 'Lieu (facultatif)', 'Affiché avec la date et dans les programmes.', false, 50)];
+    const chiffres = (n) => champ('chiffres', 'Chiffres clés', `Un par ligne, valeur puis libellé : « 93 % | de satisfaction »${n ? ` (${n} au plus)` : ''}. Indiquez la source et l’année.`, true);
+    const programme = () => champ('programme', 'Programme', 'Une étape par ligne, heure puis intitulé : « 9 h 30 | Accueil ».', true);
+    const temoignage = () => [champ('citation', 'Témoignage', 'Une ou deux phrases, à la première personne, avec l’accord de la personne.', true, 220), champ('auteur', 'Auteur du témoignage', 'Prénom, nom, fonction ou formation suivie.', false, 60)];
+    const etapesC = () => champ('etapes', 'Étapes d’un parcours', 'Une étape par ligne : « Je prends contact | Un conseiller répond à mes questions » (6 au plus).', true);
+    /* Contenu demandé selon le support choisi : plus le document a de pages, plus il y a de questions */
+    function contenu() {
+      const t = typ(), id = w.format;
+      if (t === 'fiche') return el('div', {},
+        el('p', { class: 'note' }, 'Remplissez ce que vous savez : un champ vide n’est pas imprimé, et les textes d’exemple restent visibles en gris clair jusqu’à ce que vous les remplaciez. Le formulaire suit les rubriques attendues d’une fiche de formation (objectifs, public, prérequis, durée, modalités, tarif, accessibilité, validation).'),
+        formulaireFormation(w.F, (k, h) => { w.F[k] = h; w.docs = null; if (k === 'modules') majRV(); }, { sans: ['domaine'], ouverts: [0, 1, 2, 3] }),
+        (() => { const c = champCase('Recto verso : programme détaillé, méthodes et inscription au verso', ficheRV(), (on) => { w.ficheRV = on; w.docs = null; }); c.classList.add('case-rv'); return c; })(),
+        el('p', { class: 'note', id: 'note-rv' }, ''),
+        plus('Coordonnées', false, coordonnees()));
+      if (t === 'catalogue') {
+        if (!w.touche.titre) w.titre = 'Catalogue des formations ' + an; if (!w.touche.sousTitre) w.sousTitre = 'Formation continue des adultes'; if (!w.touche.texte) w.texte = 'Retrouvez toutes nos formations pour développer vos compétences et celles de vos équipes.';
+        const liste = el('div', { class: 'liste-formations' });
+        const rendreListe = () => { liste.innerHTML = ''; w.formations.forEach((F, i) => liste.append(el('details', { class: 'theme-formation formation-catalogue', open: (i === w.formations.length - 1 && !texteBrut(F.titre || '').trim()) || null },
+          el('summary', {}, `Formation ${i + 1} · ${texteBrut(F.titre || '').trim() || 'sans titre'}`),
+          formulaireFormation(F, (k, h) => { F[k] = h; w.docs = null; if (k === 'titre') { const s = liste.children[i] && liste.children[i].querySelector('summary'); if (s) s.textContent = `Formation ${i + 1} · ${texteBrut(h).trim() || 'sans titre'}`; } }, { ouverts: [0] }),
+          el('div', { class: 'ligne-boutons' }, el('button', { type: 'button', class: 'btn', onclick: () => { w.formations.splice(i + 1, 0, JSON.parse(JSON.stringify(F))); w.docs = null; rendreListe(); } }, '⧉ Dupliquer'),
+            el('button', { type: 'button', class: 'btn danger', disabled: w.formations.length < 2, onclick: () => { w.formations.splice(i, 1); w.docs = null; rendreListe(); } }, '✕ Retirer'))))); };
+        rendreListe();
+        return el('div', {},
+          groupe('Couverture', message({ titre: 'Titre du catalogue', sansAccroche: true, maxTexte: 160, texte: 'Texte de couverture', sobre: true }), champ('public', 'Publics visés', 'Affichés en pastille sur la couverture.', false, 45)),
+          groupe('Sommaire', champ('edito', 'Mot d’introduction (facultatif)', 'Affiché au-dessus du sommaire : à qui s’adresse le catalogue, comment le lire.', true, 400)),
+          groupe('Formations', el('p', { class: 'note' }, 'Une page par formation, dans l’ordre de la liste. Le « Domaine » regroupe les formations dans le sommaire. Vous pourrez en ajouter, en déplacer et en modifier ensuite dans le panneau de gauche.'), liste,
+            el('button', { type: 'button', class: 'btn plein', onclick: () => { w.formations.push({ domaine: (w.formations[w.formations.length - 1] || {}).domaine || '' }); w.docs = null; rendreListe(); } }, '＋ Ajouter une formation')),
+          groupe('Infos pratiques (avant-dernière page)', champ('inscription', 'Comment s’inscrire ?', '', true, 300), champ('financement', 'Financement', 'CPF, plan de développement des compétences, Transitions Pro…', true, 300), champ('accessibilite', 'Accessibilité et handicap', 'Le contact du référent handicap, les adaptations possibles.', true, 200)),
+          groupe('Coordonnées (dos et infos pratiques)', coordonnees()));
       }
-      if (w.etape === 1) return el('div', {}, el('h4', {}, 'Pour quel dispositif ?'),
+      if (t === 'livret') {
+        const plan = planL(), avec = (m) => plan.includes(m);
+        return el('div', {},
+          groupe('Couverture', message({ sansTexte: true, sobre: true }), champ('public', 'Publics visés', 'Affichés en pastille sur la couverture.', false, 45)),
+          groupe('Pages intérieures',
+            champSelect('Nombre de pages du livret', { 4: '4 pages (une feuille pliée)', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(w.livretPages), (v) => { w.livretPages = +v; w.livretPlan = null; w.docs = null; rendre(); }),
+            el('p', { class: 'note' }, `Page 1 : couverture ; page ${w.livretPages} : dos avec les coordonnées. Pour chaque page intérieure, choisissez son modèle et écrivez ses textes. Une page laissée vide garde ses textes d’exemple, à remplacer ensuite sur la page.`),
+            plan.map((m, i) => {
+              const C = w.livretContenus[i] = w.livretContenus[i] || {}, defs = CHAMPS_PAGE_LIVRET[m] || [];
+              const titre = (txt) => `Page ${i + 2} · ${GEN.PAGES_LIVRET[m]}${txt ? ' · ' + txt : ''}`;
+              const resume = el('summary', {}, titre(C.rubrique || C.titre || ''));
+              return el('details', { class: 'page-livret', open: i === 0 || null }, resume,
+                champSelect('Modèle de la page', GEN.PAGES_LIVRET, m, (v) => { const pl = planL(); pl[i] = v; w.livretPlan = pl; w.docs = null; rendre(); }),
+                defs.map(([k, lib, multi, ex]) => champLibre(C, k, lib, '', multi, 0, { exemple: ex, lignes: k === 'texte' ? 5 : 3, apres: () => { if (k === 'rubrique' || k === 'titre') resume.textContent = titre(C.rubrique || C.titre || ''); } })),
+                m === 'edito' && !String(C.texte || '').trim() ? el('small', { class: 'note' }, 'Sans texte propre, l’édito reprend le texte de présentation ci-dessous.') : null,
+                NOTE_PAGE_LIVRET[m] ? el('small', { class: 'note' }, NOTE_PAGE_LIVRET[m]) : null);
+            })),
+          groupe('Contenus partagés', champ('texte', 'Texte de présentation', 'Repris par l’édito s’il n’a pas son propre texte.', true, 400),
+            avec('chiffres') ? chiffres(4) : null, avec('programme') ? [programme(), ...dateLieu()] : null, avec('temoignage') ? temoignage() : null),
+          groupe('Dos du livret', coordonnees()));
+      }
+      if (t === 'depliant') return el('div', {},
+        groupe('Couverture (volet de droite)', message({ sansTexte: true, sobre: true }), champ('public', 'Publics visés', 'Affichés en pastille sur la couverture.', false, 45)),
+        groupe('Intérieur', champ('texte', 'Texte de présentation', 'Deux ou trois phrases.', true, 300), chiffres(3),
+          champ('publics', 'Pour qui ? Un public par ligne', 'Le public, une barre « | », puis une phrase : « Entreprises | Recrutez et formez en alternance » (3 au plus).', true),
+          champ('secteurs', 'Domaines ou secteurs', 'Séparés par des points médians : « Bâtiment · Industrie · Tertiaire ».', false, 160)),
+        groupe('Dos (volet de gauche)', coordonnees()));
+      if (t === 'rv') return el('div', { class: 'deux-colonnes' },
+        el('div', {}, groupe('Recto', message(), dateLieu())),
+        el('div', {}, groupe('Verso', el('p', { class: 'note' }, 'Remplissez ce qui sert votre message : chaque contenu ouvre des mises en page de verso.'), etapesC(), chiffres(3), programme(), temoignage()), groupe('Coordonnées', coordonnees())));
+      if (id === 'carton-DL') return el('div', { class: 'deux-colonnes' },
+        el('div', {}, groupe('L’invitation', message({ texte: 'Texte de l’invitation', aideTexte: 'Qui invite, à quoi, pourquoi. Deux phrases au plus.', maxTexte: 180 }), dateLieu(), programme())),
+        el('div', {}, groupe('Coordonnées et réponse', coordonnees())));
+      if (id === 'banniere-mail' || id === 'ecran-16-9') return el('div', { class: 'deux-colonnes' },
+        el('div', {}, groupe('Votre message', el('p', { class: 'note' }, id === 'banniere-mail' ? 'Une bannière se lit en une seconde : un titre court, un sous-titre, éventuellement une date. Le texte long va dans le corps du mail.' : 'Un écran se lit de loin et en quelques secondes : peu de mots, en grand.'),
+          message({ maxTitre: 32, sansTexte: id === 'banniere-mail' }), dateLieu())),
+        el('div', {}, groupe('Coordonnées', coordonnees())));
+      return el('div', { class: 'deux-colonnes' },
+        el('div', {}, groupe('Votre message', message(), id === 'kakemono' ? champ('public', 'Publics visés', '', false, 45) : null, dateLieu(),
+          plus('Chiffres clés, programme, étapes, témoignage (facultatif)', rempli('chiffres', 'programme', 'citation', 'etapes'), chiffres(3), programme(), etapesC(), temoignage()))),
+        el('div', {}, groupe('Vos coordonnées', coordonnees())));
+    }
+    function majRV() {
+      const n = nbModules(), c = corps.querySelector('.case-rv input'), note = corps.querySelector('#note-rv');
+      if (c && w.ficheRV === null) c.checked = ficheRV();
+      if (note) note.textContent = n > 4 ? `${n} modules : le recto verso est conseillé, pour que le programme reste lisible.` : '';
+    }
+    function etape() {
+      const id = etapeId();
+      if (id === 'support') {
+        const groupes = {};
+        for (const [k, f] of Object.entries(G.FORMATS)) (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push({ id: k, nom: f.court || f.nom, detail: f.detail, visuel: pictoFormat(f) });
+        return el('div', {}, el('h4', { id: 'q-support' }, 'Quel support voulez-vous créer ?'),
+          Object.entries(groupes).flatMap(([g, L]) => [el('h5', { class: 'groupe-formats' }, g), cartes(L, w.format, v => { w.format = v; w.docs = null; if (!['fiche', 'catalogue'].includes(typ())) appliquerUsage(w.usage); }, 'formats')]),
+          el('p', { class: 'note' }, TYPES_LONGS.includes(typ()) ? 'Ce support compte plusieurs pages ou rubriques : l’étape « Contenu » vous demandera davantage d’informations, page par page.' : 'Les fonds perdus (5 mm) et la zone de sécurité sont gérés automatiquement pour les imprimés. Un visuel créé pourra ensuite être décliné dans un autre format.'));
+      }
+      if (id === 'objet') return el('div', {}, el('h4', {}, 'À quoi va servir ce support ?'),
+        el('p', { class: 'note' }, 'Le choix pré-remplit des textes d’exemple adaptés, à remplacer à l’étape « Contenu ». Ce que vous avez déjà écrit est conservé.'),
+        cartes(USAGES.map(u => ({ id: u.id, nom: u.nom, detail: u.detail, visuel: el('span', { class: 'picto-usage', 'aria-hidden': 'true' }, u.picto) })), w.usage, appliquerUsage, 'usages'));
+      if (id === 'identite') return el('div', {}, el('h4', {}, 'Pour quel dispositif ?'),
         cartes(Object.entries(G.DISPOSITIFS).map(([k, v]) => ({ id: k, nom: v.nom, visuel: el('img', { class: 'apercu-logo', src: A.logos[v.logo], alt: '' }) })), w.dispositif, v => {
-          w.dispositif = v; w.docs = null; const ex = EXEMPLES[v] || EXEMPLES.gip; for (const k of ['titre', 'sousTitre', 'texte']) if (!w.touche[k]) w[k] = ex[k]; if (!w.touche.chiffres) w.chiffres = ex.chiffres || ''; if (!w.touche.photo) w.photo = null; for (const k of ['contact', 'site', 'qr']) if (!w.touche[k]) w[k] = null; }),
+          w.dispositif = v; w.docs = null; if (!['fiche', 'catalogue'].includes(typ()) && (w.usage === 'dispositif' || w.usage === 'libre' || w.usage === 'chiffres')) appliquerUsage(w.usage); if (!w.touche.photo) w.photo = null; for (const k of ['contact', 'site', 'qr']) if (!w.touche[k]) w[k] = null; }),
         el('p', { class: 'note' }, 'Le GIP FCIP et ses services signent avec le bloc-marque « République Française » (les blocs « Académie de Reims » et « Région académique » sont réservés au rectorat). Il est placé en haut à gauche, sur fond blanc, avec sa zone de protection. Le logo du dispositif est utilisé en couleur, sur fond blanc, et ne dépasse jamais le bloc-marque en hauteur.'),
         el('h4', {}, 'Des logos partenaires ? (facultatif)'), ...blocPartenaires(w, { format: w.format, avant: () => {}, apres: () => { w.docs = null; rendre(); } }));
-      if (w.etape === 2) return el('div', { class: 'deux-colonnes' },
-        el('div', {}, el('h4', {}, 'Votre message'),
-          champ('titre', 'Titre', 'Court et direct : 3 à 6 mots.', false, 40),
-          champ('sousTitre', 'Sous-titre', 'Précise le titre en une ligne.', false, 45),
-          champ('accroche', 'Accroche manuscrite', 'Phrase d’ambiance, en écriture manuscrite.', false, 40),
-          champ('texte', 'Texte de présentation', 'Deux ou trois phrases. Pour la mise en page « Points clés », une idée par ligne.', true, 240),
-          G.FORMATS[w.format].type !== 'simple' && G.FORMATS[w.format].type !== 'rv' ? champ('public', 'Publics visés', 'Affichés en pastille sur la couverture.', false, 45) : null,
-          G.FORMATS[w.format].type === 'depliant' ? null : champ('date', 'Date ou échéance (facultatif)', 'Exemple : « jeudi 12 mars 2026 · 14 h ». Ouvre les mises en page « Date » et « Rendez-vous ».', false, 34),
-          G.FORMATS[w.format].type === 'depliant' ? null : champ('lieu', 'Lieu (facultatif)', 'Affiché avec la date et dans les programmes.', false, 50),
-          el('details', { class: 'plus-contenus', open: !!(w.chiffres || w.programme || w.citation) || null }, el('summary', {}, 'Chiffres clés, programme, témoignage (facultatif)'),
-            champ('chiffres', 'Chiffres clés', 'Un par ligne, valeur puis libellé : « 93 % | de satisfaction ». Ouvre les mises en page « Chiffres clés », « Grand chiffre » et « Fiche ».', true),
-            champ('programme', 'Programme', 'Une étape par ligne, heure puis intitulé : « 9 h 30 | Accueil ». Ouvre la mise en page « Programme ».', true),
-            champ('citation', 'Témoignage', 'Une ou deux phrases, à la première personne. Ouvre la mise en page « Témoignage ».', true, 220),
-            champ('auteur', 'Auteur du témoignage', 'Prénom, nom, fonction ou formation suivie.', false, 60))),
-        el('div', {}, el('h4', {}, 'Vos coordonnées'),
-          (() => { if (w.contact === null) w.contact = disp().contact; return champ('contact', 'Coordonnées', 'Reprises du dispositif choisi, modifiables.', true); })(),
-          (() => { if (w.site === null) w.site = disp().site; return champ('site', 'Site web', '', false); })(),
-          (() => { if (w.qr === null) w.qr = disp().qr; return champ('qr', 'Adresse du QR code', 'Le QR code est créé automatiquement.', false); })()));
-      if (w.etape === 3) {
+      if (id === 'contenu') { const c = contenu(); setTimeout(majRV, 0); return c; }
+      if (id === 'image') {
         const courant = w.photo ? w.photo.photo : GEN.photoParDefaut(w.dispositif, w.graine);
-        const zone = el('div', { class: 'zone-depot' }, el('b', {}, 'Glissez une image ici'), el('span', {}, 'ou'), el('button', { class: 'btn plein', onclick: () => importerFichier((info) => { const p = ajouterImageProjet(info, w.images); w.photo = { photo: p.id, detouree: p.detouree }; w.touche.photo = true; w.docs = null; rendre(); }) }, 'Choisir un fichier…'),
-          el('small', { class: 'note' }, 'Photo détourée (PNG transparent) ou photo pleine (JPEG) : la mise en page s’adapte.'));
+        const zone = el('div', { class: 'zone-depot' }, el('b', {}, 'Glissez une image ici'), el('span', {}, 'ou'), el('button', { type: 'button', class: 'btn plein', onclick: () => importerFichier((info) => { const p = ajouterImageProjet(info, w.images); w.photo = { photo: p.id, detouree: p.detouree }; w.touche.photo = true; w.docs = null; rendre(); }) }, 'Choisir un fichier…'),
+          el('small', { class: 'note' }, 'Photo détourée (PNG transparent) ou photo pleine (JPEG) : la mise en page s’adapte. Vérifiez les droits (licence, droit à l’image).'));
         zone.addEventListener('dragover', (ev) => { ev.preventDefault(); zone.classList.add('survol'); });
         zone.addEventListener('dragleave', () => zone.classList.remove('survol'));
         zone.addEventListener('drop', async (ev) => { ev.preventDefault(); zone.classList.remove('survol'); const file = [...ev.dataTransfer.files].find(f => /^image\//.test(f.type)); if (!file) return;
           try { const p = ajouterImageProjet(await lireImage(file), w.images); w.photo = { photo: p.id, detouree: p.detouree }; w.touche.photo = true; w.docs = null; rendre(); } catch (err) { toast('Cette image n’a pas pu être lue.'); } });
-        return el('div', {}, el('h4', {}, 'Quelle image ?'), zone,
+        return el('div', {}, el('h4', {}, typ() === 'fiche' ? 'Quelle image ? (utilisée par la mise en page « Photo »)' : 'Quelle image ?'), zone,
           grillePhotos((p, cle) => { w.photo = { photo: cle, detouree: p.detouree !== false }; w.touche.photo = true; w.docs = null; rendre(); }, w.images, courant, (info) => ajouterImageProjet(info, w.images)));
       }
       if (!w.docs) genererDocs();
-      const fw = G.FORMATS[w.format], rf = fw.l / fw.h, larg = rf > 2.2 ? 330 : rf > 1.15 ? 250 : rf > 0.9 ? 190 : rf < 0.5 ? 105 : 150;
+      const f = fw(), rf = f.l / f.h, larg = rf > 2.2 ? 330 : rf > 1.15 ? 250 : rf > 0.9 ? 190 : rf < 0.5 ? 105 : 150;
       return el('div', {}, el('h4', {}, 'Choisissez une proposition'),
-        el('div', { class: 'propositions' }, w.docs.map((doc, i) => el('button', { class: 'proposition' + (i === w.choix ? ' actif' : ''), onclick: () => { w.choix = i; rendre(); } },
+        el('div', { class: 'propositions', role: 'group', 'aria-label': 'Propositions de mise en page' }, w.docs.map((doc, i) => el('button', { type: 'button', class: 'proposition' + (i === w.choix ? ' actif' : ''), 'aria-pressed': String(i === w.choix), 'aria-label': 'Proposition ' + (i + 1) + ' : ' + nomVariante(doc.generation), onclick: () => { w.choix = i; rendre(); } },
           miniature(doc, 0, larg), el('small', {}, nomVariante(doc.generation)), GEN.schemaDe(doc.generation).hc ? el('small', { class: 'etiquette-hc' }, 'hors charte') : null))),
-        el('div', { class: 'ligne-centre' }, el('button', { class: 'btn', onclick: () => { w.graine = (w.graine * 7 + 13) % 100000; w.docs = null; w.choix = 0; rendre(); } }, '🎲 Autres propositions'),
+        el('div', { class: 'ligne-centre' }, el('button', { type: 'button', class: 'btn', onclick: () => { w.graine = (w.graine * 7 + 13) % 100000; w.docs = null; w.choix = 0; rendre(); } }, '🎲 Autres propositions'),
           champCase('Inclure des couleurs hors charte', horsCharte(), (on) => { definirHorsCharte(on); w.docs = null; w.choix = 0; rendre(); })),
-        el('p', { class: 'note' }, horsCharte() ? 'Bloc-marque sur fond blanc, logo en couleur, marges de sécurité et contrastes lisibles sont tenus dans toutes les propositions. Celles marquées « hors charte » sortent volontairement de la palette du GIP.' : 'Toutes les propositions respectent la charte : bloc-marque sur fond blanc, logo en couleur, marges de sécurité, contrastes lisibles. Vous pourrez encore changer de mise en page, de couleurs et de dégradé ensuite.'));
+        el('p', { class: 'note' }, (f.pages > 1 || TYPES_LONGS.includes(typ()) ? 'La miniature montre la première page ; toutes les pages suivent la même mise en page et les mêmes couleurs. ' : '') + (horsCharte() ? 'Bloc-marque sur fond blanc, logo en couleur, marges de sécurité et contrastes lisibles sont tenus dans toutes les propositions. Celles marquées « hors charte » sortent volontairement de la palette du GIP.' : 'Toutes les propositions respectent la charte : bloc-marque sur fond blanc, logo en couleur, marges de sécurité, contrastes lisibles. Vous pourrez encore changer de mise en page, de couleurs et de dégradé ensuite.')));
     }
-    function rendre() {
+    /* Premier écran : un support ou un projet (plusieurs supports tirés d'une même fiche) */
+    function depart() {
+      const bouton = (titre, detail, picto, cb) => el('button', { type: 'button', class: 'choix-depart', onclick: cb }, el('span', { class: 'picto-depart', 'aria-hidden': 'true' }, picto), el('b', {}, titre), el('span', {}, detail));
+      return el('div', { class: 'depart-assistant' }, el('h4', { id: 'q-depart' }, 'Que voulez-vous créer ?'),
+        el('div', { class: 'choix-departs', role: 'group', 'aria-labelledby': 'q-depart' },
+          bouton('Un support unique', 'Une affiche, un flyer, une fiche produit, un catalogue, un livret… Je réponds à quelques questions et je choisis parmi plusieurs propositions.', '📄', () => { w.mode = 'unique'; w.etape = 0; rendre(true); }),
+          bouton('Un projet (plusieurs supports)', 'Une action ou un événement décliné sur plusieurs supports (affiche, flyer, bannière de mail…) à partir d’une seule fiche, avec les mêmes couleurs.', '🗂️', () => { fen.close(); assistantProjet(); })),
+        el('p', { class: 'note' }, 'Pour repartir d’un de vos supports existants, fermez cette fenêtre et utilisez « Mes supports ».'));
+    }
+    const verifier = () => {
+      const id = etapeId();
+      if (id === 'contenu' && typ() !== 'fiche' && !w.titre.trim()) { toast('Indiquez au moins un titre.'); const i = corps.querySelector('.etape input'); if (i) i.focus(); return false; }
+      return true;
+    };
+    /* Redessine la fenêtre. nav : on change d'étape (le titre de l'étape reçoit le focus, la fenêtre remonte) ;
+       sinon le focus reste sur la carte ou le bouton qui l'avait. */
+    function rendre(nav) {
+      const a = document.activeElement, cartesAv = [...corps.querySelectorAll('.carte, .proposition')], ia = cartesAv.indexOf(a);
       corps.innerHTML = '';
-      corps.append(el('ol', { class: 'etapes' }, ETAPES.map((n, i) => el('li', { class: i === w.etape ? 'actif' : (i < w.etape ? 'fait' : ''), onclick: () => { if (i <= w.etape) { w.etape = i; rendre(); } } }, el('span', {}, i < w.etape ? '✓' : String(i + 1)), n))),
-        el('div', { class: 'etape' }, etape()),
+      if (!w.mode) { corps.append(depart()); const b = corps.querySelector('.choix-depart'); if (b && nav) b.focus(); return; }
+      const E = etapes(); if (w.etape >= E.length) w.etape = E.length - 1;
+      const aller = (i) => { w.etape = i; rendre(true); };
+      corps.append(el('ol', { class: 'etapes', 'aria-label': 'Étapes' }, E.map((n, i) => el('li', { class: i === w.etape ? 'actif' : (i < w.etape ? 'fait' : ''), 'aria-current': i === w.etape ? 'step' : null },
+          i < w.etape ? el('button', { type: 'button', class: 'lien-etape', onclick: () => aller(i) }, el('span', { 'aria-hidden': 'true' }, '✓'), NOMS[n], el('span', { class: 'sr' }, ' : fait, revenir à cette étape'))
+            : [el('span', { 'aria-hidden': 'true' }, String(i + 1)), NOMS[n]]))),
+        el('div', { class: 'etape', role: 'region', 'aria-label': NOMS[E[w.etape]] }, etape()),
         el('div', { class: 'pied-assistant' },
-          w.etape > 0 ? el('button', { class: 'btn', onclick: () => { w.etape--; rendre(); } }, '← Retour') : el('span'),
-          el('span', { class: 'note' }, `Étape ${w.etape + 1} sur ${ETAPES.length}`),
-          w.etape < ETAPES.length - 1 ? el('button', { class: 'btn plein', onclick: () => { if (w.etape === 2 && !w.titre.trim()) { toast('Indiquez au moins un titre.'); return; } w.etape++; rendre(); } }, 'Continuer →')
-            : el('button', { class: 'btn plein', onclick: () => {
+          el('button', { type: 'button', class: 'btn', onclick: () => { if (w.etape > 0) aller(w.etape - 1); else { w.mode = null; rendre(true); } } }, '← Retour'),
+          el('span', { class: 'note' }, `Étape ${w.etape + 1} sur ${E.length} · ${NOMS[E[w.etape]]}`),
+          w.etape < E.length - 1 ? el('button', { type: 'button', class: 'btn plein', onclick: () => { if (verifier()) aller(w.etape + 1); } }, 'Continuer →')
+            : el('button', { type: 'button', class: 'btn plein', onclick: () => {
               const quitte = sortirProjet(); if (etat.doc) memoriser();
               etat.doc = w.docs[w.choix]; if (window.gipMesure) window.gipMesure('support_cree', 'création guidée · ' + etat.doc.format + ' · ' + (etat.doc.dispositif || 'gip')); etat.page = 0; etat.selection = null; fen.close(); ajusterZoom(); toutRendre();
-              toast('Visuel créé. Modifiez le contenu à gauche, ou cliquez sur un élément du visuel.' + (quitte ? ` Le projet « ${quitte} » est refermé ; il reste dans « Projets ».` : ''), quitte ? 7000 : 4200); } }, 'Créer ce visuel ✓')));
+              toast('Support créé. Modifiez le contenu à gauche, ou cliquez sur un élément du support.' + (quitte ? ` Le projet « ${quitte} » est refermé ; il reste dans « Projets ».` : ''), quitte ? 7000 : 4200); } }, 'Créer ce support ✓')));
+      if (nav) {
+        const t = corps.querySelector('.etape h4'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
+        const fc = $('#fenetre-corps'); if (fc) fc.scrollTop = 0;
+      } else if (ia >= 0) { const b = corps.querySelectorAll('.carte, .proposition')[ia]; if (b) b.focus({ preventScroll: true }); }
     }
     rendre();
-    ouvrirFenetre('Créer un visuel pas à pas', corps); fen.classList.add('grand');
+    ouvrirFenetre('Créer pas à pas', corps); fen.classList.add('grand');
+    const b0 = corps.querySelector(w.mode ? '.etape h4' : '.choix-depart'); if (b0) { if (w.mode) b0.setAttribute('tabindex', '-1'); b0.focus(); }
   }
 
   /* ================= Ajouts ================= */
@@ -2696,14 +2906,22 @@
       S('Logos et charte',
         'Le GIP FCIP et ses services signent avec le bloc-marque « République Française », toujours en haut à gauche, sur fond blanc, sans déformation ni recoloration. « Académie de Reims » est réservé au rectorat.',
         'Le logo du dispositif se place en haut à droite, jamais plus haut que le bloc-marque. Le logo en couleur se pose sur fond blanc ou très clair ; la version blanche n’existe que pour le logo GIP FCIP général, tolérée à la marge sur un fond foncé uni.',
-        'Logos partenaires (panneau de gauche, ou « Ajouter » › ◈) : placés automatiquement en bas de page sur une bande blanche, dans les marges, plus petits que le bloc-marque, à écarts égaux. ★ : partenaire principal ou co-émetteur, en bas à gauche ; les autres vont en bas à droite. ⟳ remplace un logo à la même place ; ✕ ou Suppr sur la page le retire et les autres se replacent.',
+        'Logos partenaires (panneau de gauche, ou « Ajouter » › ◈) : placés automatiquement en bas de page sur une bande blanche, selon la charte de l’État (page « Opérateurs et entités servicielles »). L’unité X est la hauteur du drapeau Marianne du bloc-marque. ★ : partenaire principal ou co-émetteur, en bas à gauche, deux fois plus haut (4X) ; les partenaires secondaires vont en bas à droite (2X de haut, X entre deux logos). La bande mesure 4X de haut, 6X avec un partenaire principal. ⟳ remplace un logo à la même place ; ✕ ou Suppr sur la page le retire et les autres se replacent.',
         'Contrôles de la charte (panneau de gauche) : contraste de 4,5:1 au minimum, 3:1 pour les gros titres (RGAA). Les corrections se font en un clic.'),
       S('Projets, supports et enregistrement',
         '« Projets » : tous les projets enregistrés dans ce navigateur. Un projet réunit une fiche d’informations (message, dates, images, coordonnées) et les supports qui en sont tirés.',
         '« Supports » (projet ouvert) : tous les documents du projet, pour passer de l’un à l’autre, en ajouter, changer leur mise en page ou leurs couleurs, exporter le lot.',
         'Les projets restent dans ce navigateur, sur cet ordinateur : ils disparaissent si les données de navigation sont effacées. 💾 enregistre une copie dans un fichier, 📂 la rouvre ; « Exporter » dans « Projets » fait de même pour un projet.',
         'Mises en page fixes (vos supports reproduits) : pour obtenir des propositions de mises en page et de couleurs, passez par « Créer pas à pas ».',
-        'Livrets : page 1 = couverture, dernière page = dos avec les coordonnées. Le PDF sort page à page dans l’ordre de lecture ; l’imprimeur fait l’imposition.'));
+        'Livrets : page 1 = couverture, dernière page = dos avec les coordonnées. Le PDF sort page à page dans l’ordre de lecture ; l’imprimeur fait l’imposition.'),
+      S('Créer pas à pas',
+        'Premier choix : « Un support unique » ou « Un projet (plusieurs supports) ». Le projet part d’une seule fiche (message, dates, images, contact) et produit plusieurs supports aux mêmes couleurs.',
+        'Support unique : support, objet (réunion d’information, portes ouvertes, recrutement, parcours en étapes, chiffres clés, témoignage, question…), dispositif, contenu, image, puis six propositions. L’objet pré-remplit des textes d’exemple ; ce que vous avez écrit n’est jamais remplacé.',
+        'L’étape « Contenu » s’adapte au support : recto et verso d’un flyer, volets d’un dépliant, invitation d’un carton, page par page pour un livret (modèle et textes de chaque page), fiche complète pour une fiche produit, liste des formations pour un catalogue.'),
+      S('Fiches produits et catalogues de formation',
+        'Fiche produit (A4) : intitulé, accroche, présentation, objectifs, informations clés (durée, dates, public, prérequis, lieu, modalités, tarif, validation, accessibilité), programme par modules, méthodes, évaluation, inscription. Un champ vide n’est pas imprimé. Au-delà de quatre modules, le recto verso est conseillé : programme détaillé et modalités passent au verso.',
+        'Programme : une ligne par module, « Intitulé | contenu ; contenu ». Quatre mises en page : bandeau, colonne, claire, photo.',
+        'Catalogue (A4) : couverture, sommaire avec mot d’introduction, une page par formation (regroupées par domaine dans le sommaire), infos pratiques, dos. Des pages de notes complètent pour arriver à un multiple de quatre pages. Panneau de gauche : ✎ modifier, 👁 voir la page, ↑ monter, ⧉ dupliquer, ✕ retirer.'));
     corps.querySelector('details').open = true;
     ouvrirFenetre('Aide', corps);
   }
@@ -3376,7 +3594,7 @@
   const OBJECTIFS = {
     evenement: { nom: 'Annoncer un événement', detail: 'Portes ouvertes, salon, réunion d’information, webinaire', supports: ['affiche-A3', 'flyer-A5', 'carton-DL', 'banniere-mail', 'ecran-16-9'] },
     dispositif: { nom: 'Présenter un dispositif', detail: 'CFA, DAVA, CAFOC, DABM, pôle Europe : qui, quoi, pour qui', supports: ['affiche-A3', 'depliant-A5', 'flyer-A5', 'kakemono', 'banniere-mail'] },
-    formation: { nom: 'Promouvoir une formation', detail: 'Une formation, un parcours, une session à remplir', supports: ['affiche-A4', 'flyer-A5', 'visuel-carre', 'banniere-mail'] },
+    formation: { nom: 'Promouvoir une formation', detail: 'Une formation, un parcours, une session à remplir', supports: ['fiche-A4', 'affiche-A4', 'flyer-A5', 'visuel-carre', 'banniere-mail'] },
     recrutement: { nom: 'Recruter', detail: 'Formateurs, apprentis, candidats, entreprises d’accueil', supports: ['affiche-A3', 'flyer-A5', 'visuel-carre', 'banniere-mail'] },
     bilan: { nom: 'Valoriser un bilan', detail: 'Résultats, chiffres de l’année, rapport d’activité', supports: ['livret-A5', 'affichette-A4-paysage', 'ecran-16-9', 'visuel-carre'] },
     autre: { nom: 'Autre communication', detail: 'Information générale, campagne, vœux', supports: ['affiche-A3', 'flyer-A5', 'banniere-mail'] }
@@ -3621,7 +3839,7 @@
       const nom = el('input', { type: 'text', class: 'nom-projet' }); nom.value = P.nom;
       nom.addEventListener('change', () => { P.nom = nom.value.trim() || 'Projet'; P.fiche.nom = P.nom; toutRendre(); });
       const S = GEN.SCHEMAS, jeux = Object.keys(S).filter(k => !S[k].libre && (horsCharte() || !S[k].hc || k === P.variante.schema));
-      const ajout = el('select', { class: 'ajout-support' }, el('option', { value: '' }, '＋ Ajouter un support…'), Object.entries(G.FORMATS).map(([k, f]) => el('option', { value: k }, f.court || f.nom)));
+      const ajout = el('select', { class: 'ajout-support' }, el('option', { value: '' }, '＋ Ajouter un support…'), Object.entries(G.FORMATS).filter(([, f]) => f.type !== 'catalogue').map(([k, f]) => el('option', { value: k }, f.court || f.nom)));
       ajout.onchange = () => { if (!ajout.value) return; const s = ajouterSupport(P, ajout.value); maj(); toast(`Support ajouté : ${nomSupport(s)}.`); };
       const etatExport = el('span', { class: 'note' }, '');
       const lot = (q) => async (ev) => { const b = ev.target.closest('button'); b.disabled = true;
@@ -3781,7 +3999,7 @@
         el('div', {}, el('h4', {}, 'Logos partenaires (facultatif)'), ...blocPartenaires(w, { format: 'affiche-A3', avant: () => {}, apres: () => { ui.lot = null; rendre(); } })));
       if (e === 'Supports') {
         const groupes = {}, deja = P0 ? P0.supports.map(s => s.format) : [], rec = conseilles();
-        for (const [id, f] of Object.entries(G.FORMATS)) (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push([id, f]);
+        for (const [id, f] of Object.entries(G.FORMATS)) if (f.type !== 'catalogue') (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push([id, f]);   // un catalogue réunit plusieurs formations : il se crée seul
         const F = JSON.parse(JSON.stringify(w));
         const carte = ([id, f]) => { const pris = deja.includes(id), on = ui.formats.has(id), C = candidatsDe(id, F);
           return el('button', { class: 'carte' + (on ? ' actif' : '') + (pris ? ' pris' : ''), title: 'Mises en page possibles avec cette fiche : ' + C.map(k => GEN.LAYOUTS[k].nom).join(', '), onclick: () => { if (on) ui.formats.delete(id); else ui.formats.add(id); ui.touche.formats = true; ui.lot = null; rendre(); } },

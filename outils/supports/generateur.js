@@ -1,4 +1,4 @@
-/* Générateur de mises en page de l'Atelier visuels GIP FCIP (version 7).
+/* Générateur de mises en page du Créateur de support de communication (GIP FCIP).
  *
  * Compose un visuel conforme à la charte à partir d'un contenu (titre, texte, photo…), d'un format et d'une
  * « variante » : { layout, schema, inv, degrade }. Les compositions sont écrites pour une page de W × H unités
@@ -133,6 +133,10 @@
     'p-temoignage': { f: 'paysage', nom: 'Témoignage', description: 'Citation sur blanc, photo et nom de la personne sur un panneau coloré.', besoin: 'citation' },
     'p-diagonale': { f: 'paysage', nom: 'Diagonale', description: 'Panneau coloré coupé en biais portant le titre, photo en médaillon.' },
     'p-cercle': { f: 'paysage', nom: 'Cercle', description: 'Texte sur blanc, photo dans un grand disque coloré qui sort de la page.' },
+    'f-bandeau': { f: 'fiche', nom: 'Bandeau', description: 'Titre sur un bandeau coloré, objectifs, cartes d’informations, modules en cartes (d’après la fiche ANFH).' },
+    'f-colonne': { f: 'fiche', nom: 'Colonne', description: 'Colonne colorée pour les informations et l’inscription, contenu sur blanc, programme en liste numérotée.' },
+    'f-claire': { f: 'fiche', nom: 'Claire', description: 'Fond blanc aéré, bande d’informations, programme en liste sur deux colonnes.' },
+    'f-photo': { f: 'fiche', nom: 'Photo', description: 'Bandeau photo, titre en cartouche, cartes d’informations, modules en cartes.' },
     'b-aplat': { f: 'banniere', nom: 'Aplat', description: 'Logos sur blanc à gauche, titre sur aplat coloré, photo à droite.' },
     'b-clair': { f: 'banniere', nom: 'Clair', description: 'Fond blanc, titre en couleur, photo sur un panneau coloré.' },
     'b-date': { f: 'banniere', nom: 'Date', description: 'Sans photo : date en carte de calendrier et titre sur aplat coloré.', sansPhoto: true, besoin: 'date' },
@@ -141,7 +145,8 @@
     'b-cercle': { f: 'banniere', nom: 'Cercle', description: 'Fond blanc, titre en couleur, photo dans un grand disque coloré.' }
   };
   const familleDe = (format) => {
-    const f = G.FORMATS[format]; if (!f || f.type === 'depliant') return 'portrait';
+    const f = G.FORMATS[format]; if (!f || f.type === 'depliant' || f.type === 'catalogue') return 'portrait';
+    if (f.type === 'fiche') return 'fiche';
     const r = (f.h - (f.basLibre || 0)) / f.l; return r >= 1.15 ? 'portrait' : r >= 0.42 ? 'paysage' : 'banniere';
   };
   const layoutsDe = (format) => { const fa = familleDe(format), f = G.FORMATS[format], W = f && f.type !== 'depliant' ? f.l / f.k : 148.5; return Object.fromEntries(Object.entries(LAYOUTS).filter(([, o]) => o.f === fa && (!o.minW || W >= o.minW))); };
@@ -168,11 +173,20 @@
   /* ----- Contenus en liste : chiffres clés (« 93 % | de satisfaction ») et programme (« 9 h 30 | Accueil ») -----
      Une ligne = un élément ; la barre verticale sépare la valeur de son libellé. Sans barre, la coupe est devinée. */
   const lignesHtml = (h) => String(h || '').split(/<br\s*\/?>|\n/i).map(t => t.trim()).filter(t => texteNu(t).trim());
+  /* Mise en page « Étapes » : si le texte n'est pas déjà une liste de lignes courtes et que des étapes ont été saisies
+     (« Étape | précision »), on affiche l'intitulé de chaque étape. */
+  const etapesSaisies = (p) => {
+    const lt = lignesHtml(p.texte), et = lignesHtml(p.etapes);
+    if (et.length < 2 || (lt.length >= 2 && lt.every(t => texteNu(t).length <= 90))) return {};
+    return { html: et.slice(0, 6).map(t => t.split('|')[0].trim()).join('<br>'), champ: null, derive: 'etapes', exemple: false };
+  };
   const LISTES = {
     chiffres: { parts: ['n', 'l'], couper: (t) => { const m = t.match(/^(\S*\d\S*(?:\s%)?)\s+(.+)$/); return m ? [m[1], m[2]] : [t, '']; },
       exemples: [['00', 'indicateur à compléter'], ['00 %', 'indicateur à compléter'], ['00', 'indicateur à compléter']] },
     programme: { parts: ['h', 't'], couper: (t) => { const m = t.match(/^(\d{1,2}\s?(?:h|:)\s?\d{0,2})\s*[-–—:·]?\s*(.+)$/i); return m ? [m[1].trim(), m[2]] : ['', t]; },
-      exemples: [['9 h 00', 'Accueil des participants'], ['9 h 30', 'Première intervention, à compléter'], ['11 h 00', 'Ateliers, à compléter'], ['12 h 30', 'Clôture']] }
+      exemples: [['9 h 00', 'Accueil des participants'], ['9 h 30', 'Première intervention, à compléter'], ['11 h 00', 'Ateliers, à compléter'], ['12 h 30', 'Clôture']] },
+    // modules d'une fiche produit : « Intitulé | contenu ; contenu » (voir modulesDe)
+    modules: { parts: ['t', 'p'], couper: (t) => [t, ''], exemples: [] }
   };
   function liste(p, nom, max) {
     const D = LISTES[nom], L = lignesHtml(p[nom]).map(t => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : D.couper(t); });
@@ -613,7 +627,7 @@
         ...c.pile('t', 9, 44, L, yC - 50, 'bas', [c.r.filet({ l: 26, h: 2.2, alignPile: c.al }), c.r.titre({ taille: 32, align: c.al, ecart: 4 }), c.r.pill({ alignPile: c.al })]),
         c.f(9, yC, L, yF - 6 - yC, { fond: 'blanc', arrondi: 5, nom: 'Carte des étapes' }),
         ...c.pile('e', 15, yC + 7, L - 12, yF - 20 - yC, 'milieu', [c.r.accroche({ taille: 16, couleur: S.E }),
-          Object.assign(c.r.texte({ taille: 13, graisse: 600, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', grandir: 1.6, nom: 'Étapes', ecart: 4 }) || {}, { puceType: 'numero', couleurPuce: S.A, espaceLignes: 4 })]),
+          Object.assign(c.r.texte({ taille: 13, graisse: 600, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', grandir: 1.6, nom: 'Étapes', ecart: 4 }) || {}, { puceType: 'numero', couleurPuce: S.A, espaceLignes: 4 }, etapesSaisies(c.p))]),
         ...pied(c, yF, { carte: 'blanc', texte: S.E })];
     },
 
@@ -1020,7 +1034,8 @@
         { graisse: 700, taille: 14, couleur: gr, fond: S.A, arrondi: 6, marge: 3.2, align: 'center', html: 'Qui sommes-nous ?', nom: 'Rubrique 1', auto: true, ajuste: true },
         c.r.texte({ taille: 9.5, ecart: 4 }),
         { graisse: 700, taille: 14, couleur: S.T, fond: S.P, arrondi: 6, marge: 3.2, align: 'center', html: 'Les étapes', nom: 'Rubrique 2', auto: true, ajuste: true, ecart: 6 },
-        { graisse: 500, taille: 10, interligne: 1.3, couleur: S.E, puces: 'Coche', couleurPuce: S.A, html: '<b>1.</b> Je prends contact avec un conseiller<br><b>2.</b> Nous construisons mon parcours<br><b>3.</b> J’obtiens ma certification', nom: 'Étapes', auto: true, exemple: true, ecart: 4.5 }]),
+        Object.assign({ graisse: 500, taille: 10, interligne: 1.3, couleur: S.E, puces: 'Coche', couleurPuce: S.A, nom: 'Étapes', auto: true, ecart: 4.5 },
+          lignesHtml(p.etapes).length ? { html: lignesHtml(p.etapes).slice(0, 6).map((t, i) => '<b>' + (i + 1) + '.</b> ' + t).join('<br>'), derive: 'etapes' } : { html: '<b>1.</b> Je prends contact avec un conseiller<br><b>2.</b> Nous construisons mon parcours<br><b>3.</b> J’obtiens ma certification', exemple: true })]),
       ...(hK ? [c.f(8, yK, l, hK, { fond: pale(S), arrondi: 4, nom: 'Encadré contact' }),
         c.t(13, yK + 3, lq, 10, { police: 'roustel', taille: 18, couleur: S.E, html: 'Contactez-nous !', nom: 'Appel', auto: true })] : []),
       ...(hT ? [c.t(13, yK + 14, lq, hT + 1, { graisse: 500, taille: 8, interligne: 1.35, couleur: S.E, html: coordonnees(p), champ: 'contact', nom: 'Coordonnées', auto: true })] : []),
@@ -1052,23 +1067,27 @@
   function interieur(p, S) {
     const X = 148.5, gr = surAccent(S, true);
     const cfa = p.dispositif === 'cfa';
-    const chiffres = cfa ? [['+400', 'apprentis<br>en 2024'], ['93 %', 'de satisfaction<br>en 2024'], ['86,7 %', 'de réussite<br>en 2024']] : [['00', 'indicateur<br>à compléter'], ['00 %', 'indicateur<br>à compléter'], ['00 %', 'indicateur<br>à compléter']];
-    const publics = cfa ? [['Jeunes de 16 à 29 ans', 'Se former en alternance et obtenir un diplôme du CAP au BTS.'], ['Entreprises', 'Recruter et former un salarié en apprentissage.'], ['Lycées', 'Proposer des parcours mixés et sécurisés.']] : [['Premier public', 'Ce que le dispositif lui apporte, en une phrase.'], ['Deuxième public', 'Ce que le dispositif lui apporte, en une phrase.'], ['Troisième public', 'Ce que le dispositif lui apporte, en une phrase.']];
-    const secteurs = cfa ? 'Bâtiment · Industrie · Tertiaire · Hôtellerie · Restauration · Sanitaire et social · Logistique · Numérique' : 'Vos domaines, vos secteurs ou vos prestations, séparés par des points médians.';
+    // contenus saisis dans « Créer pas à pas » (chiffres, publics, secteurs) ; à défaut, ceux du dépliant CFA ou des exemples
+    const coupe = (t) => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : [t, '']; };
+    const chP = lignesHtml(p.chiffres).slice(0, 3).map(coupe), puP = lignesHtml(p.publics).slice(0, 3).map(coupe), seP = texteNu(p.secteurs).trim();
+    const chiffres = chP.length ? chP : cfa ? [['+400', 'apprentis<br>en 2024'], ['93 %', 'de satisfaction<br>en 2024'], ['86,7 %', 'de réussite<br>en 2024']] : [['00', 'indicateur<br>à compléter'], ['00 %', 'indicateur<br>à compléter'], ['00 %', 'indicateur<br>à compléter']];
+    const publics = puP.length ? puP : cfa ? [['Jeunes de 16 à 29 ans', 'Se former en alternance et obtenir un diplôme du CAP au BTS.'], ['Entreprises', 'Recruter et former un salarié en apprentissage.'], ['Lycées', 'Proposer des parcours mixés et sécurisés.']] : [['Premier public', 'Ce que le dispositif lui apporte, en une phrase.'], ['Deuxième public', 'Ce que le dispositif lui apporte, en une phrase.'], ['Troisième public', 'Ce que le dispositif lui apporte, en une phrase.']];
+    const secteurs = seP ? p.secteurs : cfa ? 'Bâtiment · Industrie · Tertiaire · Hôtellerie · Restauration · Sanitaire et social · Logistique · Numérique' : 'Vos domaines, vos secteurs ou vos prestations, séparés par des points médians.';
+    const exC = !chP.length && !cfa, exP = !puP.length && !cfa, exS = !seP && !cfa;
     return { fond: S.P, fond2: S.P2, angle: 200, elements: [
       T({ x: 10, y: 10, l: 110, h: 13, graisse: 800, taille: 18, couleur: gr, fond: S.A, arrondi: 6.5, marge: 3, align: 'center', valign: 'middle', html: 'Qui sommes-nous ?', nom: 'Rubrique 1' }),
       T({ x: 10, y: 28, l: 128, h: 40, graisse: 400, taille: 10.5, interligne: 1.4, couleur: S.T, accent: S.M, html: p.texte, champ: 'texte', nom: 'Texte', auto: true }),
       T({ x: 10, y: 74, l: 128, h: 8, graisse: 700, taille: 11, couleur: S.T, html: 'Quelques chiffres :', nom: 'Chiffres titre' }),
       F({ x: 10, y: 84, l: 128, h: 32, fond: 'blanc', arrondi: 4, nom: 'Encadré chiffres' }),
       ...chiffres.flatMap(([n, l], i) => [
-        T({ x: 12 + 42 * i, y: 86, l: 40, h: 16, graisse: 800, taille: 26, couleur: S.E, align: 'center', html: n, nom: 'Chiffre ' + (i + 1), exemple: !cfa }),
-        T({ x: 12 + 42 * i, y: 103, l: 40, h: 11, graisse: 500, taille: 8, couleur: S.E, align: 'center', html: l, nom: 'Légende ' + (i + 1), exemple: !cfa })]),
+        T({ x: 12 + 42 * i, y: 86, l: 40, h: 16, graisse: 800, taille: 26, couleur: S.E, align: 'center', html: nb(n), nom: 'Chiffre ' + (i + 1), exemple: exC }),
+        T({ x: 12 + 42 * i, y: 103, l: 40, h: 11, graisse: 500, taille: 8, couleur: S.E, align: 'center', html: l, nom: 'Légende ' + (i + 1), exemple: exC })]),
       T({ x: 10, y: 126, l: 90, h: 12, graisse: 700, taille: 14, couleur: gr, fond: S.A, arrondi: 6, marge: 2, align: 'center', valign: 'middle', html: 'Tous les secteurs', nom: 'Cartouche' }),
-      T({ x: 10, y: 143, l: 128, h: 40, graisse: 600, taille: 10, interligne: 1.5, couleur: S.T, html: secteurs, nom: 'Secteurs', exemple: !cfa }),
+      T({ x: 10, y: 143, l: 128, h: 40, graisse: 600, taille: 10, interligne: 1.5, couleur: S.T, html: secteurs, nom: 'Secteurs', exemple: exS }),
       T({ x: X + 10, y: 10, l: 128, h: 13, graisse: 800, taille: 18, couleur: S.T, align: 'center', valign: 'middle', html: 'Pour qui ?', nom: 'Rubrique 2' }),
       ...publics.flatMap(([a, b], i) => [
         ICO({ x: X + 10, y: 32 + 28 * i, l: 9, h: 9, icone: 'Flèche', couleur: S.A }),
-        T({ x: X + 22, y: 31 + 28 * i, l: 116, h: 22, graisse: 400, taille: 10, interligne: 1.35, couleur: S.T, html: '<b>' + a + '</b><br>' + b, nom: 'Public ' + (i + 1), exemple: !cfa })]),
+        T({ x: X + 22, y: 31 + 28 * i, l: 116, h: 22, graisse: 400, taille: 10, interligne: 1.35, couleur: S.T, html: '<b>' + a + '</b>' + (b ? '<br>' + b : ''), nom: 'Public ' + (i + 1), exemple: exP })]),
       F({ x: X + 10, y: 150, l: 128, h: 46, fond: 'blanc', arrondi: 4, nom: 'Encadré' }),
       T({ x: X + 15, y: 153, l: 82, h: 11, police: 'roustel', taille: 18, couleur: S.E, html: 'Pour plus de détails', nom: 'Appel' }),
       T({ x: X + 15, y: 166, l: avecQr(p) ? 82 : 118, h: 26, graisse: 500, taille: 9, interligne: 1.35, couleur: S.E, html: (avecQr(p) ? 'Flashez le QR code ou consultez' : 'Consultez') + '<br><b>' + (p.site || '') + '</b>', nom: 'Renvoi' }),
@@ -1081,7 +1100,7 @@
      compte toujours un multiple de 4 pages. Chaque page intérieure suit un modèle ; ses textes d'exemple se
      remplacent sur le visuel et sont conservés quand on change de couleurs ou de couverture. */
   const PAGES_LIVRET = { edito: 'Édito', texte: 'Texte sur deux colonnes', 'texte-photo': 'Texte et photo', chiffres: 'Chiffres clés', programme: 'Programme',
-    photos: 'Photos', temoignage: 'Témoignage', points: 'Points clés', ouverture: 'Ouverture de partie' };
+    photos: 'Photos', temoignage: 'Témoignage', points: 'Points clés', ouverture: 'Ouverture de partie', etapes: 'Étapes d’un parcours', faq: 'Questions-réponses', infos: 'Infos pratiques' };
   const PLANS_LIVRET = {
     4: ['texte-photo', 'chiffres'],
     8: ['edito', 'texte', 'chiffres', 'points', 'photos', 'temoignage'],
@@ -1102,35 +1121,38 @@
     return [c.t(pair ? 9 : W - 9 - 14, H - 14.5, 14, 5, { graisse: 800, taille: 9, couleur: couleur || c.S.E, align: pair ? 'left' : 'right', valign: 'middle', html: String(n), nom: 'Numéro de page', derive: 'folio' }),
       c.t(pair ? 26 : 9, H - 14.5, W - 35, 5, { graisse: 500, taille: 7, couleur: couleur || 'gris-texte', align: pair ? 'left' : 'right', valign: 'middle', html: texteNu(c.p.titre).replace(/\s+/g, ' '), nom: 'Titre courant', derive: 'titre' })];
   }
-  const rubrique = (c, titre, fixe, couleur) => [c.r.filet({ l: 18, h: 1.8 }),
-    { graisse: 800, taille: 22, interligne: 1.05, couleur: couleur || c.S.E, html: titre, nom: 'Rubrique', auto: true, equilibre: true, exemple: !fixe, h0: 10, ecart: 3 }];
+  const rubrique = (c, titre, fixe, couleur) => { const lp = c.lp || {}, propre = !!texteNu(lp.rubrique).trim();
+    return [c.r.filet({ l: 18, h: 1.8 }),
+      Object.assign({ graisse: 800, taille: 22, interligne: 1.05, couleur: couleur || c.S.E, html: propre ? lp.rubrique : titre, nom: 'Rubrique', auto: true, equilibre: true, exemple: !fixe && !propre, h0: 10, ecart: 3 }, c.lpp ? { champ: c.lpp + 'rubrique' } : {})]; };
+  /* Texte d'une page de livret : celui saisi pour cette page (p.livretContenus[i][k]) ou le texte d'exemple */
+  const lpv = (c, k, ex, sp) => Object.assign({ auto: true }, sp, c.lpp ? { champ: c.lpp + k } : {}, texteNu((c.lp || {})[k]).trim() ? { html: c.lp[k], exemple: false } : { html: ex, exemple: true });
   const courant = (c, o) => Object.assign({ graisse: 400, taille: 10, interligne: 1.38, couleur: 'gris-texte', accent: c.S.E, html: FAUX, nom: 'Texte de la page', auto: true, exemple: true, grandir: 1.6, grandirLibre: true, h0: 24, ecart: 4.5 }, o);
   const PL = {
     edito(c, n) {
       const S = c.S, L = c.L, H = c.H, d = 32, yM = H - 19 - d;
       return { fond: 'blanc', elements: [
-        ...c.pile('p', 9, 14, L, yM - d * 0.2 - 6 - 14, 'haut', [...rubrique(c, 'Édito', true), c.r.accroche({ taille: 17, ecart: 4 }), c.r.texte({ taille: 10.5, interligne: 1.4, grandir: 1.7 })]),
+        ...c.pile('p', 9, 14, L, yM - d * 0.2 - 6 - 14, 'haut', [...rubrique(c, 'Édito', true), c.r.accroche({ taille: 17, ecart: 4 }), c.r.texte(Object.assign({ taille: 10.5, interligne: 1.4, grandir: 1.7 }, texteNu((c.lp || {}).texte).trim() && c.lpp ? { html: c.lp.texte, champ: c.lpp + 'texte' } : {}))]),
         ...rondN(c, 0, 9, yM, d, S.A),
-        c.t(9 + d + 6, yM + d * 0.2, L - d - 6, d * 0.6, { graisse: 700, taille: 10.5, interligne: 1.25, couleur: S.E, valign: 'middle', html: 'Prénom Nom<br><span data-g="400">Fonction</span>', nom: 'Signature', auto: true, exemple: true }),
+        c.t(9 + d + 6, yM + d * 0.2, L - d - 6, d * 0.6, lpv(c, 'signature', 'Prénom Nom<br><span data-g="400">Fonction</span>', { graisse: 700, taille: 10.5, interligne: 1.25, couleur: S.E, valign: 'middle', nom: 'Signature' })),
         ...folio(c, n)] };
     },
     texte(c, n) {
       const S = c.S, L = c.L, H = c.H, hE = 40, yE = H - 19 - hE;
       return { fond: 'blanc', elements: [
         ...c.pile('p', 9, 14, L, yE - 6 - 14, 'haut', [...rubrique(c, 'Titre de la rubrique'),
-          { graisse: 700, taille: 12, interligne: 1.25, couleur: S.hc ? S.E : 'bleu-nuit', html: 'Un chapô de deux lignes résume l’essentiel de la page et donne envie de lire la suite.', nom: 'Chapô', auto: true, exemple: true, h0: 10, ecart: 3.5 },
-          courant(c, { taille: 9.5, colonnes: 2, gouttiere: c.m(6), html: FAUX_LONG, ecart: 5 })]),
+          lpv(c, 'chapo', 'Un chapô de deux lignes résume l’essentiel de la page et donne envie de lire la suite.', { graisse: 700, taille: 12, interligne: 1.25, couleur: S.hc ? S.E : 'bleu-nuit', nom: 'Chapô', h0: 10, ecart: 3.5 }),
+          courant(c, lpv(c, 'texte', FAUX_LONG, { taille: 9.5, colonnes: 2, gouttiere: c.m(6), ecart: 5 }))]),
         c.f(9, yE, L, hE, { fond: pale(S), arrondi: 5, nom: 'Encadré' }),
         ...c.pile('enc', 15, yE + 4, L - 12, hE - 8, 'milieu', [
           { graisse: 800, taille: 12, couleur: S.E, html: 'À retenir', nom: 'Titre de l’encadré', auto: true, h0: 6 },
-          { graisse: 500, taille: 9.5, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', puces: 'Coche', couleurPuce: S.A, html: 'Un premier point à retenir<br>Un deuxième point à retenir<br>Un troisième point à retenir', nom: 'Points de l’encadré', auto: true, exemple: true, h0: 16, ecart: 2.5 }]),
+          lpv(c, 'points', 'Un premier point à retenir<br>Un deuxième point à retenir<br>Un troisième point à retenir', { graisse: 500, taille: 9.5, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', puces: 'Coche', couleurPuce: S.A, nom: 'Points de l’encadré', h0: 16, ecart: 2.5 })]),
         ...folio(c, n)] };
     },
     'texte-photo'(c, n, E) {
       const S = c.S, W = c.W, L = c.L, H = c.H, hp = Math.round(H * 0.38), i = E.photo(), e = [];
       if (detN(c, i)) e.push(F(c.bande(0, hp, aplat(c, 160, { nom: 'Aplat', cyan: false }))), photoN(c, i, { x: c.X(W * 0.2), y: c.Y(6), l: c.m(W * 0.6), h: c.m(hp - 6), ajustement: 'contenir' }));
       else e.push(photoN(c, i, Object.assign(c.bande(0, hp, {}), { ajustement: 'remplir' })));
-      e.push(...c.pile('p', 9, hp + 9, L, H - 19 - hp - 9, 'haut', [...rubrique(c, 'Titre de la rubrique'), courant(c, { html: FAUX + '<br><br>Ce texte d’exemple montre la place disponible : il est à remplacer par le vôtre.' })]),
+      e.push(...c.pile('p', 9, hp + 9, L, H - 19 - hp - 9, 'haut', [...rubrique(c, 'Titre de la rubrique'), courant(c, lpv(c, 'texte', FAUX + '<br><br>Ce texte d’exemple montre la place disponible : il est à remplacer par le vôtre.', {}))]),
         ...folio(c, n));
       return { fond: 'blanc', elements: e };
     },
@@ -1138,7 +1160,7 @@
       const L = c.L, H = c.H, Gc = grilleChiffres(c, 9, 44, L, H * 0.5, { alterne: true, max: 6, hMax: 44, taille: 32 });
       return { fond: 'blanc', elements: [
         ...c.pile('p', 9, 14, L, 26, 'haut', rubrique(c, 'En chiffres', true)), ...Gc,
-        ...c.pile('bas', 9, Gc.bas + 8, L, H - 19 - Gc.bas - 8, 'haut', [courant(c, { html: 'Commentez ici vos chiffres : la période, la source, l’évolution par rapport à l’année précédente.', nom: 'Commentaire' })]),
+        ...c.pile('bas', 9, Gc.bas + 8, L, H - 19 - Gc.bas - 8, 'haut', [courant(c, lpv(c, 'texte', 'Commentez ici vos chiffres : la période, la source, l’évolution par rapport à l’année précédente.', { nom: 'Commentaire' }))]),
         ...folio(c, n)] };
     },
     programme(c, n) {
@@ -1151,7 +1173,7 @@
       const L = c.L, H = c.H, hm = Math.round(H * 0.56);
       return { fond: 'blanc', elements: [
         ...c.pile('p', 9, 14, L, 24, 'haut', rubrique(c, 'En images', true)), ...mosaique(c, 9, 42, L, hm, 4, false),
-        ...c.pile('bas', 9, 42 + hm + 6, L, H - 19 - 48 - hm, 'haut', [courant(c, { taille: 9, html: 'Légende : précisez le lieu, l’action et les personnes photographiées.', nom: 'Légende' })]),
+        ...c.pile('bas', 9, 42 + hm + 6, L, H - 19 - 48 - hm, 'haut', [courant(c, lpv(c, 'texte', 'Légende : précisez le lieu, l’action et les personnes photographiées.', { taille: 9, nom: 'Légende' }))]),
         ...folio(c, n)] };
     },
     temoignage(c, n, E) {
@@ -1167,9 +1189,45 @@
       const S = c.S, L = c.L, H = c.H, hE = 30, yE = H - 19 - hE;
       return { fond: 'blanc', elements: [
         ...c.pile('p', 9, 14, L, yE - 7 - 14, 'haut', [...rubrique(c, 'Les points clés', true),
-          { graisse: 500, taille: 12, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', puces: 'Coche', couleurPuce: S.A, html: 'Un premier atout, en une ligne<br>Un deuxième atout, en une ligne<br>Un troisième atout, en une ligne<br>Un quatrième atout, en une ligne<br>Un cinquième atout, en une ligne', nom: 'Points clés', auto: true, exemple: true, grandir: 1.6, grandirLibre: true, h0: 40, ecart: 6 }]),
+          lpv(c, 'points', 'Un premier atout, en une ligne<br>Un deuxième atout, en une ligne<br>Un troisième atout, en une ligne<br>Un quatrième atout, en une ligne<br>Un cinquième atout, en une ligne', { graisse: 500, taille: 12, interligne: 1.3, couleur: S.hc ? S.E : 'bleu-nuit', puces: 'Coche', couleurPuce: S.A, nom: 'Points clés', grandir: 1.6, grandirLibre: true, h0: 40, ecart: 6 })]),
         c.f(9, yE, L, hE, aplat(c, 90, { arrondi: 5, nom: 'Encadré', cyan: false })),
-        ...c.pile('enc', 15, yE + 3, L - 12, hE - 6, 'milieu', [{ police: 'roustel', taille: 19, interligne: 1.1, couleur: S.T, align: 'center', html: 'Un message à retenir', nom: 'Message', auto: true, exemple: true, h0: 10 }]),
+        ...c.pile('enc', 15, yE + 3, L - 12, hE - 6, 'milieu', [lpv(c, 'message', 'Un message à retenir', { police: 'roustel', taille: 19, interligne: 1.1, couleur: S.T, align: 'center', nom: 'Message', h0: 10 })]),
+        ...folio(c, n)] };
+    },
+    /* Étapes d'un parcours : une ligne = une étape, « intitulé | précision » */
+    etapes(c, n) {
+      const S = c.S, L = c.L, H = c.H, lp = c.lp || {}, propre = !!texteNu(lp.etapes).trim();
+      const E = (propre ? lignesHtml(lp.etapes) : ['Je prends contact | Un conseiller répond à mes questions', 'Je construis mon projet | Nous définissons ensemble mon parcours', 'Je me forme | Je suis la formation, en centre ou en entreprise', 'J’obtiens ma certification | Je valorise mes compétences']).slice(0, 7)
+        .map(t => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : [t, '']; });
+      const y0 = 42, hE = Math.min(30, (H - 19 - y0) / E.length), els = [...c.pile('p', 9, 14, L, 26, 'haut', rubrique(c, 'Les étapes', true))];
+      if (E.length > 1) els.push(c.f(15.5, y0 + hE / 2, 0.8, hE * (E.length - 1), { fond: pale(S), nom: 'Fil des étapes' }));
+      E.forEach(([a, b], i) => {
+        const y = y0 + i * hE, d = Math.min(13, hE * 0.62);
+        els.push(c.f(9 + (13 - d) / 2, y + (hE - d) / 2, d, d, { forme: 'ellipse', fond: i % 2 ? S.P : S.A, nom: 'Pastille étape ' + (i + 1) }),
+          c.t(9 + (13 - d) / 2, y + (hE - d) / 2, d, d, { graisse: 800, taille: d * 1.4, couleur: i % 2 ? S.T : surAccent(S, false), align: 'center', valign: 'middle', html: String(i + 1), nom: 'Numéro étape ' + (i + 1) }),
+          c.t(27, y + 1, L - 18, hE - 2, { graisse: 400, taille: 10, interligne: 1.3, couleur: 'gris-texte', accent: S.E, valign: 'middle', html: '<b>' + a + '</b>' + (b ? '<br>' + b : ''), nom: 'Étape ' + (i + 1), auto: true, exemple: !propre, derive: 'etapes' }));
+      });
+      return { fond: 'blanc', elements: [...els, ...folio(c, n)] };
+    },
+    /* Questions-réponses : une ligne = « question | réponse » */
+    faq(c, n) {
+      const S = c.S, L = c.L, H = c.H, lp = c.lp || {}, propre = !!texteNu(lp.faq).trim();
+      const Q = (propre ? lignesHtml(lp.faq) : ['Qui peut en bénéficier ? | Précisez le public concerné et les conditions d’accès.', 'Combien de temps dure le parcours ? | Indiquez la durée moyenne et le rythme.', 'Combien cela coûte-t-il ? | Expliquez les prises en charge possibles.', 'Qui contacter ? | Donnez le nom du service ou de la personne à joindre.'])
+        .slice(0, 8).map(t => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : [t, '']; });
+      return { fond: 'blanc', elements: [...c.pile('p', 9, 14, L, H - 19 - 14, 'haut', [...rubrique(c, 'Questions fréquentes', true),
+        ...Q.flatMap(([q, r], i) => [{ graisse: 800, taille: 11, interligne: 1.2, couleur: S.E, puces: 'Interrogation', couleurPuce: S.A, html: q, nom: 'Question ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', h0: 6, ecart: i ? 6 : 5 },
+          { graisse: 400, taille: 9.5, interligne: 1.35, couleur: 'gris-texte', accent: S.E, html: r, nom: 'Réponse ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', h0: 8, ecart: 1.5 }])]), ...folio(c, n)] };
+    },
+    /* Infos pratiques : texte libre et coordonnées */
+    infos(c, n) {
+      const S = c.S, L = c.L, H = c.H, q = c.qr ? 30 : 0, hK = 46;
+      return { fond: 'blanc', elements: [
+        ...c.pile('p', 9, 14, L, H - 19 - hK - 8 - 14, 'haut', [...rubrique(c, 'Infos pratiques', true),
+          courant(c, lpv(c, 'texte', 'Horaires, accès, accessibilité, inscription, financement : tout ce qu’il faut savoir pour venir ou s’inscrire.', {}))]),
+        c.f(9, H - 19 - hK, L, hK, aplat(c, 90, { arrondi: 5, nom: 'Encadré contacts', cyan: false })),
+        ...c.pile('contacts', 15, H - 19 - hK + 5, L - 12 - (q ? q + 6 : 0), hK - 10, 'milieu', [{ graisse: 800, taille: 14, couleur: S.T, html: 'Nous contacter', nom: 'Appel', auto: true, h0: 7 },
+          { graisse: 600, taille: 9, interligne: 1.35, couleur: S.T, html: coordonnees(c.p), champ: 'contact', nom: 'Coordonnées', auto: true, h0: 14, ecart: 2.5 }]),
+        ...(q ? [QR({ x: c.X(9 + L - 6 - q), y: c.Y(H - 19 - hK + (hK - q) / 2), l: c.m(q), h: c.m(q), texte: c.p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' })] : []),
         ...folio(c, n)] };
     },
     ouverture(c, n, E) {
@@ -1177,8 +1235,8 @@
       return { fond: 'blanc', elements: [F(c.bande(0, H, aplat(c, 160, { nom: 'Fond' }))),
         c.t(9, H * 0.2, L, 50, { graisse: 800, taille: 120, interligne: 1, couleur: S.M, valign: 'bottom', html: String(k).padStart(2, '0'), nom: 'Numéro de partie', auto: true }),
         ...c.pile('p', 9, H * 0.2 + 56, L, H * 0.8 - 56 - 22, 'haut', [c.r.filet({ l: 30, h: 2.2, fond: S.M }),
-          { graisse: 800, taille: 30, interligne: 1.05, couleur: S.T, html: 'Titre de la partie', nom: 'Titre de la partie', auto: true, equilibre: true, exemple: true, h0: 14, ecart: 4 },
-          { graisse: 500, taille: 12, interligne: 1.35, couleur: S.T, html: 'Une phrase pour annoncer ce que le lecteur va trouver dans cette partie.', nom: 'Introduction', auto: true, exemple: true, h0: 12, ecart: 5 }]),
+          lpv(c, 'titre', 'Titre de la partie', { graisse: 800, taille: 30, interligne: 1.05, couleur: S.T, nom: 'Titre de la partie', equilibre: true, h0: 14, ecart: 4 }),
+          lpv(c, 'texte', 'Une phrase pour annoncer ce que le lecteur va trouver dans cette partie.', { graisse: 500, taille: 12, interligne: 1.35, couleur: S.T, nom: 'Introduction', h0: 12, ecart: 5 })]),
         ...folio(c, n, S.T)] };
     }
   };
@@ -1206,7 +1264,330 @@
     const c = contexte(Object.assign({ k, W, H: H - (surCouv ? M.hB : 0), Hc: H, Hp: H, pied: 'public', sousBande: surCouv }, base));
     const res = [marquer({ fond: 'blanc', piles: c.piles, elements: [...compo(c), ...(surCouv ? bandePartenaires(c, M) : [])] }, 'Couverture', 'couverture')];
     let ph = 0, partie = 0; const E = { photo: () => (++ph) % 4, partie: () => ++partie };
-    plan.forEach((type, i) => { const ci = contexte(Object.assign({ k, W, H, Hp: H }, base)), pg = PL[type](ci, i + 2, E); pg.piles = ci.piles; res.push(marquer(pg, PAGES_LIVRET[type], type)); });
+    plan.forEach((type, i) => { const ci = contexte(Object.assign({ k, W, H, Hp: H, lp: (p.livretContenus || [])[i] || {}, lpp: 'lp' + i + '.' }, base)), pg = PL[type](ci, i + 2, E); pg.piles = ci.piles; res.push(marquer(pg, PAGES_LIVRET[type], type)); });
+    const cd = contexte(Object.assign({ k, W, H: H - (M && !surCouv ? M.hB : 0), Hp: H, sousBande: !!M && !surCouv }, base)), pd = dosLivret(cd);
+    if (M && !surCouv) pd.elements.push(...bandePartenaires(cd, M));
+    res.push(marquer(pd, 'Dos (quatrième de couverture)', 'dos'));
+    return res;
+  }
+
+  /* ================= Fiche produit de formation et catalogue de formation =================
+     D'après la fiche produit ANFH Grand Est (kit-marque/references/fiche-produit-ANFH-1.jpg) : titre sur bandeau,
+     objectifs en puces, informations clés en cartes à pictogramme, déroulement en modules, encadré « Comment s'inscrire ? ».
+     Une fiche tient sur une page A4 ; en recto verso, le programme détaillé et les modalités passent au verso.
+     Le catalogue réunit plusieurs fiches dans un livret A4 : couverture, édito et sommaire, une page par formation,
+     informations pratiques, dos. Dans le catalogue, les champs d'une formation s'appellent « fo<rang>.<champ> ». */
+  const INFOS_FICHE = { duree: ['Durée', 'Horloge'], date: ['Dates', 'Calendrier'], public: ['Public', 'Duo'], prerequis: ['Prérequis', 'Clé'],
+    lieu: ['Lieu', 'Localisation'], modalite: ['Modalités', 'Ecran'], tarif: ['Tarif', 'Euro'], validation: ['Validation', 'Diplômé'], accessibilite: ['Accessibilité', 'Accessibilité'] };
+  const CHAMPS_FICHE = ['titre', 'sousTitre', 'texte', 'objectifs', 'duree', 'date', 'public', 'prerequis', 'lieu', 'modalite', 'tarif', 'validation', 'accessibilite',
+    'modules', 'methodes', 'evaluation', 'inscription', 'reference', 'domaine', 'financement'];
+  const EX_INFOS = [['duree', '35 heures'], ['public', 'Public visé, à compléter'], ['lieu', 'Lieu, à compléter'], ['accessibilite', 'Référent handicap : nous contacter']];
+  const plein = (h) => !!texteNu(h).trim();
+  function infosFiche(p, max) {
+    const L = Object.keys(INFOS_FICHE).filter(k => plein(p[k])).map(k => ({ k, v: p[k], ex: false }));
+    return (L.length ? L : EX_INFOS.map(([k, v]) => ({ k, v, ex: true }))).slice(0, max || 9);
+  }
+  /* Modules : « Titre du module | point ; point ; point », un module par ligne */
+  function modulesDe(p) {
+    const L = lignesHtml(p.modules).map(t => { const i = t.indexOf('|'), r = i >= 0 ? t.slice(i + 1) : ''; return { t: (i >= 0 ? t.slice(0, i) : t).trim(), pts: r.split(/\s*;\s*/).map(x => x.trim()).filter(plein) }; });
+    if (L.length) return { L, ex: false };
+    return { ex: true, L: [1, 2, 3, 4].map(i => ({ t: 'Module ' + i + ' : intitulé à compléter', pts: ['Premier contenu', 'Deuxième contenu'] })) };
+  }
+  const objectifsEx = 'Premier objectif, formulé avec un verbe d’action<br>Deuxième objectif, à compléter<br>Troisième objectif, à compléter';
+  /* Champs d'une page de fiche : c.pref vaut « fo3. » dans le catalogue */
+  const chF = (c, k) => (c.pref || '') + k;
+  const trF = (c, k, o) => Object.assign({ champ: chF(c, k), auto: true }, plein(c.p[k]) ? { html: c.p[k] } : { html: o.ex, exemple: true }, o.sp || {});
+  function cartesInfos(c, x, y, l, o) {
+    const S = c.S, L = infosFiche(c.p, o.max || 8), n = L.length, els = [], g = 3;
+    const cols = o.cols || (n <= 4 ? n : n <= 6 ? 3 : 4), rows = Math.ceil(n / cols), hc = o.h || 13, lc = (l - g * (cols - 1)) / cols;
+    L.forEach((it, j) => {
+      const r = Math.floor(j / cols), q = j % cols, xc = x + q * (lc + g), yc = y + r * (hc + g), [lib, ico] = INFOS_FICHE[it.k], pi = Math.min(5, hc * 0.36);
+      els.push(c.f(xc, yc, lc, hc, { fond: o.fond || pale(S), arrondi: 3, nom: 'Carte ' + lib }),
+        ICO({ x: c.X(xc + 2.5), y: c.Y(yc + 2), l: c.m(pi), h: c.m(pi), icone: ico, couleur: o.ico || S.A, nom: 'Pictogramme ' + lib }),
+        c.t(xc + 4 + pi, yc + 2, lc - 6.5 - pi, pi, { graisse: 800, taille: 5.6, couleur: o.lib || S.E, majuscules: true, espacement: 0.03, valign: 'middle', html: lib, nom: 'Libellé ' + lib }),
+        c.t(xc + 2.5, yc + 2.8 + pi, lc - 5, hc - 4 - pi, { graisse: 600, taille: 6.5, interligne: 1.15, couleur: o.val || (S.hc ? S.E : 'bleu-nuit'), valign: 'middle', html: it.v, champ: chF(c, it.k), nom: lib, auto: true, exemple: it.ex }));
+    });
+    els.bas = y + rows * hc + (rows - 1) * g;
+    return els;
+  }
+  const hInfos = (p, o) => { const n = infosFiche(p, o.max || 8).length, cols = o.cols || (n <= 4 ? n : n <= 6 ? 3 : 4), r = Math.ceil(n / cols); return r * (o.h || 13) + (r - 1) * 3; };
+  /* Modules en cartes (deux colonnes) ou en liste numérotée (une colonne) */
+  function cartesModules(c, x, y, l, h, o) {
+    const S = c.S, M = modulesDe(c.p), L = M.L.slice(0, o.max || 8), n = L.length, els = [], g = 3;
+    const cols = o.cols || (n === 1 ? 1 : 2), rows = Math.ceil(n / cols), hc = Math.max(6, (h - g * (rows - 1)) / rows), lc = (l - g * (cols - 1)) / cols;
+    L.forEach((m, j) => {
+      const r = Math.floor(j / cols), q = j % cols, xc = x + q * (lc + g), yc = y + r * (hc + g), num = String(j + 1);
+      if (o.liste) {     // liste numérotée : pastille, intitulé, contenus
+        els.push(c.f(xc, yc + 0.5, 6, 6, { forme: 'ellipse', fond: S.A, nom: 'Pastille module ' + num }),
+          c.t(xc, yc + 0.5, 6, 6, { graisse: 800, taille: 6.5, couleur: surAccent(S, false), align: 'center', valign: 'middle', html: num, nom: 'Numéro module ' + num }),
+          c.t(xc + 8.5, yc, lc - 8.5, Math.min(8, hc * 0.38), { graisse: 800, taille: 7.2, interligne: 1.1, couleur: S.E, valign: 'middle', html: m.t, nom: 'Module ' + num, auto: true, liste: 'modules', rang: j, part: 't', exemple: M.ex, fo: c.fo }),
+          c.t(xc + 8.5, yc + Math.min(8, hc * 0.38) + 0.5, lc - 8.5, hc - Math.min(8, hc * 0.38) - 1, { graisse: 400, taille: 6, interligne: 1.2, couleur: 'gris-texte', puces: 'Coche', couleurPuce: S.A, html: m.pts.join('<br>'), nom: 'Contenus module ' + num, auto: true, liste: 'modules', rang: j, part: 'p', exemple: M.ex, fo: c.fo }));
+        return;
+      }
+      const ht = Math.min(6, hc * 0.3);
+      els.push(c.f(xc, yc, lc, hc, { fond: o.fond || 'blanc', arrondi: 3, bordure: o.bord || null, epaisseur: o.bord ? 0.35 : 0, nom: 'Carte module ' + num }),
+        c.f(xc, yc, lc, ht, { fond: o.tete || S.P, arrondi: 3, nom: 'Bandeau module ' + num }),
+        c.t(xc + 2.5, yc + 0.3, lc - 5, ht - 0.6, { graisse: 800, taille: 6.4, interligne: 1.05, couleur: o.teteTexte || S.T, valign: 'middle', html: m.t, nom: 'Module ' + num, auto: true, liste: 'modules', rang: j, part: 't', exemple: M.ex, fo: c.fo }),
+        c.t(xc + 2.5, yc + ht + 1.2, lc - 5, hc - ht - 2.2, { graisse: 400, taille: 6, interligne: 1.22, couleur: 'gris-texte', puces: 'Coche', couleurPuce: S.A, html: m.pts.join('<br>'), nom: 'Contenus module ' + num, auto: true, liste: 'modules', rang: j, part: 'p', exemple: M.ex, fo: c.fo }));
+    });
+    return els;
+  }
+  /* Encadré « Comment s'inscrire ? » : texte, coordonnées, QR code */
+  function encadreInscription(c, x, y, l, h, o) {
+    o = o || {};
+    const S = c.S, p = c.p, q = c.qr && !o.sansQr ? Math.min(h - 8, 26) : 0, els = [], cT = o.texte || S.T;
+    els.push(c.f(x, y, l, h, o.fond ? { fond: o.fond, arrondi: 4, nom: 'Encadré inscription' } : aplat(c, 90, { arrondi: 4, nom: 'Encadré inscription', cyan: false })));
+    els.push(...c.pile('inscription', x + 5, y + 3.5, l - 10 - (q ? q + 5 : 0), h - 7, 'milieu', [
+      { graisse: 800, taille: 10.5, couleur: cT, html: 'Comment s’inscrire ?', nom: 'Rubrique inscription', auto: true, h0: 7 },
+      trF(c, 'inscription', { ex: 'Contactez-nous pour connaître les prochaines sessions et vous inscrire.', sp: { graisse: 500, taille: 7, interligne: 1.3, couleur: cT, accent: o.accent || S.M, nom: 'Inscription', h0: 8, ecart: 1.8 } }),
+      o.sansContact ? null : { graisse: 700, taille: 6.5, interligne: 1.3, couleur: cT, html: coordonnees(p), champ: 'contact', nom: 'Coordonnées', auto: true, h0: 9, ecart: 2.2 }]));
+    if (q) els.push(QR({ x: c.X(x + l - 5 - q), y: c.Y(y + (h - q) / 2), l: c.m(q), h: c.m(q), texte: p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' }));
+    return els;
+  }
+  /* Méthodes, évaluation, financement : une ligne de texte, s'il y a quelque chose à dire */
+  const modalitesHtml = (p) => [['methodes', 'Méthodes'], ['evaluation', 'Évaluation'], ['financement', 'Financement']].filter(([k]) => plein(p[k])).map(([k, n]) => '<b>' + n + ' :</b> ' + p[k]).join('<br>');
+  /* Haut de page : en-tête de l'État (fiche seule) ou domaine et référence (page de catalogue) */
+  function hautFiche(c) {
+    if (!c.catalogue) return entete(c);
+    const S = c.S, els = [];
+    els.push(...c.pile('domaine', 9, 8, c.L * 0.66, 7, 'milieu', [trF(c, 'domaine', { ex: 'Domaine de formation', sp: { graisse: 800, taille: 7, couleur: surAccent(S, false), fond: S.A, arrondi: 5, marge: 2.2, majuscules: true, espacement: 0.04, valign: 'middle', nom: 'Domaine', ajuste: true, h0: 7 } })]));
+    if (plein(c.p.reference)) els.push(c.t(9 + c.L * 0.66, 8, c.L * 0.34, 7, { graisse: 600, taille: 6.3, couleur: 'gris-texte', align: 'right', valign: 'middle', html: c.p.reference, champ: chF(c, 'reference'), nom: 'Référence', auto: true }));
+    return els;
+  }
+  const titreFiche = (c, o) => trF(c, 'titre', { ex: 'Intitulé de la formation', sp: Object.assign({ graisse: 800, taille: 20, interligne: 1.05, couleur: c.S.T, nom: 'Titre', grandir: 1.25, equilibre: true, h0: 14 }, o) });
+  const accrocheFiche = (c, o) => (plein(c.p.sousTitre) ? Object.assign({ graisse: 600, italique: true, taille: 8.5, interligne: 1.2, couleur: c.S.M, html: c.p.sousTitre, champ: chF(c, 'sousTitre'), nom: 'Accroche', auto: true, h0: 6, ecart: 2.2 }, o) : null);
+  const objectifsFiche = (c, o) => trF(c, 'objectifs', { ex: objectifsEx, sp: Object.assign({ graisse: 500, taille: 7, interligne: 1.28, couleur: c.S.hc ? c.S.E : 'bleu-nuit', puces: 'Flèche', couleurPuce: c.S.A, nom: 'Objectifs', grandir: 1.3, grandirLibre: true, h0: 18, ecart: 3 }, o) });
+  const presentationFiche = (c, o) => (plein(c.p.texte) ? Object.assign({ graisse: 400, taille: 7.5, interligne: 1.35, couleur: 'gris-texte', accent: c.S.E, html: c.p.texte, champ: chF(c, 'texte'), nom: 'Présentation', auto: true, grandir: 1.3, grandirLibre: true, h0: 14, ecart: 3 }, o) : null);
+  const rubriqueFiche = (c, t, o) => Object.assign({ graisse: 800, taille: 8.5, couleur: surAccent(c.S, false), fond: c.S.A, arrondi: 5, marge: 2, valign: 'middle', html: t, nom: 'Rubrique ' + t.toLowerCase(), auto: true, ajuste: true, h0: 7 }, o);
+  /* Hauteur des objectifs : selon le nombre de lignes */
+  const hObjectifs = (p) => { const n = Math.max(3, lignesHtml(p.objectifs).length); return Math.min(40, 10 + n * 3.7); };
+
+  /* Hauteur estimée d'un texte de présentation de largeur l (unités) en corps t */
+  const hPres = (p, l, t) => { const pt = t * 1.414, cpl = Math.max(10, l * 1.414 / (0.5 * pt * 0.3528)), n = Math.ceil(texteNu(p.texte).length / cpl); return Math.min(40, n * pt * 0.3528 * 1.35 / 1.414 + 2); };
+  /* Hauteur souhaitée des modules : par rangée, le bandeau d'intitulé et une ligne par contenu (le plus long de la rangée) */
+  function besoinModules(p, cols, liste) {
+    const L = modulesDe(p).L.slice(0, 8), n = L.length, rows = Math.ceil(n / cols); let h = 0;
+    for (let r = 0; r < rows; r++) { const R = L.slice(r * cols, r * cols + cols), np = Math.max(1, ...R.map(m => m.pts.length)); h += (liste ? 6.5 : 7) + np * 3.1 + 2.5; }
+    return h + 3 * (rows - 1);
+  }
+  /* Partage de la hauteur d'une fiche : les objectifs prennent ce qu'il faut, les modules le reste, sans descendre sous 60 % de leur besoin */
+  function partage(p, dispo, cols, liste) {
+    const bM = besoinModules(p, cols, liste), bO = hObjectifs(p);
+    // les modules d'abord (ils ne se réduisent pas sous 7 points) ; les objectifs gardent au moins 22 unités, réduits s'il le faut
+    const hM = Math.min(bM, Math.max(dispo * 0.4, dispo - 22)), hO = Math.min(bO + 6, dispo - hM);
+    return { hO: Math.max(hO, dispo - hM), hM };
+  }
+  const COMPOS_FICHE = {
+    /* Bandeau coloré pour le titre, objectifs et présentation, cartes d'informations, modules en cartes (fiche ANFH) */
+    'f-bandeau'(c, o) {
+      const S = c.S, L = c.L, p = c.p, yH = o.haut, yB = o.bas, els = [...hautFiche(c)], hT = 25;
+      els.push(F(c.bande(yH, hT, aplat(c, c.inv ? 270 : 90, { nom: 'Bandeau du titre' }))),
+        ...c.pile('titre', 9, yH + 3, L, hT - 6, 'milieu', [titreFiche(c), accrocheFiche(c)]));
+      let y = yH + hT + 5;
+      const pres = presentationFiche(c, { grandir: 1, taille: 7 }), lo = pres ? L * 0.58 : L, hInf = hInfos(p, { h: o.recto ? 18 : 13 });
+      const mh = modalitesHtml(p), hm = !o.recto && mh ? 8 : 0, hI = o.recto ? 0 : 21;
+      const P = o.recto ? { hO: Math.min(95, yB - y - hInf - 20), hM: 0 } : partage(p, yB - y - hInf - 4 - 5 - 10 - hm - 3 - hI, 2);
+      els.push(...c.pile('objectifs', 9, y, lo, P.hO, 'haut', [rubriqueFiche(c, 'Vous apprendrez à'), objectifsFiche(c)]));
+      if (pres) els.push(...c.pile('presentation', 9 + lo + 6, y, L - lo - 6, P.hO, 'haut', [{ forme: 'rect', l: 14, h: 1.6, fond: S.A, nom: 'Filet' }, Object.assign(pres, { ecart: 3 })]));
+      y += P.hO + 4;
+      const ci = cartesInfos(c, 9, y, L, { h: o.recto ? 18 : 13 }); els.push(...ci); y = ci.bas + 5;
+      if (!o.recto) {
+        els.push(...c.pile('rubrique-programme', 9, y, L, 7, 'haut', [rubriqueFiche(c, 'Programme')]));
+        els.push(...cartesModules(c, 9, y + 10, L, yB - hI - 3 - hm - y - 10, { fond: pale(S), tete: S.P }));
+        if (mh) els.push(c.t(9, yB - hI - 2 - hm, L, hm - 1, { graisse: 400, taille: 6.3, interligne: 1.25, couleur: 'gris-texte', accent: S.E, html: mh, nom: 'Modalités', auto: true, derive: 'modalites' }));
+        els.push(...encadreInscription(c, 9, yB - hI, L, hI, {}));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 9, couleur: S.E, align: 'right', html: 'Programme, modalités et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      return els;
+    },
+    /* Colonne colorée à gauche (informations, inscription), contenu sur blanc à droite, modules en liste numérotée */
+    'f-colonne'(c, o) {
+      const S = c.S, W = c.W, p = c.p, yH = o.haut, yB = o.bas, lc = 50, xr = c.inv ? 9 : lc + 7, lr = W - lc - 16, xcol = c.inv ? W - lc : 0, els = [...hautFiche(c)];
+      els.push(F(c.zone(xcol, yH - 2, lc, c.H - yH + 2, aplat(c, 180, { nom: 'Colonne' }))));
+      // colonne : informations en liste, puis inscription
+      const L = infosFiche(p, 9), xi = xcol + (c.inv ? 6 : 9), li = lc - 15, q = c.qr && !o.recto ? 22 : 0;
+      const hIns = o.recto ? 0 : 36 + q, hInf = yB - (yH + 4) - hIns - 4, hu = Math.min(20, hInf / Math.max(1, L.length));
+      L.forEach((it, j) => {
+        const [lib, ico] = INFOS_FICHE[it.k], yi = yH + 4 + j * hu, pi = Math.min(5, hu * 0.4);
+        els.push(ICO({ x: c.X(xi), y: c.Y(yi + 0.3), l: c.m(pi), h: c.m(pi), icone: ico, couleur: S.M, nom: 'Pictogramme ' + lib }),
+          c.t(xi + pi + 2, yi, li - pi - 2, pi + 0.6, { graisse: 800, taille: 5.8, couleur: S.M, majuscules: true, espacement: 0.03, valign: 'middle', html: lib, nom: 'Libellé ' + lib }),
+          c.t(xi, yi + pi + 1.2, li, hu - pi - 2.4, { graisse: 600, taille: 6.8, interligne: 1.16, couleur: S.T, html: it.v, champ: chF(c, it.k), nom: lib, auto: true, exemple: it.ex }));
+      });
+      if (!o.recto) {
+        const yI = yB - hIns;
+        els.push(c.f(xi, yI - 3, li, 0.4, { fond: S.M, nom: 'Filet colonne' }),
+          ...c.pile('inscription', xi, yI, li, hIns - q - 3, 'haut', [{ graisse: 800, taille: 9, couleur: S.T, html: 'Comment s’inscrire ?', nom: 'Rubrique inscription', auto: true, h0: 6 },
+            trF(c, 'inscription', { ex: 'Contactez-nous pour connaître les prochaines sessions.', sp: { graisse: 500, taille: 6.6, interligne: 1.25, couleur: S.T, accent: S.M, nom: 'Inscription', h0: 8, ecart: 1.5 } }),
+            { graisse: 700, taille: 6.2, interligne: 1.25, couleur: S.T, html: coordonnees(p), champ: 'contact', nom: 'Coordonnées', auto: true, h0: 9, ecart: 2 }]));
+        if (q) els.push(QR({ x: c.X(xi), y: c.Y(yB - q), l: c.m(q), h: c.m(q), texte: p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' }));
+      }
+      // contenu : titre, présentation, objectifs, programme
+      els.push(...c.pile('titre', xr, yH + 1, lr, 32, 'haut', [titreFiche(c, { couleur: S.E, taille: 18 }), accrocheFiche(c, { couleur: S.hc ? S.E : 'bleu-nuit' }), { forme: 'rect', l: 16, h: 1.6, fond: S.A, nom: 'Filet', ecart: 3 }]));
+      let y = yH + 36;
+      const pres = presentationFiche(c, { grandir: 1, taille: 7 }), hp = pres ? hPres(p, lr, 7) : 0;
+      if (pres) { els.push(...c.pile('presentation', xr, y, lr, hp, 'haut', [pres])); y += hp + 4; }
+      const mh = modalitesHtml(p), hm = !o.recto && mh ? 8 : 0;
+      const cm = modulesDe(p).L.length > 4 ? 2 : 1, P = o.recto ? { hO: Math.min(90, yB - y - 12), hM: 0 } : partage(p, yB - y - 4 - 10 - hm - 2, cm, true);
+      els.push(...c.pile('objectifs', xr, y, lr, P.hO, 'haut', [rubriqueFiche(c, 'Objectifs'), objectifsFiche(c)]));
+      y += P.hO + 4;
+      if (!o.recto) {
+        els.push(...c.pile('rubrique-programme', xr, y, lr, 7, 'haut', [rubriqueFiche(c, 'Programme')]));
+        els.push(...cartesModules(c, xr, y + 10, lr, yB - hm - (hm ? 2 : 0) - y - 10, { cols: cm, liste: true }));
+        if (mh) els.push(c.t(xr, yB - hm, lr, hm, { graisse: 400, taille: 6.3, interligne: 1.25, couleur: 'gris-texte', accent: S.E, html: mh, nom: 'Modalités', auto: true, derive: 'modalites' }));
+      } else els.push(...c.pile('suite', xr, y, lr, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      return els;
+    },
+    /* Fond blanc aéré : titre en couleur, bande d'informations, programme en liste sur deux colonnes, inscription en pied */
+    'f-claire'(c, o) {
+      const S = c.S, L = c.L, p = c.p, yH = o.haut, yB = o.bas, els = [...hautFiche(c)];
+      els.push(...c.pile('titre', 9, yH + 1, L, 27, 'bas', [titreFiche(c, { couleur: S.E, taille: 21 }), accrocheFiche(c, { couleur: S.hc ? S.E : 'bleu-nuit' }), { forme: 'rect', l: 22, h: 1.8, fond: S.A, nom: 'Filet', ecart: 3 }]));
+      let y = yH + 31;
+      const n = infosFiche(p, 8).length, cols = n <= 4 ? n : 4, hI = hInfos(p, { cols, h: o.recto ? 17 : 13 }) + 7;
+      els.push(F(c.bande(y, hI, { fond: pale(S), nom: 'Bande des informations' })), ...cartesInfos(c, 9, y + 3.5, L, { cols, h: o.recto ? 17 : 13, fond: 'blanc' }));
+      y += hI + 5;
+      const pres = presentationFiche(c, { grandir: 1, taille: 7 }), lo = pres ? L * 0.55 : L, hIns = 21, mh = modalitesHtml(p), hm = !o.recto && mh ? 8 : 0;
+      const P = o.recto ? { hO: Math.min(95, yB - y - 12), hM: 0 } : partage(p, yB - y - 4 - 10 - hm - 3 - hIns, 2, true);
+      els.push(...c.pile('objectifs', 9, y, lo, P.hO, 'haut', [rubriqueFiche(c, 'Objectifs'), objectifsFiche(c)]));
+      if (pres) els.push(...c.pile('presentation', 9 + lo + 7, y, L - lo - 7, P.hO, 'haut', [Object.assign(pres, { ecart: 0 })]));
+      y += P.hO + 4;
+      if (!o.recto) {
+        els.push(...c.pile('rubrique-programme', 9, y, L, 7, 'haut', [rubriqueFiche(c, 'Programme')]));
+        els.push(...cartesModules(c, 9, y + 10, L, yB - hIns - 3 - hm - y - 10, { liste: true }));
+        if (mh) els.push(c.t(9, yB - hIns - 2 - hm, L, hm - 1, { graisse: 400, taille: 6.3, interligne: 1.25, couleur: 'gris-texte', accent: S.E, html: mh, nom: 'Modalités', auto: true, derive: 'modalites' }));
+        els.push(...encadreInscription(c, 9, yB - hIns, L, hIns, {}));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      return els;
+    },
+    /* Bandeau photo sous l'en-tête, titre en cartouche à cheval, cartes d'informations, modules en cartes */
+    'f-photo'(c, o) {
+      const S = c.S, L = c.L, W = c.W, p = c.p, yH = o.haut, yB = o.bas, hp = o.recto ? 60 : 38, els = [...hautFiche(c)], lt = c.detouree ? W * 0.52 - 9 : L * 0.86;
+      if (c.detouree) els.push(F(c.bande(yH, hp, aplat(c, 160, { nom: 'Aplat photo', cyan: false }))), photoEl(c, { x: c.X(c.mx(W * 0.54, W * 0.42)), y: c.Y(yH + 2), l: c.m(W * 0.42), h: c.m(hp - 2), ajustement: 'contenir', champ: chF(c, 'photo') }));
+      else els.push(photoEl(c, Object.assign(c.bande(yH, hp, {}), { ajustement: 'remplir', champ: chF(c, 'photo') })));
+      els.push(...c.pile('titre', c.mx(9, lt), yH + 4, lt, hp + 4, 'bas', [
+        titreFiche(c, { taille: 16, fond: S.D, couleur: 'blanc', arrondi: 4, marge: 2.6, ajuste: true, alignPile: c.al, equilibre: false, grandir: 1.15 }),
+        accrocheFiche(c, { fond: 'blanc', couleur: S.E, arrondi: 3, marge: 1.8, ajuste: true, alignPile: c.al, italique: true, ecart: 1.5 })]));
+      let y = yH + hp + 12;
+      const ci = cartesInfos(c, 9, y, L, { h: o.recto ? 18 : 13 }); els.push(...ci); y = ci.bas + 5;
+      const pres = presentationFiche(c, { grandir: 1, taille: 7 }), lo = pres ? L * 0.56 : L, hIns = 21, mh = modalitesHtml(p), hm = !o.recto && mh ? 8 : 0;
+      const P = o.recto ? { hO: Math.min(90, yB - y - 12), hM: 0 } : partage(p, yB - y - 4 - 10 - hm - 3 - hIns, 2);
+      els.push(...c.pile('objectifs', 9, y, lo, P.hO, 'haut', [rubriqueFiche(c, 'Vous apprendrez à'), objectifsFiche(c)]));
+      if (pres) els.push(...c.pile('presentation', 9 + lo + 6, y, L - lo - 6, P.hO, 'haut', [Object.assign(pres, { ecart: 0 })]));
+      y += P.hO + 4;
+      if (!o.recto) {
+        els.push(...c.pile('rubrique-programme', 9, y, L, 7, 'haut', [rubriqueFiche(c, 'Programme')]));
+        els.push(...cartesModules(c, 9, y + 10, L, yB - hIns - 3 - hm - y - 10, { fond: 'blanc', bord: S.P, tete: S.A, teteTexte: surAccent(S, false) }));
+        if (mh) els.push(c.t(9, yB - hIns - 2 - hm, L, hm - 1, { graisse: 400, taille: 6.3, interligne: 1.25, couleur: 'gris-texte', accent: S.E, html: mh, nom: 'Modalités', auto: true, derive: 'modalites' }));
+        els.push(...encadreInscription(c, 9, yB - hIns, L, hIns, {}));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      return els;
+    }
+  };
+  /* Verso de la fiche : programme détaillé, modalités, accessibilité, inscription */
+  function versoFiche(c) {
+    const S = c.S, L = c.L, p = c.p, H = c.H, els = [], hIns = 34;
+    els.push(F(c.bande(0, 24, aplat(c, 90, { nom: 'Bandeau haut' }))),
+      ...c.pile('titre-verso', 9, 6, L, 14, 'milieu', [trF(c, 'titre', { ex: 'Intitulé de la formation', sp: { graisse: 800, taille: 15, couleur: S.T, nom: 'Rappel du titre', h0: 8 } })]));
+    const mh = [['methodes', 'Méthodes pédagogiques'], ['evaluation', 'Évaluation'], ['validation', 'Validation'], ['financement', 'Financement'], ['accessibilite', 'Accessibilité']].filter(([k]) => plein(p[k]));
+    const hMod = (H - 9 - hIns - 6 - 30) * (mh.length ? 0.66 : 1);
+    els.push(...c.pile('rubrique-programme', 9, 30, L, 8, 'haut', [rubriqueFiche(c, 'Programme détaillé')]));
+    els.push(...cartesModules(c, 9, 41, L, hMod - 11, { fond: pale(S), tete: S.P }));
+    if (mh.length) {
+      const y = 30 + hMod + 4, hz = H - 9 - hIns - 6 - y;
+      els.push(...c.pile('modalites', 9, y, L, hz, 'haut', [rubriqueFiche(c, 'Modalités'),
+        ...mh.map(([k, n], i) => ({ graisse: 400, taille: 8.5, interligne: 1.3, couleur: 'gris-texte', accent: S.E, html: '<b>' + n + ' :</b> ' + p[k], nom: n, auto: true, derive: 'modalites', h0: 7, ecart: i ? 2 : 3 }))]));
+    }
+    els.push(...encadreInscription(c, 9, H - 9 - hIns, L, hIns, {}));
+    return { fond: 'blanc', piles: c.piles, elements: els };
+  }
+  function ficheProduit(f, p, v, base) {
+    const k = f.k, W = f.l / k, H = f.h / k, rv = !!p.ficheRV, auVerso = rv && p.partenairesPage === 'verso';
+    const M = mesurerPartenaires(p, W, k, H), ici = !!M && !auVerso;
+    const compo = COMPOS_FICHE[v.layout] || COMPOS_FICHE['f-bandeau'];
+    const c = contexte(Object.assign({ k, W, H: H - (ici ? M.hB : 0), Hc: H, Hp: H, sousBande: ici }, base));
+    const marquer = (pg, lib, modele) => { pg.elements.forEach(e => { e.gen = true; }); pg.libelle = lib; pg.modele = modele; return pg; };
+    const res = [marquer({ fond: 'blanc', piles: c.piles, elements: [...compo(c, { haut: 31, bas: c.H - (ici ? 4 : 9), recto: rv }), ...(ici ? bandePartenaires(c, M) : [])] }, rv ? 'Recto' : 'Fiche', 'fiche')];
+    if (rv) {
+      const cv = contexte(Object.assign({ k, W, H: H - (M && auVerso ? M.hB : 0), Hp: H, sousBande: !!M && auVerso }, base)), pv = versoFiche(cv);
+      if (M && auVerso) pv.elements.push(...bandePartenaires(cv, M));
+      res.push(marquer(pv, 'Verso', 'verso-fiche'));
+    }
+    return res;
+  }
+
+  /* ----- Catalogue de formation ----- */
+  const formationsDe = (p) => (Array.isArray(p.formations) ? p.formations : []).filter(F => F && typeof F === 'object');
+  const FORMATION_EX = {};
+  /* Pages : couverture, sommaire (avec l'édito), une page par formation, informations pratiques, pages de notes pour
+     arriver à un multiple de quatre, dos. */
+  function planCatalogue(p) {
+    const n = Math.max(1, formationsDe(p).length), base = 1 + 1 + n + 1 + 1, total = Math.ceil(base / 4) * 4;
+    return ['sommaire', ...Array.from({ length: n }, (x, i) => 'fiche:' + i), 'infos', ...Array(total - base).fill('notes')];
+  }
+  function sommaire(c, n) {
+    const S = c.S, L = c.L, H = c.H, p = c.p, Fo = formationsDe(p), els = [];
+    let y = 14;
+    if (plein(p.edito)) {
+      const hE = Math.min(78, 30 + texteNu(p.edito).length / 9);
+      els.push(...c.pile('edito', 9, y, L, hE, 'haut', [...rubrique(c, 'Édito', true), c.r.texte({ taille: 9.5, interligne: 1.38, grandir: 1.3, ecart: 3.5, html: p.edito, champ: 'edito', nom: 'Édito' })]));
+      y += hE + 6;
+    }
+    els.push(...c.pile('titre-sommaire', 9, y, L, 18, 'haut', rubrique(c, 'Sommaire', true)));
+    y += 20;
+    // formations groupées par domaine, dans l'ordre d'apparition ; numéro de page de chaque fiche
+    const groupes = []; Fo.forEach((F, i) => { const d = texteNu(F.domaine).trim() || 'Nos formations'; let g = groupes.find(x => x.d === d); if (!g) groupes.push(g = { d, L: [] }); g.L.push({ F, i }); });
+    const lignesN = Fo.length + groupes.length, hl = Math.max(5.5, Math.min(11, (H - 19 - y) / Math.max(1, lignesN))), ex = !Fo.length;
+    if (ex) groupes.push({ d: 'Domaine', L: [{ F: FORMATION_EX, i: 0 }] });
+    for (const g of groupes) {
+      els.push(c.t(9, y, L, hl, { graisse: 800, taille: Math.min(10, hl * 1.2), couleur: S.E, majuscules: true, espacement: 0.04, valign: 'middle', html: g.d, nom: 'Domaine', derive: 'sommaire', exemple: ex })); y += hl;
+      for (const { F, i } of g.L) {
+        els.push(c.f(9, y + hl / 2 - 0.9, 1.8, 1.8, { forme: 'ellipse', fond: S.A, nom: 'Puce sommaire' }),
+          c.t(14, y, L - 24, hl, { graisse: 500, taille: Math.min(9.5, hl * 1.15), couleur: S.hc ? S.E : 'bleu-nuit', valign: 'middle', html: F.titre || 'Formation ' + (i + 1), nom: 'Entrée du sommaire', derive: 'sommaire', auto: true, exemple: ex }),
+          c.t(c.W - 9 - 10, y, 10, hl, { graisse: 800, taille: Math.min(9.5, hl * 1.15), couleur: S.E, align: 'right', valign: 'middle', html: String(i + 3), nom: 'Page', derive: 'sommaire' }));
+        y += hl;
+      }
+      y += hl * 0.4;
+    }
+    return { fond: 'blanc', elements: [...els, ...folio(c, n)] };
+  }
+  function infosPratiques(c, n) {
+    const S = c.S, L = c.L, H = c.H, p = c.p, ex = (k, t) => (plein(p[k]) ? { html: p[k], champ: k } : { html: t, exemple: true, champ: k });
+    const bloc = (titre, k, t, ico) => [{ graisse: 800, taille: 12, couleur: S.E, html: titre, nom: 'Rubrique ' + titre, auto: true, puces: ico, couleurPuce: S.A, h0: 7, ecart: 6 },
+      Object.assign({ graisse: 400, taille: 9.5, interligne: 1.35, couleur: 'gris-texte', accent: S.E, nom: titre, auto: true, h0: 12, ecart: 2 }, ex(k, t))];
+    const q = c.qr ? 30 : 0, hK = 44;
+    return { fond: 'blanc', elements: [
+      ...c.pile('infos', 9, 14, L, H - 19 - hK - 8 - 14, 'haut', [...rubrique(c, 'Infos pratiques', true),
+        ...bloc('S’inscrire', 'inscription', 'Comment s’inscrire : contact, formulaire, réunion d’information, délais d’accès.', 'Crayon'),
+        ...bloc('Financer sa formation', 'financement', 'Plan de développement des compétences, CPF, Transitions Pro, France Travail, Région : nous vous aidons à trouver le financement.', 'Euro'),
+        ...bloc('Accessibilité et handicap', 'accessibilite', 'Nos formations sont accessibles aux personnes en situation de handicap. Contactez notre référent handicap pour étudier les adaptations possibles.', 'Accessibilité')]),
+      c.f(9, H - 19 - hK, L, hK, aplat(c, 90, { arrondi: 5, nom: 'Encadré contacts', cyan: false })),
+      ...c.pile('contacts', 15, H - 19 - hK + 5, L - 12 - (q ? q + 6 : 0), hK - 10, 'milieu', [{ graisse: 800, taille: 14, couleur: S.T, html: 'Nous contacter', nom: 'Appel', auto: true, h0: 7 },
+        { graisse: 600, taille: 9, interligne: 1.35, couleur: S.T, html: coordonnees(p), champ: 'contact', nom: 'Coordonnées', auto: true, h0: 14, ecart: 2.5 }]),
+      ...(q ? [QR({ x: c.X(9 + L - 6 - q), y: c.Y(H - 19 - hK + (hK - q) / 2), l: c.m(q), h: c.m(q), texte: p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' })] : []),
+      ...folio(c, n)] };
+  }
+  function notes(c, n) {
+    const S = c.S, L = c.L, H = c.H, els = [...c.pile('p', 9, 14, L, 24, 'haut', rubrique(c, 'Notes', true))];
+    for (let y = 44; y < H - 24; y += 9) els.push(c.f(9, y, L, 0.25, { fond: 'bleu-pale', nom: 'Ligne' }));
+    return { fond: 'blanc', elements: [...els, ...folio(c, n)] };
+  }
+  function catalogueFormation(f, p, v, base, compo) {
+    const k = f.k, W = f.l / k, H = f.h / k, M = mesurerPartenaires(p, W, k, H), surCouv = !!M && p.partenairesPage === 'couverture', plan = planCatalogue(p), Fo = formationsDe(p);
+    const marquer = (pg, libelle, modele) => { pg.elements.forEach(e => { e.gen = true; }); pg.libelle = libelle; pg.modele = modele; return pg; };
+    const c0 = contexte(Object.assign({ k, W, H: H - (surCouv ? M.hB : 0), Hc: H, Hp: H, pied: 'public', sousBande: surCouv }, base));
+    const res = [marquer({ fond: 'blanc', piles: c0.piles, elements: [...compo(c0), ...(surCouv ? bandePartenaires(c0, M) : [])] }, 'Couverture', 'couverture')];
+    const cf = COMPOS_FICHE[v.fiche] || COMPOS_FICHE['f-bandeau'];
+    plan.forEach((t, i) => {
+      const n = i + 2;
+      if (t.startsWith('fiche:')) {
+        const j = +t.slice(6), F = Fo[j] || FORMATION_EX, pf = Object.assign({}, p, F);
+        if (!F.photo) pf.photo = { photo: photoParDefaut(p.dispositif, (j + 1) * 7919), detouree: true };
+        const ci = contexte(Object.assign({ k, W, H, Hp: H, pref: Fo[j] ? 'fo' + j + '.' : 'fo0.', fo: j, catalogue: true }, base, { p: pf, detouree: !pf.photo || pf.photo.detouree !== false }));
+        const pg = { fond: 'blanc', elements: [...cf(ci, { haut: 19, bas: H - 20 }), ...folio(ci, n)] }; pg.piles = ci.piles;
+        res.push(marquer(pg, texteNu(F.titre).trim() ? 'Fiche · ' + texteNu(F.titre).trim().slice(0, 40) : 'Fiche formation ' + (j + 1), 'fiche-catalogue'));
+        return;
+      }
+      const ci = contexte(Object.assign({ k, W, H, Hp: H }, base)), pg = t === 'sommaire' ? sommaire(ci, n) : t === 'infos' ? infosPratiques(ci, n) : notes(ci, n);
+      pg.piles = ci.piles; res.push(marquer(pg, { sommaire: 'Édito et sommaire', infos: 'Infos pratiques', notes: 'Notes' }[t], t));
+    });
     const cd = contexte(Object.assign({ k, W, H: H - (M && !surCouv ? M.hB : 0), Hp: H, sousBande: !!M && !surCouv }, base)), pd = dosLivret(cd);
     if (M && !surCouv) pd.elements.push(...bandePartenaires(cd, M));
     res.push(marquer(pd, 'Dos (quatrième de couverture)', 'dos'));
@@ -1214,33 +1595,54 @@
   }
 
   /* ================= Logos partenaires =================
-     Charte graphique de l'État (juin 2021, p. 36 à 39) : le bloc-marque reste seul en haut à gauche ; les « parties
-     prenantes » se placent en zone inférieure, partenaires principaux ou co-émetteurs en bas à gauche, autres
-     partenaires en bas à droite ; la zone basse s'adapte au nombre de partenaires.
-     La charte ne chiffre ni la taille ni l'écart des logos partenaires. Règles de l'outil (À CONFIRMER) :
-       - hauteur d'un logo : au plus 55 % de la hauteur du bloc-marque, donc toujours plus petit que lui ;
-       - logos très larges réduits pour un poids visuel comparable (hauteur × racine de 2 / rapport largeur-hauteur) ;
-       - écart entre deux logos : deux fois la zone de protection du bloc-marque (au moins 0,6 fois leur hauteur) ;
-       - bande blanche sur toute la largeur, logos dans les marges de sécurité, deux rangées au-delà de la largeur utile. */
+     Charte graphique de l'État, page « Opérateurs et entités servicielles » (info.gouv.fr, gabarits Flyer, Affiche et
+     Annonce presse, cas « partenaire principal + partenaires secondaires »). Unité X : hauteur du drapeau Marianne
+     du bloc-marque (3 mm pour un bloc de 17,5 mm sur un flyer A5 ; 0,1716 fois la hauteur de notre bloc-marque).
+       - partenaires secondaires : hauteur 2X, écart X entre deux logos, ferrés à droite (bord droit de la zone logotype) ;
+       - partenaire principal (ou co-émetteur) : hauteur 4X, ferré à gauche (aligné sur le bloc-marque) ;
+       - zone basse blanche : X au-dessus et au-dessous des logos, soit 4X de haut sans partenaire principal et 6X avec ;
+         les logos secondaires sont centrés sur la hauteur du principal.
+     Choix de l'outil (À CONFIRMER) : marge du bas jamais sous 5 mm réels (zone de sécurité de l'imprimeur) ; logos très
+     larges plafonnés à 7X (secondaires) et 16X (principal) de large ; au-delà d'une rangée, les secondaires passent sur
+     plusieurs rangées espacées de X ; mention (« Avec le soutien de ») au-dessus des logos. */
+  const XBLOC = 42.5 / 247.7;     // hauteur du drapeau / hauteur du bloc-marque « République Française » (fichier du kit)
+  /* Disposition pure des logos dans une zone de largeur larg (mêmes unités que X). Renvoie les logos placés
+     (x, y relatifs au coin haut gauche de la zone de contenu) et la hauteur de contenu hC. */
+  function dispositionPartenaires(L, o) {
+    const X = o.X, al = o.al || 'charte', larg = o.larg, hS0 = Math.min(2 * X, o.hMaxS || Infinity), hP0 = Math.min(4 * X, o.hMaxP || Infinity);
+    const dims = (x, pr) => { const a = x.nw / x.nh, h0 = pr ? hP0 : hS0, lMax = (pr ? 16 : 7) * X; let l = h0 * a, h = h0; if (l > lMax) { l = lMax; h = l / a; } return { x, l, h, pr, a }; };
+    const P = al === 'charte' ? L.filter(x => x.principal).map(x => dims(x, true)) : [], S = L.filter(x => !(al === 'charte' && x.principal)).map(x => dims(x, false));
+    const lg = (R, g) => R.reduce((t, i) => t + i.l, 0) + g * Math.max(0, R.length - 1);
+    const lP = lg(P, X), dispo = Math.max(10 * X, larg - (lP ? lP + 2 * X : 0));
+    // rangées des secondaires : remplies dans l'ordre, sans dépasser la place qui reste à droite du principal
+    let rangs = [];
+    if (o.uneRangee) rangs = [S];
+    else for (const i of S) { const R = rangs[rangs.length - 1]; if (R && lg(R.concat(i), X) <= dispo) R.push(i); else rangs.push([i]); }
+    rangs = rangs.filter(R => R.length);
+    const lS = rangs.length ? Math.max(...rangs.map(R => lg(R, X))) : 0, tout = lP + (lP && lS ? 2 * X : 0) + lS;
+    const s = Math.min(1, larg / Math.max(1e-6, rangs.length > 1 ? Math.max(lP + (lP ? 2 * X : 0) + lS, lP) : tout));
+    const g = X * s, hS = hS0 * s, hSec = rangs.length ? rangs.length * hS + (rangs.length - 1) * g : 0, hC = Math.max(P.length ? hP0 * s : 0, hSec);
+    const res = [];
+    const poser = (R, x0, y0, hR) => { let x = x0; for (const i of R) { const l = i.l * s, h = i.h * s; res.push({ x: i.x, pr: i.pr, x0: x, y0: y0 + (hR - h) / 2, l, h }); x += l + g; } };
+    if (al === 'charte') {
+      poser(P, 0, (hC - hP0 * s) / 2, hP0 * s);
+      rangs.forEach((R, j) => poser(R, larg - lg(R, X) * s, (hC - hSec) / 2 + j * (hS + g), hS));
+    } else rangs.forEach((R, j) => { const lr = lg(R, X) * s; poser(R, al === 'gauche' ? 0 : al === 'centre' ? (larg - lr) / 2 : larg - lr, (hC - hSec) / 2 + j * (hS + g), hS); });
+    return { logos: res, hC, s, g, largeur: rangs.length > 1 ? larg : tout * s };
+  }
   function mesurerPartenaires(p, W, k, Hdispo, o) {
     const L = listePartenaires(p); if (!L.length) return null;
     o = o || {};
-    const lbm = Math.max(22, 20.2 / k), hbm = lbm / (G.RATIOS[p.blocMarque] || 1.15), zp = 0.15 * lbm;
-    const hL = Math.min(0.55 * hbm, 11, Hdispo * (o.fin ? 0.1 : 0.12)), g0 = Math.max(2 * zp, 0.6 * hL), larg = (W - 18) * (o.part || 1);
+    const lbm = Math.max(22, 20.2 / k), hbm = lbm / (G.RATIOS[p.blocMarque] || 1.15), X = XBLOC * hbm;
     const al = o.commun ? 'droite' : ['gauche', 'centre', 'droite'].includes(p.partenairesAlign) ? p.partenairesAlign : 'charte';
-    const it = L.map(x => { const a = x.nw / x.nh, h = hL * Math.min(1, Math.sqrt(2 / a)); return { x, h, l: h * a, pr: al === 'charte' && !!x.principal }; });
-    it.sort((a, b) => (b.pr ? 1 : 0) - (a.pr ? 1 : 0));
-    const total = (R) => R.reduce((t, i) => t + i.l, 0) + g0 * (R.length - 1) + (R.some(i => i.pr) && R.some(i => !i.pr) ? g0 : 0);
-    let rangs = [it];
-    if (it.length >= 4 && total(it) > larg * 1.25 && !o.fin && !o.commun) {       // deux rangées, coupées au plus équilibré
-      let mieux = null;
-      for (let i = 1; i < it.length; i++) { const m = Math.max(total(it.slice(0, i)), total(it.slice(i))); if (!mieux || m < mieux.m) mieux = { m, i }; }
-      rangs = [it.slice(0, mieux.i), it.slice(mieux.i)];
-    }
-    const s = Math.min(1, larg / Math.max(...rangs.map(total)));
+    const larg = (W - 18) * (o.part || 1);
+    const oD = { X, al: o.commun ? 'charte' : al, larg, uneRangee: !!(o.fin || o.commun), hMaxS: o.fin ? Hdispo * 0.1 : null, hMaxP: o.fin ? Hdispo * 0.16 : null };
+    let D = dispositionPartenaires(L, oD);
+    if (o.commun && D.largeur < larg - 0.01) D = dispositionPartenaires(L, Object.assign(oD, { larg: D.largeur }));   // bloc de logos resserré à droite des coordonnées
+    const lD = o.commun ? oD.larg : larg;
     const mention = texteNu(p.partenairesMention).trim(), hM = mention ? Math.max(4.5, 3.6 / k) : 0;
-    const haut = o.fin ? 3 : o.commun ? 2.5 : 4, bas = o.commun ? 5 / k + 1 : Math.max(6, 5 / k + 1.5), hR = hL * s, entre = 3, hLogos = hM + rangs.length * hR + (rangs.length - 1) * entre;
-    const M = { rangs, s, g: g0 * s, hR, hM, mention, al, haut, entre, hLogos, lLogos: Math.max(...rangs.map(total)) * s, hI: hLogos };
+    const haut = X, bas = Math.max(X, 5 / k), hLogos = (hM ? hM + 0.5 * X : 0) + D.hC;
+    const M = { X, D, hM, mention, al, haut, bas, hLogos, lLogos: lD, hI: hLogos, larg: lD };
     if (o.commun) {       // petits formats paysage : coordonnées et QR code dans la même bande, à gauche des logos
       const cm = o.commun; M.q = cm.qr ? Math.round(Math.max(15.2 / k, 14) * 10) / 10 : 0;
       M.lT = W - 18 - (M.q ? M.q + 4 : 0) - M.lLogos - 8; M.hT = cm.hTexte(M.lT, 7.4, 1.25); M.commun = true;
@@ -1252,27 +1654,19 @@
   /* Bande des partenaires : c.H est le haut de la bande (la composition s'arrête là), c.Hp le bas de la page */
   function bandePartenaires(c, M) {
     const W = c.W, y0 = c.H, r2 = (v) => Math.round(v * 100) / 100, els = [], haut = y0 + M.haut;
-    els.push(F({ x: r2(c.x0 - (c.bg ? 5 : 0)), y: c.Y(y0), l: r2(W * c.k + (c.bg ? 5 : 0) + (c.bd ? 5 : 0)), h: r2((c.Hp - y0) * c.k + 5), fond: 'blanc', verrou: true, nom: 'Bande des partenaires' }),
+    els.push(F({ x: r2(c.x0 - (c.bg ? 5 : 0)), y: c.Y(y0), l: r2(W * c.k + (c.bg ? 5 : 0) + (c.bd ? 5 : 0)), h: r2((c.Hp - y0) * c.k + 5), fond: 'blanc', verrou: true, nom: 'Bande des partenaires', hBande: M.hB }),
       c.f(9, y0, W - 18, 0.3, { fond: 'bleu-pale', verrou: true, nom: 'Filet des partenaires' }));
+    let xL = 9, lL = M.larg;
     if (M.commun) {
       const xT = 9 + (M.q ? M.q + 4 : 0);
       if (M.q) els.push(QR({ x: c.X(9), y: c.Y(haut + (M.hI - M.q) / 2), l: c.m(M.q), h: c.m(M.q), texte: c.p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' }));
       if (M.hT) els.push(c.t(xT, haut + (M.hI - M.hT) / 2, M.lT, M.hT, { graisse: 500, taille: 7.4, interligne: 1.25, couleur: c.S.hc ? 'bleu-nuit' : c.S.E, valign: 'middle', html: coordonnees(c.p), champ: 'contact', nom: 'Coordonnées', auto: true }));
+      xL = W - 9 - M.lLogos; lL = M.lLogos;
     }
-    const alM = M.al === 'gauche' ? 'left' : M.al === 'centre' ? 'center' : 'right';
-    let y = haut + (M.hI - M.hLogos) / 2, n = 0;
-    if (M.mention) els.push(c.t(9, y - 0.5, W - 18, M.hM, { graisse: 500, taille: 7, couleur: 'gris-texte', align: alM, valign: 'middle', html: c.p.partenairesMention, champ: 'partenairesMention', nom: 'Mention partenaires', auto: true }));
-    y += M.hM;
-    for (const R of M.rangs) {
-      const poser = (L, x) => { for (const i of L) { const l = i.l * M.s, h = i.h * M.s;
-        els.push(LOGO({ role: 'partenaire', verrou: false, pid: i.x.id, x: c.X(x), y: c.Y(y + (M.hR - h) / 2), l: c.m(l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (n + 1) })); n++; x += l + M.g; } };
-      const larg = (L) => L.reduce((t, i) => t + i.l * M.s, 0) + M.g * Math.max(0, L.length - 1);
-      const P = R.filter(i => i.pr), A = R.filter(i => !i.pr);
-      if (M.al === 'gauche') poser(R, 9);
-      else if (M.al === 'centre') poser(R, (W - larg(R)) / 2);
-      else { poser(P, 9); poser(A, W - 9 - larg(A)); }     // charte : principaux à gauche, autres à droite
-      y += M.hR + M.entre;
-    }
+    const alM = M.commun ? 'right' : M.al === 'gauche' ? 'left' : M.al === 'centre' ? 'center' : 'right';
+    let y = haut + (M.hI - M.hLogos) / 2;
+    if (M.mention) { els.push(c.t(xL, y, lL, M.hM, { graisse: 500, taille: 7, couleur: 'gris-texte', align: alM, valign: 'middle', html: c.p.partenairesMention, champ: 'partenairesMention', nom: 'Mention partenaires', auto: true })); y += M.hM + 0.5 * M.X; }
+    M.D.logos.forEach((i, n) => els.push(LOGO({ role: 'partenaire', verrou: false, pid: i.x.id, principal: !!i.pr, x: c.X(xL + i.x0), y: c.Y(y + i.y0), l: c.m(i.l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || (i.pr ? 'Partenaire principal' : 'Logo partenaire ' + (n + 1)) })));
     return els;
   }
 
@@ -1298,6 +1692,8 @@
     const base = { p, S, g: DEGRADES[v.degrade] ? v.degrade : 'doux', texture: tex, inv: !!v.inv, detouree: !p.photo || p.photo.detouree !== false };
     const marquer = (pg) => { pg.elements.forEach(e => { e.gen = true; }); return pg; };
     if (f.type === 'livret') return livret(f, p, v, base, compo);
+    if (f.type === 'fiche') return ficheProduit(f, p, v, base);
+    if (f.type === 'catalogue') return catalogueFormation(f, p, v, base, compo);
     if (f.type === 'depliant') {
       // la couverture occupe la moitié droite de l'extérieur ; les partenaires vont au dos, ou sur la couverture si demandé
       const X = 148.5, M = mesurerPartenaires(p, X, 1, 210), surCouv = !!M && p.partenairesPage === 'couverture';
@@ -1342,11 +1738,13 @@
     let choix = res.slice(0, n);
     if (hors && !tete.length) { const dans = res.filter(v => !SCHEMAS[v.schema].hc), dehors = res.filter(v => SCHEMAS[v.schema].hc); choix = []; for (let i = 0; choix.length < n && (dans.length || dehors.length); i++) { const L = i % 2 ? dehors : dans; const v = (L.length ? L : (i % 2 ? dans : dehors)).shift(); if (v) choix.push(v); } }
     const styles = ['doux', 'doux', 'uni', 'diagonal', 'profond', 'radial'];
-    return choix.map(v => { const S = SCHEMAS[v.schema], L = S.cyan ? styles.concat('cyan', 'cyan') : styles; return Object.assign({ degrade: L[Math.floor(r() * L.length)] }, v); });
+    // catalogue : la mise en page des fiches intérieures varie aussi d'une proposition à l'autre
+    const fiches = Object.keys(COMPOS_FICHE), cat = o && G.FORMATS[o.format] && G.FORMATS[o.format].type === 'catalogue', f0 = Math.floor(r() * fiches.length);
+    return choix.map((v, i) => { const S = SCHEMAS[v.schema], L = S.cyan ? styles.concat('cyan', 'cyan') : styles; return Object.assign({ degrade: L[Math.floor(r() * L.length)] }, cat ? { fiche: fiches[(f0 + i) % fiches.length] } : {}, v); });
   }
   function photoParDefaut(dispositif, graine) {
     const L = PHOTOS[dispositif] || PHOTOS.defaut; return L[Math.floor(alea(graine)() * L.length)];
   }
 
-  window.GENERATEUR = { PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires };
+  window.GENERATEUR = { PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires, dispositionPartenaires, XBLOC, CHAMPS_FICHE, INFOS_FICHE, modulesDe, formationsDe, planCatalogue, COMPOS_FICHE };
 })();

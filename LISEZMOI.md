@@ -11,11 +11,11 @@ vague bleue, cartes à coins ronds.
 | Adresse | Rôle | Accès |
 | --- | --- | --- |
 | `/` | Accueil : entrées Utilisateur et Administrateur | public |
-| `/outils/` | Outils de communication : demande de production (en tête), Atelier mailing, Studio réseaux sociaux, Atelier supports imprimés | public |
+| `/outils/` | Outils de communication : demande de production (en tête), Atelier mailing, Studio réseaux sociaux, Créateur de support de communication | public |
 | `/outils/demande/` | Formulaire de demande de production, enregistré dans Supabase | public |
 | `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
 | `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
-| `/outils/supports/` | Atelier supports imprimés (outil v8.1 du dossier « Travail Claude »), enregistrement dans le navigateur | public |
+| `/outils/supports/` | Créateur de support de communication (ex-« Atelier supports imprimés »), enregistrement dans le navigateur | public |
 | `/outils/synthesia/` | Demande de vidéo Synthesia : accès aux formulaires Syren (`Gestionnaire-Synthesia/v2/syren.html`) et classique (`v2/index.html?formulaire`), hébergés par le dépôt Loymaster/Gestionnaire-Synthesia | public |
 | `/outils/carte/` | Cartes de l'académie : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
@@ -31,7 +31,7 @@ outils/index.html              entrée utilisateur
 outils/demande/index.html      formulaire de demande de production
 outils/mailing/index.html      Atelier mailing (fichier autonome ; polices du site)
 outils/reseaux/                Studio visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
-outils/supports/               Atelier supports imprimés (app.js, gabarits.js, generateur.js…)
+outils/supports/               Créateur de support de communication (app.js, gabarits.js, generateur.js…)
 outils/carte/                  Cartes de l'académie (index.html, app.js, donnees.js : contours et villes, apercu.svg)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
@@ -160,7 +160,7 @@ administrateur, à son échéance, en orange (avis du responsable attendu).
 Aucun mail n'est envoyé pour l'instant : ni accusé de réception au demandeur,
 ni alerte au service.
 
-## Studio visuels réseaux sociaux et Atelier supports imprimés
+## Studio visuels réseaux sociaux et Créateur de support de communication
 
 - Studio : repris de l'artifact « Tableau de bord communication GIP FCIP »
   (fichiers `StudioVisuels.dc.html`, `studio-engine.js`, `support.js`, icônes,
@@ -186,6 +186,30 @@ ni alerte au service.
   (Aide, qui réunit toutes les explications : plus aucun texte d'aide dans les
   panneaux). Panneaux en accordéons (état gardé dans `atelier-accordeons`),
   boutons à icônes avec étiquette au survol (`data-tip`).
+- Créateur de support de communication (15 décembre 2026) : nouveau nom de
+  l'« Atelier supports imprimés » (titre, page des outils, indicateurs).
+  - « Créer pas à pas » commence par deux boutons : « Un support unique » ou
+    « Un projet (plusieurs supports) ». Support unique : Support, Objet (12
+    cas d'usage qui pré-remplissent des textes d'exemple sans écraser la
+    saisie), Identité, Contenu (adapté au type de support : recto / verso,
+    volets du dépliant, livret page par page avec modèle et textes de chaque
+    page dans `params.livretContenus[i]`, fiche produit, liste des formations
+    d'un catalogue), Image, Propositions.
+  - Formats « Fiche produit de formation (A4) » (`fiche-A4`, type `fiche`,
+    mises en page `f-bandeau`, `f-colonne`, `f-claire`, `f-photo`, recto ou
+    recto verso avec `params.ficheRV`) et « Catalogue de formation (A4) »
+    (`catalogue-A4` : couverture, sommaire avec édito, une page par formation
+    de `params.formations`, infos pratiques, notes jusqu'à un multiple de 4,
+    dos). Programme d'une formation : « Intitulé | contenu ; contenu », une
+    ligne par module.
+  - Logos partenaires selon la charte de l'État (page « Opérateurs et
+    entités servicielles ») : unité X = hauteur du drapeau Marianne du
+    bloc-marque ; partenaires secondaires 2X de haut, X entre eux, alignés à
+    droite ; partenaire principal 4X, aligné à gauche ; bande blanche de 4X
+    (6X avec un principal). Choix à valider : marge basse d'au moins 5 mm,
+    largeur des logos plafonnée (7X secondaires, 16X principal).
+  - Ajustement des textes : les retraits et écarts des listes suivent la
+    taille essayée (corrige des listes à puces qui débordaient d'un cadre).
 - Sélection multiple : Ctrl/⌘/Maj + clic (aussi dans les calques), cadre de
   sélection sur la page, ⌘A ; déplacer à la souris ou aux flèches, aligner,
   répartir, dupliquer (⌘D), supprimer, grouper / dégrouper (⌘G / ⌘⇧G ; champ
