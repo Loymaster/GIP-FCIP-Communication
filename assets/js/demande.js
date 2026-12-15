@@ -205,7 +205,6 @@ function lire() {
     urgence: t("urgence") === "Urgente" ? "Urgente" : "Normale",
     budget: t("budget"),
     mentions: t("mentions"),
-    elements: t("elements"),
     contraintes: t("contraintes")
   };
 }
