@@ -44,6 +44,21 @@
   .merci p{margin:0;font-size:17px;line-height:1.55;color:var(--gris)}
   .merci .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
   .circuit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--gris)}
+  .lib-fichiers{font-size:15px;font-weight:700;color:#3A3F4B}
+  .depot{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 16px;border:2px dashed #C9D1EA;border-radius:14px;background:var(--fond);text-align:center;cursor:pointer}
+  .depot:hover,.depot.survol{border-color:var(--bleu)}
+  .depot:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+  .depot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .depot-texte{font-size:16px;font-weight:700;color:var(--bleu)}
+  .fichiers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .fichiers li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid var(--gris-clair);border-radius:10px;font-size:15px}
+  .fichiers li .nom{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+  .fichiers li .taille{color:var(--gris);font-size:13px;white-space:nowrap}
+  .fichiers li.refuse{border-color:var(--rouge);color:var(--rouge)}
+  .fichiers li button{border:0;background:none;color:var(--gris);font-size:20px;line-height:1;width:32px;height:32px;border-radius:8px;cursor:pointer}
+  .fichiers li button:hover{background:var(--fond);color:var(--rouge)}
+  #champ-fichiers.erreur .depot{border-color:var(--rouge)}
+  .merci .avertissement{color:var(--orange-texte);font-weight:600}
   .circuit span{padding:6px 12px;border-radius:999px;background:var(--fond);font-weight:600}
 </style>
 <script src="../../assets/js/mesure.js?v=20261215a" data-outil="demande"></script>
@@ -169,11 +184,26 @@
         </div>
         <label class="champ">Éléments fournis
           <textarea name="elements" maxlength="2000" rows="3"></textarea>
-          <span class="aide">Textes, photos, logos : indiquez où les trouver. Les fichiers s'échangent par mail avec le service.</span>
+          <span class="aide">Textes, photos, logos : indiquez où les trouver, ou joignez-les ci-dessous.</span>
         </label>
         <label class="champ">Contraintes particulières
           <textarea name="contraintes" maxlength="2000" rows="3"></textarea>
         </label>
+      </fieldset>
+
+      <fieldset class="bloc">
+        <legend><b>7</b>Fichiers</legend>
+        <div class="champ" id="champ-fichiers">
+          <span class="lib-fichiers">Fichiers à joindre (facultatif)</span>
+          <label class="depot" id="depot">
+            <input type="file" id="fichiers" multiple>
+            <span class="depot-texte">Choisir des fichiers, ou les déposer ici</span>
+            <span class="aide">PDF, image (PNG, JPEG, WebP), Word, Excel, PowerPoint ou OpenDocument · 5 Mo au plus par fichier, 20 Mo et 10 fichiers au plus en tout.</span>
+          </label>
+          <ul class="fichiers" id="liste-fichiers" hidden></ul>
+          <span class="aide" id="total-fichiers" hidden></span>
+          <span class="aide">Les fichiers sont réservés au service communication et supprimés automatiquement 60 jours après l'envoi.</span>
+        </div>
       </fieldset>
 
       <div class="piege" aria-hidden="true">
@@ -192,6 +222,7 @@
       <div class="rond"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
       <h2>Demande transmise</h2>
       <p id="merci-texte">Le service communication a bien reçu votre demande.</p>
+      <p id="merci-fichiers" hidden></p>
       <div class="circuit" aria-label="Étapes de traitement"><span>Avis du responsable et du chargé de communication</span>→<span>Décision</span>→<span>Réponse par mail</span></div>
       <div class="actions">
         <button class="bouton" type="button" id="nouvelle">Faire une autre demande</button>

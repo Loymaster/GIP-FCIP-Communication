@@ -9,7 +9,7 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, chargerUsagesOutils, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse, changerStatutDevis, chargerDevis, joindreDevis, modifierDevis, supprimerDevis, lienDevis,
-  verifierFichierDevis, DEVIS_TYPES
+  verifierFichierDevis, DEVIS_TYPES, chargerPieces, lienPiece, supprimerPiece
 } from "./session.js?v=20261215a";
 import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261215a";
 import {
@@ -657,9 +657,10 @@ function ouvrirFiche(d, options = {}) {
   blocTexte(corps, "Éléments fournis", d.elements);
   blocTexte(corps, "Contraintes particulières", d.contraintes);
 
+  corps.append(blocPieces(d));
   corps.append(blocDevis(d, options.devis));
 
-  const suivi = el("div", "bloc");
+  const suivi = el("div", "bloc bloc-suivi");
   suivi.append(el("h4", null, "Suivi"), el("p", "aide", "Chargement de l'historique…"));
   corps.append(suivi);
   chargerSuivi(d.id).then(s => remplirSuivi(suivi, s)).catch(e => {
@@ -887,7 +888,7 @@ function tailleLisible(o) {
 function typeCourt(v) {
   const ext = ((v.nom_fichier || "").match(/\.([A-Za-z0-9]+)$/) || [])[1] || "";
   return { pdf: "PDF", png: "Image", jpg: "Image", jpeg: "Image", webp: "Image", doc: "Word", docx: "Word",
-           xls: "Excel", xlsx: "Excel", odt: "Texte", ods: "Tableur" }[ext.toLowerCase()] || "Fichier";
+           xls: "Excel", xlsx: "Excel", ppt: "PowerPoint", pptx: "PowerPoint", odt: "Texte", ods: "Tableur", odp: "Présentation" }[ext.toLowerCase()] || "Fichier";
 }
 // Montant saisi en français (« 1 250,50 », « 450 € ») ; null si vide ; erreur si illisible.
 function lireMontant(texte) {
@@ -904,12 +905,13 @@ function champDevis(libelle, valeur, attrs = {}) {
   return { label, input };
 }
 
-async function ouvrirDevis(v, telecharger, erreur) {
+const ouvrirDevis = (v, telecharger, erreur) => ouvrirFichier(lienDevis, v, telecharger, erreur);
+async function ouvrirFichier(lien, v, telecharger, erreur) {
   erreur.hidden = true;
   // Fenêtre ouverte tout de suite (sinon bloquée par le navigateur), adresse posée ensuite.
   const w = telecharger ? null : window.open("", "_blank");
   try {
-    const url = await lienDevis(v, telecharger);
+    const url = await lien(v, telecharger);
     if (telecharger) {
       const a = el("a"); a.href = url; a.download = v.nom_fichier; a.rel = "noopener";
       document.body.append(a); a.click(); a.remove();
@@ -1022,6 +1024,58 @@ function blocDevis(d, devisLus) {
   }
 
   if (peutGererDevis()) b.append(formulaireAjoutDevis(d, relire));
+  return b;
+}
+
+// Fichiers joints par le demandeur au formulaire public (supprimés automatiquement à 60 jours).
+function blocPieces(d) {
+  const b = el("div", "bloc devis-bloc pieces-bloc");
+  const titre = el("h4", null, "Fichiers du demandeur");
+  const liste = el("ul", "devis-liste");
+  const erreur = el("p", "alerte erreur"); erreur.hidden = true; erreur.setAttribute("role", "alert");
+  const note = el("p", "aide"); note.hidden = true;
+  b.append(titre, liste, note, erreur);
+  const fmtJour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  const remplir = pieces => {
+    liste.replaceChildren();
+    titre.textContent = pieces.length ? `Fichiers du demandeur (${pieces.length})` : "Fichiers du demandeur";
+    if (!pieces.length) { liste.append(el("li", "aide devis-vide", "Aucun fichier joint, ou fichiers déjà supprimés (60 jours).")); note.hidden = true; return; }
+    const total = pieces.reduce((n, p) => n + Number(p.taille || 0), 0);
+    const fin = pieces.map(p => p.expire_le).sort()[0];
+    note.textContent = `${tailleLisible(total)} au total · suppression automatique le ${fmtJour.format(new Date(fin))} (60 jours après le dépôt) : téléchargez ce qu'il faut garder.`;
+    note.hidden = false;
+    for (const p of pieces) {
+      const li = el("li", "devis-ligne");
+      const info = el("div", "devis-info");
+      const nom = el("button", "devis-nom", p.nom_fichier); nom.type = "button"; nom.title = "Ouvrir " + p.nom_fichier;
+      nom.addEventListener("click", () => ouvrirFichier(lienPiece, p, false, erreur));
+      info.append(nom, el("span", "devis-meta", `${tailleLisible(Number(p.taille || 0))} · déposé le ${fmtHorodatage.format(new Date(p.depose_le))}`));
+      const actions = el("div", "devis-actions");
+      const bO = el("button", "bouton secondaire petit", "Ouvrir"); bO.type = "button";
+      bO.addEventListener("click", () => ouvrirFichier(lienPiece, p, false, erreur));
+      const bT = el("button", "bouton secondaire petit", "Télécharger"); bT.type = "button";
+      bT.addEventListener("click", () => ouvrirFichier(lienPiece, p, true, erreur));
+      actions.append(bO, bT);
+      if (peutGererDevis()) {
+        const bS = el("button", "bouton secondaire petit danger", "Retirer"); bS.type = "button";
+        bS.addEventListener("click", async () => {
+          if (!confirm(`Retirer le fichier « ${p.nom_fichier} » ? Il est supprimé définitivement.`)) return;
+          bS.disabled = true; erreur.hidden = true;
+          try {
+            const reste = await supprimerPiece(p);
+            remplir(await chargerPieces(d.id));
+            if (reste) { erreur.textContent = "Fichier retiré de la demande ; son effacement du stockage se fera cette nuit."; erreur.hidden = false; }
+            chargerSuivi(d.id).then(s => { const sv = $("volet-corps").querySelector(".bloc-suivi"); if (sv) remplirSuivi(sv, s); }).catch(() => {});
+          } catch (e) { erreur.textContent = e.message; erreur.hidden = false; bS.disabled = false; }
+        });
+        actions.append(bS);
+      }
+      li.append(el("span", "devis-type", typeCourt(p)), info, actions);
+      liste.append(li);
+    }
+  };
+  liste.append(el("li", "aide", "Chargement des fichiers…"));
+  chargerPieces(d.id).then(remplir).catch(e => liste.replaceChildren(el("li", "aide", "Fichiers indisponibles : " + e.message)));
   return b;
 }
 

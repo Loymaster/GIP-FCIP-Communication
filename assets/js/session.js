@@ -460,3 +460,38 @@ function erreurStockage(error, nom) {
   if (/not found/i.test(msg) || statut === "404") return new Error(`« ${nom} » : fichier introuvable.`);
   return new Error(msg || "L'opération sur le fichier a échoué.");
 }
+
+// ── Pièces jointes du demandeur (table demandes_pieces + compartiment privé « pieces-jointes ») ──
+// Déposées par le formulaire public, supprimées automatiquement 60 jours après le dépôt.
+// Lecture : tout administrateur ; retrait : chargé et responsable.
+const COLS_PIECES = "id, demande_id, chemin, nom_fichier, type_mime, taille, depose_le, expire_le";
+export async function chargerPieces(demandeId) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.piecesDemo(demandeId); }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_pieces").select(COLS_PIECES)
+    .eq("demande_id", demandeId).order("depose_le", { ascending: true });
+  if (error) throw erreurAction(error);
+  return data || [];
+}
+export async function lienPiece(piece, telecharger) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.lienPieceDemo(piece.id); }
+  const sb = await supabase();
+  const { data, error } = await sb.storage.from("pieces-jointes")
+    .createSignedUrl(piece.chemin, 120, telecharger ? { download: piece.nom_fichier } : undefined);
+  if (error) throw erreurStockage(error, piece.nom_fichier);
+  return data.signedUrl;
+}
+// Renvoie true si le fichier n'a pas pu être effacé du stockage (il le sera par le ménage de nuit).
+export async function supprimerPiece(piece) {
+  const refus = "Votre accès permet de consulter les pièces jointes, pas de les retirer.";
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error(refus);
+    const demo = await import("./demo.js?v=20261215a"); demo.supprimerPieceDemo(piece.id, roleDemo()); return false;
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_pieces").delete().eq("id", piece.id).select("id");
+  if (error) throw erreurAction(error);
+  if (!data || !data.length) throw new Error(refus);
+  const r = await sb.storage.from("pieces-jointes").remove([piece.chemin]);
+  return !!r.error;
+}

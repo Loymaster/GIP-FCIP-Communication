@@ -383,3 +383,31 @@ Onglet principal « Indicateurs outils » du tableau de bord (`assets/js/indicat
 Mesure : `assets/js/mesure.js`, inclus dans chaque page publique avec `data-outil="…"` (accueil, portail, demande, synthesia, mailing, reseaux, supports, carte, publications, annuaire). Automatique : ouverture (avec la page précédente), temps actif (onglet affiché et geste dans les 2 dernières minutes), téléchargements (`<a download>`), impressions, clics sur `[data-mesure="evenement:detail"]` et sur les liens vers un autre outil. Les outils notent leurs actions avec `window.gipMesure(evenement, detail, valeur, { attente, unique })` ; une action notée ainsi remplace pendant 3 s la mesure automatique du même nom (pas de double compte). Rien n'est envoyé hors de loymaster.github.io : en local, les mesures restent dans `window.gipMesures`.
 
 Base (migration `20261211100000_usages_des_outils.sql`) : table `usages_outils`, insertion anonyme seule (colonnes et valeurs bornées), lecture par les administrateurs (consultation seule comprise), déclencheur qui écarte les rafales (120 lignes par minute et par visite, 6 000 en 10 minutes au total), purge quotidienne des lignes de plus de 25 mois (pg_cron `purger-usages-outils`). Aucune donnée personnelle : ni nom, ni IP, ni cookie ; la « visite » est un numéro tiré au hasard par onglet (sessionStorage), jamais un texte saisi dans `detail`.
+
+## Devis et fichiers des demandes (2026-12-15)
+
+**Devis (espace administrateur).** Dans la fiche d'une demande, bloc « Devis » : joindre un ou plusieurs
+fichiers (PDF, image PNG/JPEG/WebP, Word, Excel, OpenDocument ; 10 Mo au plus chacun), avec fournisseur
+et montant TTC facultatifs, ouvrir, télécharger, modifier, retirer. Statut des devis : Non demandé,
+En attente, Reçu, NC (non concerné), modifiable dans la fiche ou directement dans la colonne « Devis »
+du tableau (filtre et export CSV aussi). Joindre un devis passe la demande à « Reçu ».
+Tout administrateur lit et télécharge ; seuls le chargé et le responsable modifient (la consultation
+seule ne fait que lire). Base : compartiment Storage privé `devis`, table `demandes_devis`, colonne
+`demandes.devis_statut`, fonction `changer_statut_devis` (migrations 20261215090000 et 20261215091000).
+
+**Fichiers du demandeur (formulaire public).** Section « 7 Fichiers » du formulaire : 5 Mo au plus par
+fichier, 20 Mo et 10 fichiers au plus par demande (PDF, images, Word, Excel, PowerPoint, OpenDocument).
+Le navigateur tire l'identifiant de la demande, l'enregistre, puis dépose les fichiers dans le
+compartiment privé `pieces-jointes` (dépôt ouvert 30 minutes après l'enregistrement de la demande ;
+le visiteur ne peut ni lire, ni lister, ni supprimer). La base relève elle-même taille et type et
+refuse au-delà des limites (table `demandes_pieces`, migration 20261215100000). Si un envoi échoue,
+la demande reste enregistrée et la page de confirmation dit quels fichiers transmettre par mail.
+Dans la fiche : bloc « Fichiers du demandeur » (ouvrir, télécharger ; retrait par chargé et responsable)
+avec la date de suppression automatique.
+
+**Suppression à 60 jours.** Fonction Edge `purger-pieces-jointes` (sans JWT, sans risque : la liste
+vient de la base), lancée chaque nuit à 3 h 15 UTC par pg_cron : efface les fichiers du demandeur
+de plus de 60 jours (une ligne « Suppression automatique » dans le suivi) et les fichiers sans fiche
+depuis plus d'un jour dans `pieces-jointes` et `devis` (dépôt interrompu, demande supprimée).
+La suppression directe dans `storage.objects` est refusée par Supabase : tout effacement de fichier
+passe par l'API Storage.

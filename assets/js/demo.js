@@ -289,3 +289,32 @@ export function lienDevisDemo(id) {
   const f = FICHIERS_DEVIS.get(id); if (!f) throw new Error("Fichier introuvable.");
   const url = URL.createObjectURL(f); setTimeout(() => URL.revokeObjectURL(url), 120000); return url;
 }
+
+// ── Pièces jointes du demandeur (démonstration : deux fichiers sur la première demande) ──
+let PIECES = null;
+function piecesInitiales() {
+  if (PIECES) return PIECES;
+  const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+  const d = demandesDemo()[0];
+  const depot = new Date(d.depose_le), expire = new Date(depot.getTime() + 60 * 86400000);
+  PIECES = [
+    { id: "p1", demande_id: d.id, chemin: "p1", nom_fichier: "Logos partenaires.pdf", type_mime: "application/pdf", taille: 184320,
+      depose_le: d.depose_le, expire_le: expire.toISOString(), blob: new Blob([pdf], { type: "application/pdf" }) },
+    { id: "p2", demande_id: d.id, chemin: "p2", nom_fichier: "Texte de l'affiche.pdf", type_mime: "application/pdf", taille: 52224,
+      depose_le: d.depose_le, expire_le: expire.toISOString(), blob: new Blob([pdf], { type: "application/pdf" }) }
+  ];
+  return PIECES;
+}
+export function piecesDemo(demandeId) {
+  return piecesInitiales().filter(p => p.demande_id === demandeId).map(({ blob, ...p }) => ({ ...p }));
+}
+export function lienPieceDemo(id) {
+  const p = piecesInitiales().find(x => x.id === id); if (!p) throw new Error("Fichier introuvable.");
+  const url = URL.createObjectURL(p.blob); setTimeout(() => URL.revokeObjectURL(url), 120000); return url;
+}
+export function supprimerPieceDemo(id, role) {
+  const i = piecesInitiales().findIndex(x => x.id === id); if (i < 0) return;
+  const [p] = PIECES.splice(i, 1);
+  const j = JOURNAL.get(p.demande_id);
+  if (j) j.push({ le: new Date().toISOString(), auteur: role === "responsable" ? "Responsable (démonstration)" : "Chargé (démonstration)", action: "Pièce jointe retirée : " + p.nom_fichier });
+}
