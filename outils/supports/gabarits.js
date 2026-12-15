@@ -1,4 +1,4 @@
-/* Gabarits de l'Atelier visuels GIP FCIP.
+/* Gabarits du Créateur de support de communication (GIP FCIP).
  *
  * Unités : millimètres depuis le coin haut gauche du FORMAT FINI (hors fonds perdus).
  * Une valeur négative ou dépassant le format déborde dans les fonds perdus (5 mm).
@@ -9,6 +9,14 @@
  */
 (function () {
   'use strict';
+
+  /* ----- Pictogrammes ajoutés pour les fiches produits (dessinés pour l'outil, en masque comme ceux du kit) ----- */
+  const PICTOS_PLUS = {
+    'Horloge': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="none" stroke="#000" stroke-width="10"/><path d="M45 23h10v26.5l17.5 11.2-5.4 8.4L45 55z"/></svg>',
+    'Accessibilité': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#000" stroke-width="7"/><circle cx="50" cy="26" r="7.5"/><path d="M23 37.5l27 5.5 27-5.5 1.8 7.2L59 50v14.5l9.5 19.6-7.2 3.3L50 67.6 38.7 87.4l-7.2-3.3L41 64.5V50l-19.8-5.3z"/></svg>'
+  };
+  if (window.ASSETS && Array.isArray(window.ASSETS.icones)) for (const [nom, svg] of Object.entries(PICTOS_PLUS))
+    if (!window.ASSETS.icones.some(i => i.nom === nom)) window.ASSETS.icones.push({ id: 'plus-' + nom, nom, couleur: 'nommee', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), w: 100, h: 100 });
 
   /* ----- Formats ----- */
   /* k : échelle de composition (1 = corps de texte d'un A5) · type : 'simple' (une page), 'rv' (recto verso), 'depliant'
@@ -27,6 +35,8 @@
     'affichette-A4-paysage': { nom: 'Affichette A4 paysage', court: 'A4 paysage', detail: '297 × 210 mm · une page', groupe: 'Imprimés', l: 297, h: 210, k: 1.5, type: 'simple', pages: 1, pli: null, libellesPages: ['Affichette'] },
     'carton-DL': { nom: 'Carton d’invitation (21 × 10 cm)', court: 'Carton d’invitation', detail: '210 × 100 mm · une page', groupe: 'Imprimés', l: 210, h: 100, k: 0.95, type: 'simple', pages: 1, pli: null, libellesPages: ['Carton'] },
     'kakemono': { nom: 'Kakémono 85 × 200 cm', court: 'Kakémono', detail: '850 × 2000 mm · enrouleur', groupe: 'Imprimés', l: 850, h: 2000, k: 5.7, type: 'simple', pages: 1, pli: null, basLibre: 150, dpiMin: 60, libellesPages: ['Kakémono'] },
+    'fiche-A4': { nom: 'Fiche produit de formation (A4)', court: 'Fiche produit', detail: '210 × 297 mm · recto, ou recto verso', groupe: 'Formations', l: 210, h: 297, k: 1.414, type: 'fiche', pages: 1, pli: null, libellesPages: ['Fiche', 'Verso'] },
+    'catalogue-A4': { nom: 'Catalogue de formation (A4)', court: 'Catalogue de formation', detail: '210 × 297 mm · une page par formation', groupe: 'Formations', l: 210, h: 297, k: 1.414, type: 'catalogue', pages: 8, pli: null, libellesPages: ['Couverture'] },
     'ecran-16-9': { nom: 'Écran 16:9 (1920 × 1080 px)', court: 'Écran 16:9', detail: '1920 × 1080 px · diaporama, écran d’accueil', groupe: 'Écran et mail', l: 338.7, h: 190.52, k: 1.45, type: 'simple', pages: 1, pli: null, fp: 0, px: 1920, dpiMin: 72, libellesPages: ['Écran'] },
     'visuel-carre': { nom: 'Visuel carré (1080 × 1080 px)', court: 'Visuel carré', detail: '1080 × 1080 px · mail, intranet, écran', groupe: 'Écran et mail', l: 150, h: 150, k: 1, type: 'simple', pages: 1, pli: null, fp: 0, px: 1080, dpiMin: 72, libellesPages: ['Visuel'] },
     'banniere-mail': { nom: 'Bannière de mail (1200 × 400 px)', court: 'Bannière de mail', detail: '1200 × 400 px · en-tête de mail', groupe: 'Écran et mail', l: 210, h: 70, k: 0.84, type: 'simple', pages: 1, pli: null, fp: 0, px: 1200, dpiMin: 72, libellesPages: ['Bannière'] }
