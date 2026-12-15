@@ -95,8 +95,8 @@ body.attente main,body.attente .hero p{visibility:hidden}
 
 /* Vue tableau */
 .t-filtres{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.t-champ{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);flex:1 1 120px;min-width:0}
-.t-champ.t-large{flex:2 1 220px}
+.t-champ{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gris);flex:1 1 100px;min-width:0}
+.t-champ.t-large{flex:2 1 190px}
 .t-champ input,.t-champ select{height:40px;border:1px solid #C9D1EA;border-radius:10px;padding:0 12px;font-size:14px;font-weight:500;color:var(--encre);background:#fff;font-family:inherit;text-transform:none;letter-spacing:0;width:100%}
 .t-champ input:focus,.t-champ select:focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px rgba(21,65,148,.15)}
 .t-barre{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -515,3 +515,45 @@ button.sm-case:hover{border-color:var(--bleu)}
 .cf-apercu b{font-size:14px;color:var(--encre)}
 .cf-apercu pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13.5px;line-height:1.5;color:#3A3F4B}
 @media (max-width:900px){.cf-listes,.cf-listes.deux,.cf-modele-corps{grid-template-columns:1fr}}
+
+/* Devis : statut (tableau et fiche) et fichiers joints */
+.pastille.devis-nc,.choix-devis.devis-nc{border:1px dashed #A9AEBB}
+.devis-cel{white-space:nowrap}
+.devis-choix{display:inline-flex;flex-direction:column;gap:4px}
+.choix-devis{height:28px;padding:0 24px 0 10px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 13px) 12px,calc(100% - 9px) 12px;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
+.choix-devis:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.choix-devis[disabled]{opacity:.6;cursor:wait}
+.devis-erreur{color:var(--rouge);font-size:12px;white-space:normal;max-width:220px}
+.devis-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.devis-statut{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--gris)}
+.devis-liste{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.devis-ligne{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start;padding:12px 14px;border:1px solid var(--gris-clair);border-radius:12px;background:#fff}
+.devis-type{grid-row:span 2;min-width:52px;height:24px;padding:0 8px;border-radius:6px;background:#E6ECF8;color:var(--bleu);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center}
+.devis-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.devis-nom{padding:0;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--bleu);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.devis-nom:hover{text-decoration:underline}
+.devis-details{font-size:14px;font-weight:600}
+.devis-meta{font-size:12.5px;color:var(--gris)}
+.devis-actions{display:flex;flex-wrap:wrap;gap:6px}
+.devis-ligne>.devis-actions{grid-column:2}
+.bouton.danger{color:var(--rouge)}
+.bouton.danger:hover{border-color:var(--rouge);color:var(--rouge)}
+.devis-edition{grid-column:1 / -1;display:flex;flex-direction:column;gap:10px}
+.devis-edition-nom{font-size:14px;overflow-wrap:anywhere}
+.devis-ajout{display:flex;flex-direction:column;gap:10px;background:var(--fond);border-radius:14px;padding:16px}
+.devis-ajout .bouton{align-self:flex-start}
+.devis-depot{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 14px;border:2px dashed #C9D1EA;border-radius:12px;background:#fff;text-align:center;cursor:pointer}
+.devis-depot.survol,.devis-depot:hover{border-color:var(--bleu)}
+.devis-depot:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+.devis-depot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.devis-depot-texte{font-size:14.5px;font-weight:700;color:var(--bleu)}
+.devis-depot small{font-size:12.5px;color:var(--gris)}
+.devis-choisis{margin:0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:2px}
+.devis-choisis .refuse{color:var(--rouge)}
+.devis-champs{display:flex;flex-wrap:wrap;gap:10px}
+.champ-devis{display:flex;flex-direction:column;gap:5px;flex:1 1 180px;font-size:13px;font-weight:700;color:#3A3F4B}
+.champ-devis input{height:40px;padding:0 12px;border:1px solid #CDD1E0;border-radius:10px;font:inherit;font-size:15px;font-weight:400;background:#fff}
+.champ-devis input:focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+.champ-devis input:disabled{background:#F1F2F6;color:var(--gris)}

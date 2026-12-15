@@ -78,7 +78,8 @@ function construire() {
       decision_le: valide || scenario === "refus" ? horodatage(depot + 2) : null,
       decision_motif: "",
       motif_visible: scenario === "refus",
-      commentaires_charge_visibles: false
+      commentaires_charge_visibles: false,
+      devis_statut: ["non_demande", "en_attente", "recu", "nc"][i % 4]
     };
     JOURNAL.set(d.id, [{ le: d.depose_le, auteur: "Formulaire public", action: "Demande déposée par " + nom }]);
     COURRIELS.set(d.id, [
@@ -122,6 +123,7 @@ function regles(d, role) {
 }
 
 const ETAPES_VALIDEE = ["en_etude", "conception", "revision", "diffusion", "archivee"];
+const LIBELLES_DEVIS = { non_demande: "Non demandé", en_attente: "En attente", recu: "Reçu", nc: "NC (non concerné)" };
 const LIBELLES = { en_etude: "Demande en étude", conception: "Conception", revision: "Révision", diffusion: "Diffusion", archivee: "Archivé", refusee: "Demande refusée" };
 
 // Mêmes contrôles et mêmes messages que les fonctions de la base.
@@ -130,6 +132,14 @@ export function actionDemo(nom, a, role) {
   if (!d) throw new Error("Demande introuvable.");
   const motif = String(a.p_motif || "").trim();
   const maintenant = new Date().toISOString();
+  if (nom === "changer_statut_devis") {
+    if (role === "lecteur") throw new Error("Votre accès permet de consulter les demandes, pas de changer le statut des devis.");
+    if (!LIBELLES_DEVIS[a.p_statut]) throw new Error("Statut de devis inconnu.");
+    if (d.devis_statut === a.p_statut) return;
+    d.devis_statut = a.p_statut; d.maj_le = maintenant;
+    noter(d, "Devis : " + LIBELLES_DEVIS[a.p_statut], role);
+    return;
+  }
   if (role === "lecteur" && nom !== "arbitrer") throw new Error(nom === "donner_avis" ? "Votre accès permet de consulter les demandes, pas de donner un avis." : "Votre accès permet de consulter les demandes, pas de changer leur étape.");
   if (nom === "donner_avis") {
     if (d.decision) throw new Error("La décision est déjà prise pour cette demande.");
@@ -247,4 +257,64 @@ export function importerLinkedInDemo(l, maj, mesure) {
   MESURES = mesuresDemo().filter(m => !(m.publication_id === p.id && m.releve_le === mesure.releve_le && m.source === "export_linkedin"));
   MESURES.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), publication_id: p.id, ...mesure });
   return p.id;
+}
+
+// ── Devis (en mémoire, le temps de la page) ──
+const DEVIS = [];
+const FICHIERS_DEVIS = new Map();
+export function devisDemo(demandeId) { return DEVIS.filter(v => v.demande_id === demandeId).map(v => ({ ...v })); }
+export function joindreDevisDemo(demandeId, fichier, nom, type, infos, role) {
+  const auteur = role === "responsable" ? "Responsable (démonstration)" : "Chargé (démonstration)";
+  const id = "v" + Date.now() + Math.random().toString(36).slice(2, 6);
+  const v = { id, demande_id: demandeId, chemin: id, nom_fichier: nom, type_mime: type, taille: fichier.size,
+              fournisseur: infos.fournisseur, montant: infos.montant, ajoute_le: new Date().toISOString(), ajoute_par: auteur };
+  DEVIS.push(v); FICHIERS_DEVIS.set(id, fichier);
+  const j = JOURNAL.get(demandeId); if (j) j.push({ le: v.ajoute_le, auteur: v.ajoute_par, action: "Devis joint : " + nom });
+  const d = demandesDemo().find(x => x.id === demandeId);
+  if (d && d.devis_statut !== "recu") { d.devis_statut = "recu"; if (j) j.push({ le: v.ajoute_le, auteur: v.ajoute_par, action: "Devis : Reçu" }); }
+  return { ...v };
+}
+export function modifierDevisDemo(id, details) {
+  const v = DEVIS.find(x => x.id === id); if (!v) throw new Error("Devis introuvable.");
+  v.fournisseur = details.fournisseur || null; v.montant = details.montant != null ? details.montant : null;
+  return { ...v };
+}
+export function supprimerDevisDemo(id, role) {
+  const auteur = role === "responsable" ? "Responsable (démonstration)" : "Chargé (démonstration)";
+  const i = DEVIS.findIndex(x => x.id === id); if (i < 0) return;
+  const [v] = DEVIS.splice(i, 1); FICHIERS_DEVIS.delete(id);
+  const j = JOURNAL.get(v.demande_id); if (j) j.push({ le: new Date().toISOString(), auteur, action: "Devis retiré : " + v.nom_fichier });
+}
+export function lienDevisDemo(id) {
+  const f = FICHIERS_DEVIS.get(id); if (!f) throw new Error("Fichier introuvable.");
+  const url = URL.createObjectURL(f); setTimeout(() => URL.revokeObjectURL(url), 120000); return url;
+}
+
+// ── Pièces jointes du demandeur (démonstration : deux fichiers sur la première demande) ──
+let PIECES = null;
+function piecesInitiales() {
+  if (PIECES) return PIECES;
+  const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+  const d = demandesDemo()[0];
+  const depot = new Date(d.depose_le), expire = new Date(depot.getTime() + 60 * 86400000);
+  PIECES = [
+    { id: "p1", demande_id: d.id, chemin: "p1", nom_fichier: "Logos partenaires.pdf", type_mime: "application/pdf", taille: 184320,
+      depose_le: d.depose_le, expire_le: expire.toISOString(), blob: new Blob([pdf], { type: "application/pdf" }) },
+    { id: "p2", demande_id: d.id, chemin: "p2", nom_fichier: "Texte de l'affiche.pdf", type_mime: "application/pdf", taille: 52224,
+      depose_le: d.depose_le, expire_le: expire.toISOString(), blob: new Blob([pdf], { type: "application/pdf" }) }
+  ];
+  return PIECES;
+}
+export function piecesDemo(demandeId) {
+  return piecesInitiales().filter(p => p.demande_id === demandeId).map(({ blob, ...p }) => ({ ...p }));
+}
+export function lienPieceDemo(id) {
+  const p = piecesInitiales().find(x => x.id === id); if (!p) throw new Error("Fichier introuvable.");
+  const url = URL.createObjectURL(p.blob); setTimeout(() => URL.revokeObjectURL(url), 120000); return url;
+}
+export function supprimerPieceDemo(id, role) {
+  const i = piecesInitiales().findIndex(x => x.id === id); if (i < 0) return;
+  const [p] = PIECES.splice(i, 1);
+  const j = JOURNAL.get(p.demande_id);
+  if (j) j.push({ le: new Date().toISOString(), auteur: role === "responsable" ? "Responsable (démonstration)" : "Chargé (démonstration)", action: "Pièce jointe retirée : " + p.nom_fichier });
 }

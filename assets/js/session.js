@@ -123,13 +123,13 @@ const COLONNES = "id, reference, demandeur_nom, demandeur_email, service, dispos
   "supports, autre_support, diffusion, public_cible, quantite, echeance, urgence, budget, mentions, " +
   "elements, contraintes, statut, depose_le, maj_le, avis_resp, avis_resp_motif, avis_resp_le, " +
   "avis_charge, avis_charge_motif, avis_charge_le, arbitrage_demande_le, decision, decision_le, " +
-  "decision_motif, motif_visible, commentaires_charge_visibles";
+  "decision_motif, motif_visible, commentaires_charge_visibles, devis_statut";
 
 // Toutes les demandes lisibles par l'administrateur (volume : quelques
 // dizaines par an), triées par échéance. Lève une erreur en cas d'échec.
 export async function chargerDemandes() {
   if (DEMO) {
-    const { demandesDemo } = await import("./demo.js?v=20261211n");
+    const { demandesDemo } = await import("./demo.js?v=20261215a");
     return demandesDemo().map(d => ({ ...d }));
   }
   const sb = await supabase();
@@ -154,7 +154,7 @@ function erreurAction(error) {
 
 async function rpc(nom, args) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211n");
+    const demo = await import("./demo.js?v=20261215a");
     return demo.actionDemo(nom, args, roleDemo());
   }
   const sb = await supabase();
@@ -168,11 +168,12 @@ export const arbitrer = (id, decision, motif, motifVisible, commentairesVisibles
   rpc("arbitrer", { p_demande: id, p_decision: decision, p_motif: motif || "", p_motif_visible: !!motifVisible,
                     p_commentaires_charge_visibles: !!commentairesVisibles });
 export const changerStatut = (id, statut) => rpc("changer_statut", { p_demande: id, p_statut: statut });
+export const changerStatutDevis = (id, statut) => rpc("changer_statut_devis", { p_demande: id, p_statut: statut });
 
 // Journal et mails d'une demande.
 export async function chargerSuivi(id) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211n");
+    const demo = await import("./demo.js?v=20261215a");
     return demo.suiviDemo(id);
   }
   const sb = await supabase();
@@ -189,7 +190,7 @@ export async function chargerSuivi(id) {
 const COLS_PUB = "id, jour, plateforme, categorie, importante, lien, statut, publie_le, texte, prevue, categorie_prevue";
 export async function chargerPublications(du, au) {
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211n");
+    const demo = await import("./demo.js?v=20261215a");
     return demo.publicationsDemo().filter(p => p.jour >= du && p.jour <= au);
   }
   const sb = await supabase();
@@ -222,7 +223,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
   if (!ligne.prevue && publie) ligne.jour = ligne.publie_le;
   else if (!id) ligne.jour = k;
   if (DEMO) {
-    const demo = await import("./demo.js?v=20261211n");
+    const demo = await import("./demo.js?v=20261215a");
     return demo.enregistrerPlageDemo(id, plateforme, ligne, supprimer);
   }
   const sb = await supabase();
@@ -243,7 +244,7 @@ export async function enregistrerPlage(id, k, plateforme, v) {
 // Relevés de performance (administrateurs seulement).
 export async function chargerMesures(ids) {
   if (!ids.length) return [];
-  if (DEMO) { const demo = await import("./demo.js?v=20261211n"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.mesuresDemo().filter(m => ids.includes(m.publication_id)); }
   const sb = await supabase();
   const res = [];
   for (let i = 0; i < ids.length; i += 150) {
@@ -254,13 +255,13 @@ export async function chargerMesures(ids) {
   return res;
 }
 export async function ajouterMesure(publicationId, m) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261211n"); return demo.ajouterMesureDemo(publicationId, m); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.ajouterMesureDemo(publicationId, m); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").insert({ publication_id: publicationId, ...m });
   if (error) throw erreurAction(error);
 }
 export async function supprimerMesure(id) {
-  if (DEMO) { const demo = await import("./demo.js?v=20261211n"); return demo.supprimerMesureDemo(id); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.supprimerMesureDemo(id); }
   const sb = await supabase();
   const { error } = await sb.from("publications_mesures").delete().eq("id", id);
   if (error) throw erreurAction(error);
@@ -274,7 +275,7 @@ export async function importerPublicationLinkedIn(l, dateReleve) {
   const maj = { categorie: l.categorie, lien: l.lien, statut: "publie", publie_le: l.publie_le, texte: l.texte || null };
   const mesure = { releve_le: dateReleve, source: "export_linkedin" };
   for (const [k, v] of Object.entries(l.mesures || {})) if (v != null) mesure[k] = v;
-  if (DEMO) { const demo = await import("./demo.js?v=20261211n"); return demo.importerLinkedInDemo(l, maj, mesure); }
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.importerLinkedInDemo(l, maj, mesure); }
   const sb = await supabase();
   let id = l.plageId;
   if (id) {
@@ -306,7 +307,7 @@ function erreurImport(error) {
 // refuse la consultation seule). En démonstration : gardée dans l'onglet.
 const CLE_CONFIG_DEMO = "gipfcip-com-demo-config";
 export async function chargerConfiguration() {
-  const { completerFormulaire, completerCourriels } = await import("./configuration-defaut.js?v=20261211n");
+  const { completerFormulaire, completerCourriels } = await import("./configuration-defaut.js?v=20261215a");
   if (DEMO) {
     let c = {}; try { c = JSON.parse(sessionStorage.getItem(CLE_CONFIG_DEMO) || "{}"); } catch (e) { c = {}; }
     return {
@@ -352,4 +353,145 @@ export async function chargerUsagesOutils(depuis) {
     if (!data || data.length < PAGE) break;
   }
   return lignes;
+}
+
+// ── Devis joints aux demandes (table demandes_devis + compartiment Storage privé « devis ») ──
+// Lecture et téléchargement : tout administrateur. Joindre, modifier, retirer : chargé et
+// responsable (la base refuse la consultation seule). En démonstration : en mémoire.
+export const DEVIS_TAILLE_MAX = 10 * 1024 * 1024;
+export const DEVIS_TYPES = {
+  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
+  doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet"
+};
+const COLS_DEVIS = "id, demande_id, chemin, nom_fichier, type_mime, taille, fournisseur, montant, ajoute_le, ajoute_par";
+const REFUS_DEVIS = "Votre accès permet de consulter les devis, pas de les modifier.";
+
+// Contrôle avant envoi : renvoie { ext, type } ou lève une erreur lisible.
+export function verifierFichierDevis(f) {
+  const ext = ((f.name || "").match(/\.([A-Za-z0-9]{1,5})$/) || [])[1];
+  const type = ext && DEVIS_TYPES[ext.toLowerCase()];
+  if (!type) throw new Error(`« ${f.name} » : format non accepté (PDF, image PNG/JPEG/WebP, Word, Excel ou OpenDocument).`);
+  if (!f.size) throw new Error(`« ${f.name} » : le fichier est vide.`);
+  if (f.size > DEVIS_TAILLE_MAX) throw new Error(`« ${f.name} » : ${Math.round(f.size / 1048576 * 10) / 10} Mo, au-delà de la limite de 10 Mo.`);
+  return { ext: ext.toLowerCase() === "jpeg" ? "jpg" : ext.toLowerCase(), type };
+}
+
+export async function chargerDevis(demandeId) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.devisDemo(demandeId); }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_devis").select(COLS_DEVIS)
+    .eq("demande_id", demandeId).order("ajoute_le", { ascending: true });
+  if (error) throw erreurAction(error);
+  return data || [];
+}
+
+// Dépose le fichier, puis enregistre la ligne ; si l'enregistrement échoue, le fichier est retiré.
+export async function joindreDevis(demandeId, fichier, details) {
+  const { ext, type } = verifierFichierDevis(fichier);
+  const nom = String(fichier.name).trim().slice(0, 200);
+  const infos = { fournisseur: (details && details.fournisseur) || null, montant: details && details.montant != null ? details.montant : null };
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error(REFUS_DEVIS);
+    const demo = await import("./demo.js?v=20261215a");
+    return demo.joindreDevisDemo(demandeId, fichier, nom, type, infos, roleDemo());
+  }
+  const sb = await supabase();
+  const chemin = `${demandeId}/${crypto.randomUUID()}.${ext}`;
+  const envoi = await sb.storage.from("devis").upload(chemin, fichier, { contentType: type, upsert: false, cacheControl: "3600" });
+  if (envoi.error) throw erreurStockage(envoi.error, nom);
+  const { data, error } = await sb.from("demandes_devis")
+    .insert({ demande_id: demandeId, chemin, nom_fichier: nom, type_mime: type, taille: fichier.size, ...infos })
+    .select(COLS_DEVIS).single();
+  if (error) {
+    await sb.storage.from("devis").remove([chemin]);
+    throw erreurAction(error);
+  }
+  return data;
+}
+
+export async function modifierDevis(id, details) {
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error(REFUS_DEVIS);
+    const demo = await import("./demo.js?v=20261215a"); return demo.modifierDevisDemo(id, details);
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_devis")
+    .update({ fournisseur: details.fournisseur || null, montant: details.montant != null ? details.montant : null })
+    .eq("id", id).select(COLS_DEVIS);
+  if (error) throw erreurAction(error);
+  if (!data || !data.length) throw new Error(REFUS_DEVIS);
+  return data[0];
+}
+
+// Retire la ligne (la base vérifie le droit), puis le fichier. Renvoie true si le fichier
+// n'a pas pu être effacé (le devis n'apparaît plus, le fichier reste dans le compartiment).
+export async function supprimerDevis(devis) {
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error(REFUS_DEVIS);
+    const demo = await import("./demo.js?v=20261215a"); demo.supprimerDevisDemo(devis.id, roleDemo()); return false;
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_devis").delete().eq("id", devis.id).select("id");
+  if (error) throw erreurAction(error);
+  if (!data || !data.length) throw new Error(REFUS_DEVIS);
+  const r = await sb.storage.from("devis").remove([devis.chemin]);
+  return !!r.error;
+}
+
+// Adresse temporaire (2 minutes) pour ouvrir ou télécharger le fichier.
+export async function lienDevis(devis, telecharger) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.lienDevisDemo(devis.id); }
+  const sb = await supabase();
+  const { data, error } = await sb.storage.from("devis")
+    .createSignedUrl(devis.chemin, 120, telecharger ? { download: devis.nom_fichier } : undefined);
+  if (error) throw erreurStockage(error, devis.nom_fichier);
+  return data.signedUrl;
+}
+
+function erreurStockage(error, nom) {
+  const msg = (error && error.message) || "";
+  const statut = String((error && (error.statusCode || error.status)) || "");
+  if (/fetch|network|failed to load/i.test(msg)) return new Error("Connexion au serveur impossible. Vérifiez votre accès à Internet.");
+  if (/exceeded the maximum allowed size|too large/i.test(msg) || statut === "413") return new Error(`« ${nom} » dépasse la limite de 10 Mo.`);
+  if (/mime type|not supported/i.test(msg)) return new Error(`« ${nom} » : format non accepté.`);
+  if (/row-level security|unauthorized|403/i.test(msg) || statut === "403") return new Error(REFUS_DEVIS);
+  if (/not found/i.test(msg) || statut === "404") return new Error(`« ${nom} » : fichier introuvable.`);
+  return new Error(msg || "L'opération sur le fichier a échoué.");
+}
+
+// ── Pièces jointes du demandeur (table demandes_pieces + compartiment privé « pieces-jointes ») ──
+// Déposées par le formulaire public, supprimées automatiquement 60 jours après le dépôt.
+// Lecture : tout administrateur ; retrait : chargé et responsable.
+const COLS_PIECES = "id, demande_id, chemin, nom_fichier, type_mime, taille, depose_le, expire_le";
+export async function chargerPieces(demandeId) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.piecesDemo(demandeId); }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_pieces").select(COLS_PIECES)
+    .eq("demande_id", demandeId).order("depose_le", { ascending: true });
+  if (error) throw erreurAction(error);
+  return data || [];
+}
+export async function lienPiece(piece, telecharger) {
+  if (DEMO) { const demo = await import("./demo.js?v=20261215a"); return demo.lienPieceDemo(piece.id); }
+  const sb = await supabase();
+  const { data, error } = await sb.storage.from("pieces-jointes")
+    .createSignedUrl(piece.chemin, 120, telecharger ? { download: piece.nom_fichier } : undefined);
+  if (error) throw erreurStockage(error, piece.nom_fichier);
+  return data.signedUrl;
+}
+// Renvoie true si le fichier n'a pas pu être effacé du stockage (il le sera par le ménage de nuit).
+export async function supprimerPiece(piece) {
+  const refus = "Votre accès permet de consulter les pièces jointes, pas de les retirer.";
+  if (DEMO) {
+    if (roleDemo() === "lecteur") throw new Error(refus);
+    const demo = await import("./demo.js?v=20261215a"); demo.supprimerPieceDemo(piece.id, roleDemo()); return false;
+  }
+  const sb = await supabase();
+  const { data, error } = await sb.from("demandes_pieces").delete().eq("id", piece.id).select("id");
+  if (error) throw erreurAction(error);
+  if (!data || !data.length) throw new Error(refus);
+  const r = await sb.storage.from("pieces-jointes").remove([piece.chemin]);
+  return !!r.error;
 }
