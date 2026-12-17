@@ -389,6 +389,14 @@ Calendrier administrateur › bouton « Saisie rapide » (passe en mode Prévisi
 - Clavier : 1 à 7 = services, I = importante, E = effacer, Échap = terminer.
 - Affichage immédiat, enregistrements en file (`enregistrerPlage`), état « Enregistré » / erreur dans la barre.
 
+## Export des publications par service (2026-12-17)
+
+Tableau de bord › Publications réseaux › bouton « Exporter par service » (barre des filtres du tableau de bord, du tableau et de la comparaison, et barre du calendrier). Code : `assets/js/export-publications.js`.
+- Choix : un service ou tous, une période (dates libres ou raccourcis année / semestres / depuis 2024, sur l'année affichée), une plateforme ; aperçu du nombre de publications, de relevés et de plages avant l'export.
+- Excel (.xlsx, SheetJS 0.18.5 de `assets/vendor/`) : feuilles « Synthèse » (indicateurs par service, colonne « Ensemble » pour tous les services, règles de calcul), « Publications » (une ligne par publication : date, plateforme, situation par rapport à la plage, texte, lien cliquable, dernier relevé), « Plages prévues » (utilisée / non utilisée / à venir), « Par mois », « Relevés » (historique complet). Dates et nombres typés, taux en pourcentage, filtres automatiques.
+- CSV : la liste des publications seule (« ; », UTF-8 avec BOM, protection contre les formules).
+- Règles, identiques au tableau de bord : publication comptée pour le service qui a publié, à sa date réelle (`publie_le`, sinon `jour`) ; plage comptée pour le service prévu (`categorie_prevue`), à sa date ; republications non comptées dans les plages ; dernier relevé (`releve_le`, puis `cree_le`) ; taux = moyennes simples des publications mesurées. Chargement de la période ± 92 jours pour les publications sorties loin de leur plage.
+
 ## Annuaire [EXPERIMENTATION] (`outils/annuaire/`, 2026-12-10)
 
 - Données : table `public.annuaire_contacts` (personnes et standards ; deux mails possibles ; `fictif` = contacts de test) et `public.annuaire_reglages` (code d'accès, `GIPREIMS` au départ). Migration `20261210120000_annuaire.sql`.

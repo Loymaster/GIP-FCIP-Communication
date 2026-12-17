@@ -7,7 +7,7 @@
 <title>Demandes de production · Communication GIP FCIP</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/gip.css?v=20261215a">
-<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261215a">
+<link rel="stylesheet" href="../assets/css/calendrier.css?v=20261217b">
 <link rel="stylesheet" href="../assets/css/indicateurs-outils.css?v=20261215a">
 </head>
 <body class="attente">
@@ -180,6 +180,7 @@
             <select id="indic-annee"></select>
             <label class="sr" for="indic-plateforme">Plateforme</label>
             <select id="indic-plateforme"><option value="">LinkedIn et Instagram</option><option value="LinkedIn">LinkedIn</option><option value="Instagram">Instagram</option></select>
+            <button class="bouton secondaire petit" id="pub-exporter" type="button" title="Tableau des indicateurs et des publications d'un service (liens, résultats), au format Excel ou CSV">Exporter par service</button>
           </div>
         </div>
         <div class="alerte erreur" id="indic-erreur" role="alert" hidden></div>
@@ -223,6 +224,7 @@
         </div>
         <button class="bouton secondaire petit" id="pub-peinture-btn" type="button" aria-pressed="false" title="Placer rapidement les services sur les plages du calendrier prévisionnel">Saisie rapide</button>
         <button class="bouton secondaire petit" id="pub-importer" type="button" title="Lire un export LinkedIn (.xls) et rattacher les posts et leurs résultats au calendrier">Importer l'export LinkedIn</button>
+        <button class="bouton secondaire petit" id="pub-exporter-cal" type="button" title="Tableau des indicateurs et des publications d'un service (liens, résultats), au format Excel ou CSV">Exporter par service</button>
         <input type="file" id="pub-fichier" accept=".xls,.xlsx,.csv" hidden>
       </div>
       <div class="peinture-barre" id="pub-peinture" hidden>
@@ -274,8 +276,45 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261217a"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261217b"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
+<dialog class="dialogue-mdp dialogue-export" id="dialogue-export" aria-labelledby="titre-export">
+  <form id="form-export" method="dialog" novalidate>
+    <h2 id="titre-export">Exporter les publications</h2>
+    <input type="hidden" name="annee-ref">
+    <label class="champ">Service
+      <select name="service"></select>
+    </label>
+    <fieldset class="export-periode">
+      <legend>Période</legend>
+      <div class="export-dates">
+        <label>Du <input type="date" name="du" required></label>
+        <label>au <input type="date" name="au" required></label>
+      </div>
+      <div class="export-raccourcis">
+        <button type="button" class="export-raccourci" data-periode="annee">Année <span class="an"></span></button>
+        <button type="button" class="export-raccourci" data-periode="s1">1<sup>er</sup> semestre <span class="an"></span></button>
+        <button type="button" class="export-raccourci" data-periode="s2">2<sup>e</sup> semestre <span class="an"></span></button>
+        <button type="button" class="export-raccourci" data-periode="tout">Depuis 2024</button>
+      </div>
+    </fieldset>
+    <label class="champ">Plateforme
+      <select name="plateforme"><option value="">LinkedIn et Instagram</option><option value="LinkedIn">LinkedIn</option><option value="Instagram">Instagram</option></select>
+    </label>
+    <fieldset class="export-format">
+      <legend>Format</legend>
+      <label><input type="radio" name="format" value="xlsx" checked> Excel (.xlsx)</label>
+      <label><input type="radio" name="format" value="csv"> CSV</label>
+    </fieldset>
+    <p class="aide-mdp" id="format-export-aide">Classeur Excel : Synthèse, Publications, Plages prévues, Par mois, Relevés.</p>
+    <p class="export-apercu" id="apercu-export" aria-live="polite"></p>
+    <p class="message-mdp" id="message-export" role="status"></p>
+    <div class="actions-mdp">
+      <button class="bouton secondaire petit" type="button" id="annuler-export">Fermer</button>
+      <button class="bouton petit" type="submit" id="valider-export">Exporter</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="dialogue-mdp" id="dialogue-mdp" aria-labelledby="titre-mdp">
   <form id="form-mdp" method="dialog" novalidate>
     <h2 id="titre-mdp">Changer mon mot de passe</h2>
