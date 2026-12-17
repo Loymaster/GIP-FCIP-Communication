@@ -16,7 +16,7 @@ vague bleue, cartes à coins ronds.
 | `/outils/mailing/` | Mailing (atelier, repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
 | `/outils/reseaux/` | Créateur de visuels réseaux sociaux, LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
 | `/outils/supports/` | Créateur de supports de communication (ex-« Atelier supports imprimés »), enregistrement dans le navigateur | public |
-| `/outils/synthesia/` | Demande de vidéo Synthesia : accès aux formulaires Syren (`Gestionnaire-Synthesia/v2/syren.html`) et classique (`v2/index.html?formulaire`), hébergés par le dépôt Loymaster/Gestionnaire-Synthesia | public |
+| `/outils/synthesia/` | Demande de vidéo Synthesia : principe de Synthesia et du dispositif (réservé aux personnes formées), accès aux formulaires Syren (`Gestionnaire-Synthesia/v2/syren.html`) et Studio (`v2/index.html?formulaire`, ex-« classique »), hébergés par le dépôt Loymaster/Gestionnaire-Synthesia | public |
 | `/outils/carte/` | Générateur de carte académique : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |

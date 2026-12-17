@@ -21,6 +21,12 @@
   .illu-fiche .lecture{position:absolute;right:14px;top:92px;width:60px;height:60px;border-radius:16px;background:var(--cyan);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(31,110,133,.8)}
   a.carte[target=_blank] .action::after{content:"↗"}
   .note{font-size:15px;line-height:1.5;color:var(--gris);margin:0}
+  .principe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+  .principe>div{background:var(--fond);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+  .principe h3{margin:0;font-size:17px;font-weight:800;color:var(--bleu)}
+  .principe p{margin:0;font-size:15.5px;line-height:1.55;color:#3A3F4B;text-wrap:pretty}
+  .reserve{display:flex;gap:12px;align-items:flex-start;border:1px solid #F3C98A;background:var(--orange-pale);color:var(--orange-texte);border-radius:14px;padding:14px 18px;font-size:15.5px;line-height:1.5;font-weight:600}
+  .reserve b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 </style>
 <script src="../../assets/js/mesure.js?v=20261215a" data-outil="synthesia"></script>
 </head>
@@ -38,7 +44,7 @@
     <a class="retour" href="../index.html">Outils de communication</a>
     <div class="surtitre"><span>Vidéos Synthesia</span></div>
     <h1>Demande de vidéo Synthesia</h1>
-    <p>Deux formulaires pour demander une vidéo pédagogique Synthesia. Après l'envoi, vous recevez par courriel le lien de suivi, puis la vidéo à valider.</p>
+    <p>Deux formulaires, Syren et Studio, pour demander une vidéo pédagogique réalisée avec Synthesia. Après l'envoi, vous recevez par courriel le lien de suivi, puis la vidéo à valider.</p>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
@@ -47,6 +53,15 @@
 
 <main>
   <div class="conteneur">
+    <section class="section" aria-labelledby="titre-principe">
+      <h2 class="titre-section" id="titre-principe">Le principe</h2>
+      <div class="principe">
+        <div><h3>Synthesia</h3><p>Synthesia est une plateforme de création de vidéos. Un avatar, présentateur numérique, dit à l'écran le texte prévu avec une voix de synthèse, accompagné de schémas, d'images et de textes. Il n'y a ni tournage ni montage à faire.</p></div>
+        <div><h3>Le dispositif académique</h3><p>Le GIP FCIP de l'académie de Reims met ce dispositif à la disposition du réseau GRETA pour produire des vidéos pédagogiques. Vous déposez une demande, la vidéo est produite à partir de vos éléments, puis elle vous est envoyée pour validation.</p></div>
+      </div>
+      <p class="reserve"><b aria-hidden="true">!</b><span>Les demandes sont réservées aux personnes formées au dispositif. Si vous n'avez pas suivi cette formation, ne déposez pas de demande.</span></p>
+    </section>
+
     <section class="section" aria-labelledby="titre-formulaires">
       <h2 class="titre-section" id="titre-formulaires">Choisissez votre formulaire</h2>
       <div class="grille">
@@ -55,17 +70,17 @@
           <div class="illu points"><div class="illu-video" aria-hidden="true"><div class="ecran"><div class="tete"></div></div><div class="etoile"><svg width="24" height="24" viewBox="0 0 24 24" fill="#F39200"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"></path></svg></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
           <div class="corps">
             <div class="ligne-titre"><div class="nom">Formulaire Syren</div><span class="pastille p-orange">Syren</span></div>
-            <div class="desc">Décrivez votre besoin et joignez vos documents : la vidéo est produite à partir de vos réponses, puis vous est envoyée pour validation.</div>
+            <div class="desc">Décrivez le sujet, l'objectif et le public, et joignez vos documents (cours, supports, référentiels). Le scénario de la vidéo est construit à partir de ces éléments : vous n'avez pas à l'écrire.</div>
             <span class="action">Ouvrir le formulaire Syren</span>
           </div>
         </a>
 
-        <a class="carte" data-mesure="formulaire_ouvert:Classique" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/index.html?formulaire" target="_blank" rel="noopener" title="S'ouvre dans une nouvelle fenêtre">
+        <a class="carte" data-mesure="formulaire_ouvert:Studio" href="https://loymaster.github.io/Gestionnaire-Synthesia/v2/index.html?formulaire" target="_blank" rel="noopener" title="S'ouvre dans une nouvelle fenêtre">
           <div class="illu"><div class="illu-fiche" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Formulaire classique</div><span class="pastille p-cyan">Classique</span></div>
-            <div class="desc">Précisez vous-même le titre, le public visé, la durée, les avatars et le contenu de la vidéo.</div>
-            <span class="action">Ouvrir le formulaire classique</span>
+            <div class="ligne-titre"><div class="nom">Formulaire Studio</div><span class="pastille p-cyan">Studio</span></div>
+            <div class="desc">Fournissez vous-même le script exact que dira l'avatar et le storyboard plan par plan, avec les avatars et les visuels à intégrer. Pour une vidéo dont vous avez déjà écrit le contenu.</div>
+            <span class="action">Ouvrir le formulaire Studio</span>
           </div>
         </a>
       </div>
