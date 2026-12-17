@@ -49,7 +49,8 @@ function montrer(zone, bulle, cible, titre, lignes) {
 }
 
 // series : [{ nom, couleur, valeurs: [n par catégorie] }] ; detail(i) : lignes de bulle en plus.
-export function barresVerticales(conteneur, { titre, sousTitre, categories, series, format = String, formatAxe = null, detail = null, vide = "Aucune donnée." }) {
+// entiers : graduation en nombres entiers (comptages).
+export function barresVerticales(conteneur, { titre, sousTitre, categories, series, format = String, formatAxe = null, detail = null, vide = "Aucune donnée.", entiers = false }) {
   const fAxe = formatAxe || format;
   const { fig, zone, bulle } = cadre(conteneur, titre, sousTitre);
   const max = Math.max(0, ...series.flatMap(s => s.valeurs));
@@ -61,7 +62,7 @@ export function barresVerticales(conteneur, { titre, sousTitre, categories, seri
   }
   // Largeur réelle du cadre : textes à taille constante, quel que soit l'écran.
   const L = Math.max(300, Math.round(zone.clientWidth || 640)), H = 240, g = 44, d = 8, h = 22, b = 26;   // marges gauche, droite, haut, bas
-  const ticks = graduation(max), top = ticks[ticks.length - 1];
+  const ticks = graduation(entiers ? Math.max(max, 4) : max), top = ticks[ticks.length - 1];
   const y = v => h + (H - h - b) * (1 - v / top);
   const s = svg("svg", { viewBox: `0 0 ${L} ${H}`, class: "gr-svg", role: "img", "aria-label": titre });
   for (const t of ticks) {

@@ -11,6 +11,7 @@
 //   (le plus récent releve_le ; à date égale, le dernier saisi) ;
 // - les taux moyens sont des moyennes simples des publications mesurées.
 //
+// PDF : rapport mis en page (assets/js/rapport-publications.js).
 // Classeur : Synthèse (indicateurs par service), Publications (une ligne par
 // publication, lien cliquable), Plages prévues, Par mois, Relevés (historique).
 // CSV : la feuille Publications seule (séparateur « ; », lisible par Excel).
@@ -26,6 +27,11 @@ const METRIQUES = [
   ["commentaires", "Commentaires"], ["partages", "Partages / republications"], ["enregistrements", "Enregistrements"],
   ["vues_hors_site", "Vues hors site"]
 ];
+const AIDES_FORMAT = {
+  xlsx: "Classeur Excel : Synthèse, Publications, Plages prévues, Par mois, Relevés.",
+  csv: "Fichier CSV : la liste des publications seule (une ligne par publication), sans la synthèse.",
+  pdf: "Rapport mis en page avec graphiques et liens : choisissez « Enregistrer au format PDF » dans la fenêtre d'impression."
+};
 const TAUX = [["taux_clics", "Taux de clics"], ["taux_engagement", "Taux d'engagement"]];
 
 const $ = id => document.getElementById(id);
@@ -319,9 +325,7 @@ export function installerExportPublications(boutons, contexte) {
   }));
   for (const n of ["service", "du", "au", "plateforme"]) champ(n).addEventListener("change", majApercu);
   form.querySelectorAll('[name="format"]').forEach(r => r.addEventListener("change", () => {
-    $("format-export-aide").textContent = r.value === "csv" && r.checked
-      ? "Fichier CSV : la liste des publications seule (une ligne par publication), sans la synthèse."
-      : "Classeur Excel : Synthèse, Publications, Plages prévues, Par mois, Relevés.";
+    if (r.checked) $("format-export-aide").textContent = AIDES_FORMAT[r.value];
   }));
 
   const ouvrir = () => {
@@ -330,7 +334,8 @@ export function installerExportPublications(boutons, contexte) {
     form.querySelectorAll("[data-periode] .an").forEach(s => { s.textContent = annee; });
     champ("plateforme").value = plateforme || "";
     champ("du").value = `${annee}-01-01`; champ("au").value = `${annee}-12-31`;
-    dire(""); dlg.showModal(); majApercu();
+    form.querySelectorAll('[name="format"]').forEach(r => { if (r.checked) $("format-export-aide").textContent = AIDES_FORMAT[r.value]; });
+    dire(""); btn.disabled = false; dlg.showModal(); majApercu();
   };
   for (const b of boutons) b.addEventListener("click", ouvrir);
   $("annuler-export").addEventListener("click", () => dlg.close());
@@ -342,6 +347,14 @@ export function installerExportPublications(boutons, contexte) {
     btn.disabled = true; dire("Préparation du fichier…", "ok");
     try {
       const s = selectionner(await donnees(c), c);
+      if (c.format === "pdf") {
+        const { imprimerRapport } = await import("./rapport-publications.js?v=20261217c");
+        dire("");
+        dlg.close();
+        await imprimerRapport(s, c, cle(new Date()));
+        btn.disabled = false;
+        return;
+      }
       if (c.format === "csv") telecharger(new Blob([csv(s)], { type: "text/csv;charset=utf-8" }), nomFichier(c, "csv"));
       else {
         const XLSX = await chargerSheetJS();
@@ -356,4 +369,5 @@ export function installerExportPublications(boutons, contexte) {
 }
 
 // Pour les tests (sans navigateur) : mêmes calculs que la fenêtre.
+export { selectionner, indicateurs, situation, etatPlage, SERVICES };
 export const _test = { selectionner, indicateurs, classeur, csv, nomFichier, situation };

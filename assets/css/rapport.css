@@ -1,0 +1,88 @@
+/* Rapport PDF des publications réseaux (voir assets/js/rapport-publications.js).
+   Hors impression, la zone est cachée ; pendant sa construction elle est posée hors
+   écran à la largeur utile d'une page A4 (186 mm), pour que les graphiques se
+   dessinent à la bonne taille ; à l'impression, elle seule est visible. */
+#rapport{display:none;width:186mm;font-family:"Marianne",Arial,sans-serif;color:#1C2541;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#rapport.rp-construction{display:block;position:absolute;left:-10000px;top:0}
+@media print{
+  body.rapport-actif > *:not(#rapport){display:none !important}
+  body.rapport-actif #rapport{display:block !important;position:static}
+  body.rapport-actif{background:#fff !important;min-height:0 !important;display:block !important}
+}
+#rapport *{box-sizing:border-box}
+.rp-saut{break-before:page}
+.rp-page{display:flex;flex-direction:column;gap:5mm}
+
+.rp-haut{display:flex;flex-direction:column;gap:5mm}
+.rp-entete{display:flex;justify-content:space-between;align-items:center}
+.rp-rf{height:16mm;width:auto}
+.rp-gip{height:11mm;width:auto}
+.rp-titres{padding:3mm 0 3mm 6mm;border-left:2.2mm solid var(--svc)}
+.rp-surtitre{display:flex;align-items:center;gap:3mm;font-size:9.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#154194}
+.rp-surtitre::before{content:"";width:9mm;height:1mm;border-radius:1mm;background:#F39200}
+.rp-titres h1{margin:1.5mm 0 1mm;font-size:25pt;line-height:1.1;font-weight:800;color:#154194}
+.rp-titres p{margin:0;font-size:11.5pt;color:#4B5161}
+
+.rp-cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+.rp-carte{display:flex;flex-direction:column;gap:.6mm;padding:3mm 4mm;border-radius:3.5mm;background:#F5F6FB;border:.3mm solid #E3E5F1;break-inside:avoid}
+.rp-carte b{font-size:19pt;font-weight:800;color:#154194;font-variant-numeric:tabular-nums;line-height:1.1}
+.rp-carte span{font-size:9.5pt;font-weight:700;color:#1C2541}
+.rp-carte small{font-size:8pt;color:#5A5E67}
+
+/* Graphiques de la 1re page dessinés sur 220 mm puis ramenés à la page : plus bas, pour tenir à deux. */
+#rapport.rp-construction .rp-reduit .gr-zone{width:220mm}
+.rp-graphe{padding:3.5mm 5mm;border:.3mm solid #E3E5F1;border-radius:3.5mm;break-inside:avoid}
+#rapport .gr-titre b{font-size:11pt}
+#rapport .gr-titre span{font-size:8.5pt}
+#rapport .gr-legende{font-size:8.5pt}
+#rapport .gr-bulle{display:none !important}
+#rapport .gr-hligne{grid-template-columns:40mm 1fr 16mm;gap:2.5mm}
+#rapport .gr-hnom,#rapport .gr-hval{font-size:9pt}
+#rapport .gr-vide{font-size:9.5pt;margin:4mm 0}
+.rp-duo{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+
+.rp-section{display:flex;flex-direction:column;gap:3mm}
+.rp-section h2{margin:0;font-size:15pt;font-weight:800;color:#154194}
+.rp-sous{margin:-1.5mm 0 0;font-size:9pt;color:#5A5E67}
+.rp-note{margin:0;font-size:9pt;color:#4B5161}
+.rp-gris{color:#5A5E67;font-size:9.5pt}
+
+.rp-table{width:100%;border-collapse:collapse;font-size:9pt}
+.rp-table thead{display:table-header-group}
+.rp-table th{padding:2mm 2mm;text-align:left;font-size:7.5pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#154194}
+.rp-table th:first-child{border-radius:2mm 0 0 0}
+.rp-table th:last-child{border-radius:0 2mm 0 0}
+.rp-table td{padding:2mm;border-bottom:.3mm solid #E3E5F1;vertical-align:top}
+.rp-table tr{break-inside:avoid}
+.rp-table tbody tr:nth-child(even) td{background:#FAFBFE}
+.rp-nb{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rp-table th.rp-nb,.rp-services th:not(:first-child),.rp-liste th:nth-last-child(-n+4){text-align:right}
+.rp-svc{white-space:nowrap;font-weight:700}
+.rp-total td{font-weight:800;background:#E6ECF8 !important;border-bottom:none}
+.rp-pt{display:inline-block;width:2.8mm;height:2.8mm;border-radius:50%;margin-right:1.5mm;vertical-align:-.3mm}
+.rp-date b{display:block;white-space:nowrap}
+.rp-date small,.rp-texte small{display:block;margin-top:.6mm;font-size:7.5pt;color:#5A5E67}
+.rp-texte{line-height:1.35}
+.rp-liste{table-layout:fixed}
+.rp-liste th{font-size:8pt;letter-spacing:0;text-transform:none;padding:2mm 1.5mm}
+.rp-liste td{padding:2mm 1.5mm}
+.rp-liste .c-date{width:19mm}.rp-liste .c-svc{width:24mm}.rp-liste .c-impr{width:19mm}.rp-liste .c-eng{width:20mm}.rp-liste .c-clics{width:11mm}.rp-liste .c-lien{width:12mm}
+.rp-liste .rp-svc{white-space:normal}
+.rp-liste td{overflow-wrap:anywhere}
+.rp-insecable{break-inside:avoid}
+.rp-section h2,.rp-sous{break-after:avoid}
+.rp-lien{color:#154194;font-weight:700;text-decoration:none}
+
+.rp-top{margin:0;padding:0;list-style:none;counter-reset:top;display:flex;flex-direction:column;gap:2.5mm}
+.rp-top li{counter-increment:top;position:relative;padding:2.5mm 4mm 2.5mm 13mm;border:.3mm solid #E3E5F1;border-radius:3mm;break-inside:avoid}
+.rp-top li::before{content:counter(top);position:absolute;left:3.5mm;top:3mm;width:6.5mm;height:6.5mm;border-radius:50%;background:#154194;color:#fff;font-size:9.5pt;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rp-top-tete{display:flex;align-items:center;gap:3mm;font-size:8.5pt;color:#5A5E67}
+.rp-top-date{font-weight:800;color:#1C2541}
+.rp-top-svc{font-weight:700;color:#1C2541}
+.rp-top-tete .rp-lien{margin-left:auto}
+.rp-top p{margin:1.2mm 0;font-size:9pt;line-height:1.4}
+.rp-top-chiffres{display:flex;gap:5mm;font-size:8.5pt;font-weight:700;color:#154194}
+
+.rp-methode{margin-top:4mm;padding:3.5mm 4.5mm;border-radius:3mm;background:#F5F6FB;break-inside:avoid}
+.rp-methode h3{margin:0 0 1.5mm;font-size:10pt;color:#154194}
+.rp-methode ul{margin:0;padding-left:4.5mm;font-size:8pt;line-height:1.45;color:#4B5161}
