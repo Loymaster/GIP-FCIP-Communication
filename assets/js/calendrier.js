@@ -16,10 +16,10 @@ import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
 } from "./publications-commun.js?v=20261215a";
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217c";
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
 import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
-import { installerExportPublications } from "./export-publications.js?v=20261217b";
+import { installerExportPublications } from "./export-publications.js?v=20261217c";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },

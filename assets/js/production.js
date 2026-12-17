@@ -2,7 +2,7 @@
 // configuration (formulaire public et modèles des mails du circuit).
 // Les textes saisis sont insérés par textContent ou value uniquement.
 
-import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
+import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217c";
 import { chargerConfiguration, enregistrerConfiguration } from "./session.js?v=20261215a";
 import { MODELES, VARIABLES, remplir } from "./configuration-defaut.js?v=20261215a";
 
