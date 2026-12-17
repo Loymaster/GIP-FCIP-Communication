@@ -175,7 +175,7 @@ function donneesDemo() {
     publications: [["vue", ["semestre", "effectif"]], ["filtre_service", ["CAFOC", "DAVA/DABM", "CFA-A"]], ["impression", ["semestre portrait · LinkedIn", "échéancier de service"]]],
     annuaire: [["acces_ouvert"], ["recherche"], ["fiche_vue"], ["qr_selection"], ["telechargement", ["vcf sélection", "vcf contact"]]],
     carte: [["telechargement", ["png 2000 px", "svg"]], ["image_copiee"]],
-    synthesia: [["formulaire_ouvert", ["Syren", "Classique"]]],
+    synthesia: [["formulaire_ouvert", ["Syren", "Studio"]]],
     portail: [["presentation", ["demande", "mailing", "reseaux", "supports", "publications"]], ["lien", ["demande", "mailing", "reseaux", "supports", "publications", "annuaire"]]],
     accueil: [["lien", ["portail", "admin"]]]
   };
