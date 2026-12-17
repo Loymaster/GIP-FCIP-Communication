@@ -11,13 +11,13 @@ import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215
 export const OUTILS = {
   accueil:      { nom: "Page d'accueil du site", court: "Accueil du site",          c: "#8A8F9C" },
   portail:      { nom: "Page « Outils de communication »", court: "Page des outils", c: "#5A5E67" },
-  demande:      { nom: "Demande de production", court: "Demande de production",           c: "#F39200" },
+  demande:      { nom: "Demande de création de support", court: "Demande de support",           c: "#F39200" },
   synthesia:    { nom: "Demande de vidéo Synthesia", court: "Vidéo Synthesia",      c: "#C0392B" },
-  mailing:      { nom: "Atelier mailing", court: "Atelier mailing",                 c: "#154194" },
-  reseaux:      { nom: "Studio visuels réseaux sociaux", court: "Visuels réseaux",  c: "#5BC1DC" },
-  supports:     { nom: "Créateur de support de communication", court: "Supports de communication",       c: "#3D6BC4" },
-  carte:        { nom: "Cartes de l'académie", court: "Cartes",            c: "#2E7D4F" },
-  publications: { nom: "Calendrier des publications", court: "Calendrier publications",     c: "#7B4FA8" },
+  mailing:      { nom: "Mailing", court: "Mailing",                 c: "#154194" },
+  reseaux:      { nom: "Créateur de visuels réseaux sociaux", court: "Visuels réseaux",  c: "#5BC1DC" },
+  supports:     { nom: "Créateur de supports de communication", court: "Supports de communication",       c: "#3D6BC4" },
+  carte:        { nom: "Générateur de carte académique", court: "Carte académique",            c: "#2E7D4F" },
+  publications: { nom: "Calendrier de publications", court: "Calendrier publications",     c: "#7B4FA8" },
   annuaire:     { nom: "Annuaire", court: "Annuaire",                        c: "#1F6E85" }
 };
 
@@ -27,6 +27,10 @@ const EV = {
   ouverture:            { l: "Ouvertures" },
   temps:                { l: "Temps actif" },
   lien:                 { l: "Liens vers un autre outil" },
+  presentation:         { l: "Fenêtres de présentation ouvertes" },
+  en_savoir_plus:       { l: "« En savoir plus » dépliés" },
+  aide_ouverte:         { l: "Tutoriels « Besoin d'aide ? » ouverts" },
+  aide_voir:            { l: "Retours du tutoriel vers le formulaire" },
   telechargement:       { l: "Fichiers téléchargés", cle: true },
   impression:           { l: "Impressions ou PDF", cle: true },
   demande_envoyee:      { l: "Demandes envoyées", cle: true },
@@ -172,7 +176,7 @@ function donneesDemo() {
     annuaire: [["acces_ouvert"], ["recherche"], ["fiche_vue"], ["qr_selection"], ["telechargement", ["vcf sélection", "vcf contact"]]],
     carte: [["telechargement", ["png 2000 px", "svg"]], ["image_copiee"]],
     synthesia: [["formulaire_ouvert", ["Syren", "Classique"]]],
-    portail: [["lien", ["demande", "mailing", "reseaux", "supports", "publications", "annuaire"]]],
+    portail: [["presentation", ["demande", "mailing", "reseaux", "supports", "publications"]], ["lien", ["demande", "mailing", "reseaux", "supports", "publications", "annuaire"]]],
     accueil: [["lien", ["portail", "admin"]]]
   };
   const tirage = Object.entries(poids).flatMap(([o, p]) => Array(p).fill(o));
@@ -467,7 +471,7 @@ export function installerIndicateurs(section, { charger, demo = false }) {
         const d = el("div", "io-details-ev");
         for (const [k2, n2] of det.slice(0, seul ? 15 : 5)) {
           const s = el("span", "io-puce");
-          s.append(el("i", null, e === "lien" ? libProv(k2) : k2), " " + nb.format(n2));
+          s.append(el("i", null, (e === "lien" || e === "presentation" || e === "en_savoir_plus") ? libProv(k2) : k2), " " + nb.format(n2));
           d.append(s);
         }
         if (det.length > (seul ? 15 : 5)) d.append(el("span", "io-puce plus", "+ " + (det.length - (seul ? 15 : 5)) + " autres"));

@@ -1,0 +1,80 @@
+/* « Besoin d'aide ? » : bouton fixe dans un outil et tutoriel animé
+   (assets/js/aide.js). S'utilise avec fenetre.css. */
+
+/* ── Bouton ─────────────────────────────────────────────── */
+.aide-bouton{position:fixed;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);z-index:40;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 7px;border-radius:999px;border:1px solid #C9D1EA;background:#fff;color:var(--bleu);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 14px 30px -16px rgba(21,65,148,.55);transition:border-color .15s,transform .15s}
+.aide-bouton:hover{border-color:var(--bleu);transform:translateY(-1px)}
+.aide-bouton .q{width:34px;height:34px;border-radius:50%;background:var(--bleu);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+@media print{.aide-bouton{display:none}}
+
+/* ── Fenêtre du tutoriel ────────────────────────────────── */
+.tutoriel .f-corps{display:flex;flex-direction:column;gap:18px}
+.tutoriel .t-scene-cadre{position:relative;border-radius:14px;border:1px solid var(--gris-clair);background:var(--fond);overflow:hidden;aspect-ratio:16/9}
+.tutoriel .t-rejouer{position:absolute;right:10px;top:10px;z-index:5;height:32px;padding:0 12px;border-radius:8px;border:1px solid #C9D1EA;background:#fff;color:var(--bleu);font-size:13px;font-weight:700;cursor:pointer}
+.tutoriel .t-rejouer:hover{border-color:var(--bleu)}
+.tutoriel .t-legende{display:flex;flex-direction:column;gap:6px;min-height:96px}
+.tutoriel .t-compteur{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
+.tutoriel .t-legende h3{margin:0;font-size:21px;font-weight:800;color:var(--bleu)}
+.tutoriel .t-legende p{margin:0;font-size:16px;line-height:1.55;color:#3A3F4B;text-wrap:pretty}
+.tutoriel .t-voir{align-self:flex-start;margin-top:4px;padding:0;border:0;background:none;color:var(--bleu);font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tutoriel .t-points{display:flex;gap:6px;align-items:center}
+.tutoriel .t-points button{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:#C9D1EA;cursor:pointer}
+.tutoriel .t-points button[aria-current="step"]{width:26px;border-radius:5px;background:var(--bleu)}
+
+/* Repère sur la page après « Voir dans le formulaire » */
+.aide-repere{animation:aide-repere 2.4s ease-out}
+@keyframes aide-repere{0%,60%{box-shadow:0 0 0 4px var(--orange),var(--ombre)}100%{box-shadow:0 0 0 0 rgba(243,146,0,0),var(--ombre)}}
+
+/* ── Scène animée : maquette simplifiée de l'outil ──────── */
+/* La scène mesure 800 × 450 unités ; aide.js l'ajuste à la largeur du cadre. */
+.t-scene{position:absolute;left:0;top:0;width:800px;height:450px;transform-origin:0 0;font-family:"Marianne",Arial,sans-serif;color:var(--encre);pointer-events:none;user-select:none}
+.t-scene .s-page{position:absolute;inset:0;padding:30px 40px;display:flex;flex-direction:column;justify-content:safe center;gap:16px;transition:transform .6s ease}
+.t-scene .s-bloc{background:#fff;border:1px solid var(--gris-clair);border-radius:16px;box-shadow:var(--ombre);padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.t-scene .s-leg{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:var(--bleu)}
+.t-scene .s-leg b{width:28px;height:28px;border-radius:50%;background:var(--bleu);color:#fff;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.t-scene .s-deux{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.t-scene .s-champ{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#3A3F4B}
+.t-scene .s-champ i{font-style:normal;color:var(--rouge)}
+.t-scene .s-champ small{font-size:12px;font-weight:400;color:var(--gris)}
+.t-scene .s-input{height:40px;border:1px solid #CDD1E0;border-radius:9px;background:#fff;padding:0 12px;display:flex;align-items:center;font-size:15px;font-weight:400;color:var(--encre);white-space:nowrap;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.t-scene .s-input.haut{height:76px;align-items:flex-start;padding-top:10px;white-space:normal;line-height:1.45}
+.t-scene .s-input.focus{border-color:var(--bleu);box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+.t-scene .s-input.focus .val::after{content:"";display:inline-block;width:1.5px;height:17px;margin-left:1px;vertical-align:-3px;background:var(--encre);animation:s-curseur 1s steps(1) infinite}
+.t-scene .s-input .vide{color:#9AA1B5}
+.t-scene .s-select{justify-content:space-between}
+.t-scene .s-select::after{content:"";width:8px;height:8px;border-right:2px solid var(--gris);border-bottom:2px solid var(--gris);transform:translateY(-3px) rotate(45deg)}
+@keyframes s-curseur{50%{opacity:0}}
+.t-scene .s-puces{display:flex;flex-wrap:wrap;gap:8px}
+.t-scene .s-puce{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px;border:1px solid #CDD1E0;border-radius:999px;background:#fff;font-size:14px;transition:background .2s,border-color .2s,color .2s}
+.t-scene .s-puce::before{content:"";width:14px;height:14px;border-radius:4px;border:1.5px solid #9AA1B5;background:#fff;transition:background .2s,border-color .2s}
+.t-scene .s-puce.rond::before{border-radius:50%}
+.t-scene .s-puce.coche{background:var(--bleu-pale);border-color:var(--bleu);color:var(--bleu);font-weight:700}
+.t-scene .s-puce.coche::before{background:var(--bleu);border-color:var(--bleu);box-shadow:inset 0 0 0 2.5px #fff}
+.t-scene .s-depot{height:84px;border:2px dashed #C9D1EA;border-radius:12px;background:var(--fond);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:700;color:var(--bleu);transition:border-color .2s,background .2s}
+.t-scene .s-depot small{font-size:12px;font-weight:400;color:var(--gris)}
+.t-scene .s-depot.survol{border-color:var(--bleu);background:var(--bleu-pale)}
+.t-scene .s-fichier{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border:1px solid var(--gris-clair);border-radius:9px;background:#fff;font-size:14px;font-weight:600}
+.t-scene .s-fichier span{margin-left:auto;font-size:12px;font-weight:400;color:var(--gris)}
+.t-scene .s-fichier-vol{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:9px;background:#fff;border:1px solid #C9D1EA;box-shadow:0 14px 28px -14px rgba(21,65,148,.7);font-size:14px;font-weight:700;color:var(--encre);transition:left .9s ease,top .9s ease,opacity .3s}
+.t-scene .s-bouton{align-self:flex-start;height:44px;padding:0 22px;border-radius:10px;background:var(--bleu);color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;transition:transform .12s,background .12s}
+.t-scene .s-note{font-size:13px;color:var(--gris);line-height:1.45}
+.t-scene .s-alerte{font-size:12px;font-weight:600;color:var(--orange-texte)}
+.t-scene .s-merci{position:absolute;inset:30px 40px;background:#fff;border:1px solid var(--gris-clair);border-radius:16px;box-shadow:var(--ombre);padding:30px 34px;display:flex;flex-direction:column;gap:14px;transition:opacity .4s,transform .4s}
+.t-scene .s-merci .rond{width:48px;height:48px;border-radius:50%;background:var(--vert-pale);display:flex;align-items:center;justify-content:center}
+.t-scene .s-merci h4{margin:0;font-size:26px;font-weight:800;color:var(--bleu)}
+.t-scene .s-merci p{margin:0;font-size:15px;color:var(--gris);line-height:1.5}
+.t-scene .s-circuit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--gris)}
+.t-scene .s-circuit span{padding:6px 12px;border-radius:999px;background:var(--fond);font-weight:600;opacity:.25;transition:opacity .4s}
+.t-scene .s-circuit span.vu{opacity:1}
+.t-scene .s-cache{opacity:0}
+.t-scene .s-montre{opacity:1;transition:opacity .35s}
+.t-scene .s-flash{animation:s-flash .5s ease-out}
+@keyframes s-flash{from{background:var(--bleu-pale)}}
+
+/* Pointeur */
+.t-scene .s-pointeur{position:absolute;z-index:10;left:0;top:0;width:26px;height:26px;transition:transform .75s cubic-bezier(.45,.05,.25,1);will-change:transform}
+.t-scene .s-pointeur svg{width:26px;height:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.t-scene .s-pointeur::after{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:rgba(243,146,0,.45);transform:scale(0);opacity:0}
+.t-scene .s-pointeur.clic::after{animation:s-clic .45s ease-out}
+@keyframes s-clic{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.t-scene .s-bouton.appui{transform:scale(.96);background:var(--bleu-fonce)}

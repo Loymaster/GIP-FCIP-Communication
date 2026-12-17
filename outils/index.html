@@ -6,6 +6,7 @@
 <title>Outils de communication · GIP FCIP de l'académie de Reims</title>
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/gip.css">
+<link rel="stylesheet" href="../assets/css/fenetre.css?v=20261217a">
 <style>
   .illu-reseaux{position:relative;width:300px;height:190px}
   .illu-reseaux .carre,.illu-reseaux .story{position:absolute;border-radius:14px;overflow:hidden;box-shadow:0 16px 34px -20px rgba(21,65,148,.8)}
@@ -69,7 +70,7 @@
   .illu-video .lecture{position:absolute;right:16px;bottom:8px;width:60px;height:60px;border-radius:16px;background:var(--orange);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 24px -12px rgba(138,79,0,.8)}
   .illu-carte img{height:225px;width:auto;filter:drop-shadow(0 14px 22px rgba(21,65,148,.35))}
   /* Miniatures : 3 cartes par ligne */
-  .grille.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .grille.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
   @media (max-width:1000px){.grille.trois{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:640px){.grille.trois{grid-template-columns:1fr}}
   .grille.trois .carte{border-radius:16px}
@@ -98,7 +99,7 @@
     <a class="retour" href="../index.html">Accueil</a>
     <div class="surtitre"><span>Entrée utilisateur</span></div>
     <h1>Outils de communication</h1>
-    <p>Des outils simples pour produire des supports conformes à la charte du GIP FCIP, et un formulaire pour solliciter le service communication.</p>
+    <p>Des formulaires pour adresser vos demandes, des ateliers pour réaliser vous-même vos supports aux couleurs du GIP FCIP, et des outils pratiques.</p>
   </div>
   <svg class="vague" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0,40 C320,40 520,120 760,170 C980,214 1200,214 1440,186 L1440,196 C1200,226 980,228 760,184 C520,136 320,58 0,58 Z"></path>
@@ -111,66 +112,59 @@
       <h2 class="titre-section" id="titre-outils">Vos outils</h2>
       <div class="grille trois">
 
-        <a class="carte" href="demande/index.html">
-          <div class="illu points"><div class="illu-demande" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="envoi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7-7-1z"></path></svg></div></div></div>
+        <a class="carte" href="demande/index.html" data-presentation="demande" data-mesure="presentation:demande">
+          <div class="illu points"><span class="nature n-formulaire">Formulaire</span><div class="illu-demande" aria-hidden="true"><div class="fiche"><span></span><em></em><em></em><em></em><strong></strong></div><div class="envoi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7-7-1z"></path></svg></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Demande de production</div><span class="pastille p-orange">Formulaire</span></div>
-            <div class="desc">Sollicitez le service communication : objet, supports, diffusion, échéance. Votre demande lui parvient directement, puis il revient vers vous.</div>
+            <div class="nom">Demande de création de support</div>
             <span class="action">Faire une demande</span>
           </div>
         </a>
 
-        <a class="carte" href="synthesia/index.html">
-          <div class="illu"><div class="illu-video" aria-hidden="true"><div class="ecran"><div class="tete"></div></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
+        <a class="carte" href="synthesia/index.html" data-presentation="synthesia" data-mesure="presentation:synthesia">
+          <div class="illu"><span class="nature n-formulaire">Formulaire</span><div class="illu-video" aria-hidden="true"><div class="ecran"><div class="tete"></div></div><div class="lecture"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"></path></svg></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Demande de vidéo Synthesia</div><span class="pastille p-orange">Formulaires</span></div>
-            <div class="desc">Demandez une vidéo pédagogique Synthesia avec le formulaire Syren ou le formulaire classique.</div>
+            <div class="nom">Demande de vidéo Synthesia</div>
             <span class="action">Choisir un formulaire</span>
           </div>
         </a>
 
-        <a class="carte" href="mailing/index.html">
-          <div class="illu"><div class="illu-mailing" aria-hidden="true"><div class="mail"><div class="bandeau"></div><i></i><i></i><i></i><div class="bloc"><b></b><span></span></div><strong></strong></div><div class="envoi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path></svg></div></div></div>
+        <a class="carte" href="mailing/index.html" data-presentation="mailing" data-mesure="presentation:mailing">
+          <div class="illu"><span class="nature n-atelier">Atelier</span><div class="illu-mailing" aria-hidden="true"><div class="mail"><div class="bandeau"></div><i></i><i></i><i></i><div class="bloc"><b></b><span></span></div><strong></strong></div><div class="envoi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path></svg></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Atelier mailing</div><span class="pastille p-cyan">Disponible</span></div>
-            <div class="desc">Composez vos mails aux couleurs du GIP FCIP à partir de modèles (formation, invitation, lettre d'information, programmation PDC…), puis copiez-les dans votre messagerie.</div>
-            <span class="action">Ouvrir l'atelier</span>
+            <div class="nom">Mailing</div>
+            <span class="action">Composer un mail</span>
           </div>
         </a>
 
-        <a class="carte" href="reseaux/index.html">
-          <div class="illu points"><div class="illu-reseaux" aria-hidden="true"><div class="carre"><i></i><i></i><i></i></div><div class="story"><i></i><b></b></div></div></div>
+        <a class="carte" href="reseaux/index.html" data-presentation="reseaux" data-mesure="presentation:reseaux">
+          <div class="illu points"><span class="nature n-atelier">Atelier</span><div class="illu-reseaux" aria-hidden="true"><div class="carre"><i></i><i></i><i></i></div><div class="story"><i></i><b></b></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Studio visuels réseaux sociaux</div><span class="pastille p-cyan">Disponible</span></div>
-            <div class="desc">Publications LinkedIn et Instagram aux couleurs du GIP FCIP et de ses services, aux bons formats, prêtes à publier.</div>
-            <span class="action">Ouvrir le studio</span>
+            <div class="nom">Créateur de visuels réseaux sociaux</div>
+            <span class="action">Créer un visuel</span>
           </div>
         </a>
 
-        <a class="carte" href="supports/index.html">
-          <div class="illu"><div class="illu-imprimes" aria-hidden="true"><div class="a3"><div class="img"></div><svg viewBox="0 0 126 26" preserveAspectRatio="none"><path d="M0,10 C32,26 94,26 126,10 L126,26 L0,26 Z" fill="#fff"></path></svg><i></i><i></i></div><div class="depliant"><span></span><span></span><span></span></div></div></div>
+        <a class="carte" href="supports/index.html" data-presentation="supports" data-mesure="presentation:supports">
+          <div class="illu"><span class="nature n-atelier">Atelier</span><div class="illu-imprimes" aria-hidden="true"><div class="a3"><div class="img"></div><svg viewBox="0 0 126 26" preserveAspectRatio="none"><path d="M0,10 C32,26 94,26 126,10 L126,26 L0,26 Z" fill="#fff"></path></svg><i></i><i></i></div><div class="depliant"><span></span><span></span><span></span></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Créateur de support de communication</div><span class="pastille p-cyan">Disponible</span></div>
-            <div class="desc">Affiches, flyers, dépliants, livrets, fiches produits et catalogues de formation, avec contrôle de la charte avant export.</div>
-            <span class="action">Ouvrir le créateur</span>
+            <div class="nom">Créateur de supports de communication</div>
+            <span class="action">Créer un support</span>
           </div>
         </a>
 
 
-        <a class="carte" href="carte/index.html">
-          <div class="illu"><div class="illu-carte" aria-hidden="true"><img src="carte/apercu.svg" alt=""></div></div>
+        <a class="carte" href="carte/index.html" data-presentation="carte" data-mesure="presentation:carte">
+          <div class="illu"><span class="nature n-outil">Outil</span><div class="illu-carte" aria-hidden="true"><img src="carte/apercu.svg" alt=""></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Cartes de l'académie</div><span class="pastille p-cyan">Disponible</span></div>
-            <div class="desc">Cartes des sites GRETA de l'académie de Reims : périmètre, villes et couleurs au choix, export en image ou en vectoriel.</div>
+            <div class="nom">Générateur de carte académique</div>
             <span class="action">Créer une carte</span>
           </div>
         </a>
 
-        <a class="carte" href="publications/index.html">
-          <div class="illu points"><div class="illu-pub" aria-hidden="true"><div class="cal"><b></b><span></span><span class="li"></span><span></span><span class="ig"></span><span></span><span></span><span class="li"></span><span></span><span></span><span class="ig"></span><span></span><span class="li"></span><span></span></div></div></div>
+        <a class="carte" href="publications/index.html" data-presentation="publications" data-mesure="presentation:publications">
+          <div class="illu points"><span class="nature n-outil">Outil</span><div class="illu-pub" aria-hidden="true"><div class="cal"><b></b><span></span><span class="li"></span><span></span><span class="ig"></span><span></span><span></span><span class="li"></span><span></span><span></span><span class="ig"></span><span></span><span class="li"></span><span></span></div></div></div>
           <div class="corps">
-            <div class="ligne-titre"><div class="nom">Calendrier des publications</div><span class="pastille p-bleu">Consultation</span></div>
-            <div class="desc">Les jours réservés à chaque service pour publier sur LinkedIn et Instagram.</div>
+            <div class="nom">Calendrier de publications</div>
             <span class="action">Voir le calendrier</span>
           </div>
         </a>
@@ -178,15 +172,161 @@
           <div class="illu points"><div class="illu-annu" aria-hidden="true"><div class="tel"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="qr"><svg viewBox="-1 -1 27 27" shape-rendering="crispEdges"><rect x="-1" y="-1" width="27" height="27" fill="#fff"/><path fill="#1A2444" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM11 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM8 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM24 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM21 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM19 15h1v1h-1zM22 15h1v1h-1zM0 16h1v1h-1zM1 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM24 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div></div></div>
           <div class="corps">
             <div class="ligne-titre"><div class="nom">Annuaire [EXPERIMENTATION]</div><span class="pastille p-orange">Code d'accès</span></div>
-            <div class="desc">Choisissez des collègues et des standards par service, fonction ou site, puis scannez un QR code pour les ajouter aux contacts de votre téléphone.</div>
             <span class="action">Ouvrir l'annuaire</span>
           </div>
         </a>
       </div>
-      <p class="note">Les ateliers enregistrent vos travaux dans ce navigateur uniquement : pensez à exporter ce que vous souhaitez garder. Seules les demandes de production sont transmises au service communication.</p>
+      <p class="note">Les ateliers et le générateur de carte enregistrent vos travaux dans ce navigateur uniquement : pensez à exporter ce que vous souhaitez garder. Seuls les formulaires transmettent vos demandes.</p>
     </section>
   </div>
 </main>
+
+<dialog class="fenetre presentation" id="presentation" aria-labelledby="presentation-titre">
+  <div class="f-entete">
+    <div class="f-titres"><span class="nature"></span><h2 id="presentation-titre"></h2></div>
+    <button class="f-fermer" type="button" data-fermer aria-label="Fermer">×</button>
+  </div>
+  <div class="f-corps">
+    <div class="p-haut">
+      <figure class="p-apercu"><img alt="" width="960" height="600"></figure>
+      <div>
+        <div class="p-resume-zone"></div>
+        <button class="p-plus" type="button" aria-expanded="false" aria-controls="presentation-detail"><span class="q" aria-hidden="true">?</span>En savoir plus</button>
+      </div>
+    </div>
+    <div class="p-detail" id="presentation-detail" hidden></div>
+  </div>
+  <div class="f-pied">
+    <button class="bouton secondaire pousse" type="button" data-fermer>Fermer</button>
+    <a class="bouton aller" href="#">Ouvrir</a>
+  </div>
+</dialog>
+
+<!-- Contenu des fenêtres de présentation : un modèle par vignette (data-presentation). -->
+<template id="presentation-demande" data-apercu="../assets/img/apercus/demande.webp" data-action="Ouvrir le formulaire">
+  <p class="p-resume">Ce formulaire transmet votre besoin au service communication du GIP FCIP : affiche, flyer, dépliant, visuel, vidéo ou tout autre support à réaliser pour vous.</p>
+  <p class="p-resume">Le service étudie la demande, puis vous répond par courriel.</p>
+  <div class="p-detail">
+    <section><h3>Quand l'utiliser</h3>
+      <p>Lorsque vous souhaitez que le service communication conçoive un support. Pour le réaliser vous-même, utilisez plutôt le Créateur de supports de communication ou le Créateur de visuels réseaux sociaux.</p></section>
+    <section><h3>Ce qui vous est demandé</h3>
+      <ol><li>Vos coordonnées et votre service.</li><li>L'objet de la demande et la description du besoin.</li><li>Les supports souhaités et la quantité.</li><li>Les canaux de diffusion envisagés.</li><li>La date souhaitée et le degré d'urgence.</li><li>Les compléments : budget, mentions obligatoires, contraintes.</li><li>Les fichiers utiles (textes, logos, photos), si vous en avez.</li></ol>
+      <p>Seuls les champs marqués d'un astérisque sont obligatoires.</p></section>
+    <section><h3>Délai</h3>
+      <p>Comptez au moins trois semaines entre la demande et la date souhaitée pour un support imprimé. Une demande plus courte reste possible : le formulaire vous le signale simplement.</p></section>
+    <section><h3>Après l'envoi</h3>
+      <p>Le responsable et le chargé de communication donnent leur avis, une décision est prise, puis la réponse vous parvient par courriel.</p></section>
+    <section><h3>Fichiers joints</h3>
+      <p>PDF, images, documents Word, Excel, PowerPoint ou OpenDocument : 5 Mo au plus par fichier, 10 fichiers et 20 Mo au plus en tout. Ils sont réservés au service communication et supprimés automatiquement 60 jours après l'envoi.</p></section>
+    <section><h3>Vos données</h3>
+      <p>Vos coordonnées servent uniquement au suivi de la demande.</p></section>
+    <section><h3>Aide</h3>
+      <p>Dans le formulaire, le bouton « Besoin d'aide ? » présente chaque partie pas à pas, en animation.</p></section>
+  </div>
+</template>
+
+<template id="presentation-synthesia" data-apercu="../assets/img/apercus/synthesia.webp" data-action="Choisir un formulaire">
+  <p class="p-resume">Pour demander une vidéo pédagogique réalisée avec Synthesia, présentée par un avatar. Deux formulaires au choix, sans compte à créer.</p>
+  <p class="p-resume">Après l'envoi, vous recevez par courriel le lien de suivi, puis la vidéo à valider.</p>
+  <div class="p-detail">
+    <section><h3>Formulaire Syren</h3>
+      <p>Vous décrivez votre besoin et joignez vos documents. La vidéo est produite à partir de vos réponses, puis vous est envoyée pour validation.</p></section>
+    <section><h3>Formulaire classique</h3>
+      <p>Vous précisez vous-même le titre, le public visé, la durée, les avatars et le contenu de la vidéo.</p></section>
+    <section><h3>Lequel choisir</h3>
+      <p>Syren si vous préférez décrire votre besoin et fournir vos documents ; le formulaire classique si vous avez déjà défini le contenu de la vidéo.</p></section>
+    <section><h3>Où arrive la demande</h3>
+      <p>Les formulaires s'ouvrent dans une nouvelle fenêtre, sur l'outil de gestion des vidéos Synthesia du réseau GRETA. La demande ne passe pas par le service communication.</p></section>
+  </div>
+</template>
+
+<template id="presentation-mailing" data-apercu="../assets/img/apercus/mailing.webp" data-action="Ouvrir l'atelier">
+  <p class="p-resume">Composez un courriel mis en forme aux couleurs du GIP FCIP à partir d'un modèle, puis copiez-le dans votre messagerie pour l'envoyer.</p>
+  <p class="p-resume">L'atelier n'envoie rien lui-même : l'envoi se fait depuis votre messagerie habituelle.</p>
+  <div class="p-detail">
+    <section><h3>Partir d'un modèle</h3>
+      <p>Le bouton « Nouveau » propose huit modèles : mail vierge, annonce de formation, programmation PDC, invitation à un événement, lettre d'information, information ou note, relance d'inscription, appel à candidatures.</p></section>
+    <section><h3>Composer avec des blocs</h3>
+      <p>Texte, rubrique, formation, événement, bouton, image, bandeau, chiffres clés, contact, séparation.</p></section>
+    <section><h3>Vérifier</h3>
+      <p>L'atelier liste les points à vérifier avant l'envoi, par exemple un bouton sans lien ou une date manquante.</p></section>
+    <section><h3>Envoyer</h3>
+      <p>« Copier le mail », puis collez dans un nouveau message. Autres sorties possibles : l'objet, le texte seul, un brouillon .eml, une page .html ou le code HTML.</p></section>
+    <section><h3>Préparer PDC</h3>
+      <p>Saisissez une programmation de formations, ou collez-la depuis un tableur, puis transformez-la en mailing.</p></section>
+    <section><h3>Enregistrement</h3>
+      <p>Vos mailings restent dans ce navigateur (« Mes mailings »). Exportez-les pour les conserver ou les retrouver sur un autre ordinateur.</p></section>
+  </div>
+</template>
+
+<template id="presentation-reseaux" data-apercu="../assets/img/apercus/reseaux.webp" data-action="Ouvrir l'atelier">
+  <p class="p-resume">Créez des publications LinkedIn et Instagram aux couleurs du GIP FCIP et de ses services, aux bons formats, prêtes à publier.</p>
+  <p class="p-resume">Vous choisissez un type de visuel, saisissez vos textes, ajoutez une photo, puis téléchargez l'image.</p>
+  <div class="p-detail">
+    <section><h3>Trois façons de travailler</h3>
+      <p>Guidé : les questions une par une. Normal : tous les réglages sur une seule page. Expert : calques, positions, polices et couleurs.</p></section>
+    <section><h3>Types de visuel</h3>
+      <p>Annonce, forum ou événement, storytelling, offre de service, pédagogique, ainsi que des diapositives de contenu et de fin pour les carrousels. Des modèles prêts à l'emploi et un carrousel construit à partir d'un texte sont aussi proposés.</p></section>
+    <section><h3>Formats</h3>
+      <p>LinkedIn : kit 2026 (1080 × 1139), paysage (1200 × 627), carré, portrait (1080 × 1350). Instagram : carré, portrait, story (1080 × 1920).</p></section>
+    <section><h3>Mettre des mots en valeur</h3>
+      <p>Encadrez un mot d'astérisques pour le mettre en gras (*mot*), de tirets bas pour l'italique (_mot_).</p></section>
+    <section><h3>Télécharger</h3>
+      <p>Image PNG pour une publication simple, PDF pour un carrousel LinkedIn.</p></section>
+    <section><h3>Enregistrement</h3>
+      <p>Vos visuels restent dans ce navigateur (« Mes visuels »). Exportez-les pour les conserver ou les retrouver sur un autre ordinateur.</p></section>
+  </div>
+</template>
+
+<template id="presentation-supports" data-apercu="../assets/img/apercus/supports.webp" data-action="Ouvrir l'atelier">
+  <p class="p-resume">Réalisez vous-même vos supports imprimés et numériques conformes à la charte : affiches, flyers, dépliants, livrets, fiches produits, catalogues de formation.</p>
+  <p class="p-resume">L'atelier propose des mises en page, contrôle le respect de la charte et prépare le fichier pour l'imprimeur.</p>
+  <div class="p-detail">
+    <section><h3>Formats</h3>
+      <p>Imprimés : affiches A4, A3, A2, flyers A5 et DL, dépliant, livrets A5 et A4, affichette, carton d'invitation, kakémono. Formations : fiche produit, catalogue. Écran et mail : écran 16:9, visuel carré, bannière de mail.</p></section>
+    <section><h3>Créer pas à pas</h3>
+      <p>Un support unique, ou un projet : plusieurs supports déclinés à partir des mêmes informations, avec les mêmes couleurs. Quelques questions suffisent, puis vous choisissez parmi les propositions.</p></section>
+    <section><h3>Modifier</h3>
+      <p>Mode simple pour les textes et les photos, mode expert pour la mise en forme fine. Les logos partenaires sont placés automatiquement selon la charte de l'État.</p></section>
+    <section><h3>Contrôle de la charte</h3>
+      <p>Le bouton « Charte » indique les points à revoir avant l'export : zone de sécurité, couleurs, contrastes, tailles de texte, textes qui dépassent, résolution des photos, logos et QR codes. Plusieurs corrections se font en un clic.</p></section>
+    <section><h3>Exporter</h3>
+      <p>PDF pour l'imprimeur (avec fonds perdus, avec ou sans traits de coupe), PDF au format fini pour le mail ou le bureau, image PNG.</p></section>
+    <section><h3>Enregistrement</h3>
+      <p>Vos projets restent dans ce navigateur (« Projets »). Exportez-les pour les conserver ou les retrouver sur un autre ordinateur.</p></section>
+  </div>
+</template>
+
+<template id="presentation-carte" data-apercu="../assets/img/apercus/carte.webp" data-action="Ouvrir l'outil">
+  <p class="p-resume">Produisez une carte de l'académie de Reims avec les sites des GRETA, à insérer dans un document, une présentation ou un support.</p>
+  <div class="p-detail">
+    <section><h3>Périmètre</h3>
+      <p>Toute l'académie, un ou plusieurs GRETA, ou un ou plusieurs départements.</p></section>
+    <section><h3>Villes et lieux</h3>
+      <p>Cochez les villes à afficher. Vous pouvez ajouter un lieu qui n'est pas dans la liste.</p></section>
+    <section><h3>Présentation</h3>
+      <p>Noms des villes en colonne, à côté du point ou masqués ; plusieurs palettes de couleurs. Les noms des départements se déplacent à la souris.</p></section>
+    <section><h3>Exporter</h3>
+      <p>Image PNG (2 000 ou 4 000 px de large), fichier vectoriel SVG pour Illustrator, Word ou PowerPoint, ou copie directe de l'image.</p></section>
+    <section><h3>Enregistrement</h3>
+      <p>Vos cartes restent dans ce navigateur (« Mes cartes »).</p></section>
+  </div>
+</template>
+
+<template id="presentation-publications" data-apercu="../assets/img/apercus/publications.webp" data-action="Voir le calendrier">
+  <p class="p-resume">Consultez les jours réservés à chaque service pour publier sur les comptes LinkedIn et Instagram du GIP FCIP, et les publications déjà parues.</p>
+  <p class="p-resume">Pour obtenir une plage, adressez-vous au service communication.</p>
+  <div class="p-detail">
+    <section><h3>Prévisionnel et effectif</h3>
+      <p>« Prévisionnel » montre les plages attribuées à chaque service. « Effectif » montre les publications réellement parues, avec un lien pour les voir.</p></section>
+    <section><h3>Affichage</h3>
+      <p>Par mois ou par semestre, pour tous les services ou un seul.</p></section>
+    <section><h3>Lire le calendrier</h3>
+      <p>Une couleur par service. En gris : republication ou plage mobilisable. L'étiquette « Importante » signale une publication à ne pas manquer.</p></section>
+    <section><h3>Imprimer</h3>
+      <p>Le bouton « Imprimer ou PDF » produit une version papier du calendrier.</p></section>
+  </div>
+</template>
 
 <footer class="pied">
   <div class="conteneur">
@@ -195,6 +335,7 @@
   </div>
 </footer>
 
+<script src="../assets/js/presentation-outils.js?v=20261217a"></script>
 <script src="../assets/js/lien-admin.js" data-tableau-de-bord="../admin/tableau-de-bord.html"></script>
 </body>
 </html>
