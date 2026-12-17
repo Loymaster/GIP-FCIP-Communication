@@ -18,7 +18,7 @@ import {
 } from "./publications-commun.js?v=20261215a";
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
-import { installerIndicateurs } from "./indicateurs-outils.js?v=20261215a";
+import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },

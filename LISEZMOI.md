@@ -11,16 +11,16 @@ vague bleue, cartes à coins ronds.
 | Adresse | Rôle | Accès |
 | --- | --- | --- |
 | `/` | Accueil : entrées Utilisateur et Administrateur | public |
-| `/outils/` | Outils de communication : demande de production (en tête), Atelier mailing, Studio réseaux sociaux, Créateur de support de communication | public |
-| `/outils/demande/` | Formulaire de demande de production, enregistré dans Supabase | public |
-| `/outils/mailing/` | Atelier mailing (repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
-| `/outils/reseaux/` | Studio visuels LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
-| `/outils/supports/` | Créateur de support de communication (ex-« Atelier supports imprimés »), enregistrement dans le navigateur | public |
+| `/outils/` | Outils de communication : vignettes étiquetées Formulaire, Atelier ou Outil ; un clic ouvre d'abord une fenêtre de présentation (voir « Page des outils ») | public |
+| `/outils/demande/` | Formulaire « Demande de création de support », enregistré dans Supabase ; tutoriel « Besoin d'aide ? » | public |
+| `/outils/mailing/` | Mailing (atelier, repris de l'artifact du 23/11/2026), enregistrement dans le navigateur | public |
+| `/outils/reseaux/` | Créateur de visuels réseaux sociaux, LinkedIn / Instagram (repris de l'artifact « Tableau de bord communication »), enregistrement dans le navigateur | public |
+| `/outils/supports/` | Créateur de supports de communication (ex-« Atelier supports imprimés »), enregistrement dans le navigateur | public |
 | `/outils/synthesia/` | Demande de vidéo Synthesia : accès aux formulaires Syren (`Gestionnaire-Synthesia/v2/syren.html`) et classique (`v2/index.html?formulaire`), hébergés par le dépôt Loymaster/Gestionnaire-Synthesia | public |
-| `/outils/carte/` | Cartes de l'académie : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
+| `/outils/carte/` | Générateur de carte académique : sites GRETA, périmètre, villes et couleurs au choix, export PNG / SVG, enregistrement dans le navigateur | public |
 | `/admin/` | Connexion administrateur (identifiant + mot de passe) | public |
 | `/admin/tableau-de-bord.html` | Demandes : calendrier (mois, année), tableau, fiche avec avis et suivi ; publications réseaux | administrateurs |
-| `/outils/publications/` | Calendrier des publications sur les réseaux sociaux (lecture seule) | public |
+| `/outils/publications/` | Calendrier de publications sur les réseaux sociaux (lecture seule) | public |
 | `/outils/annuaire/` | Annuaire [EXPERIMENTATION] : filtres, sélection, QR code / .vcf / impression ; données dans Supabase, lues par la fonction `annuaire` | code d'accès |
 
 ## Fichiers
@@ -28,20 +28,26 @@ vague bleue, cartes à coins ronds.
 ```
 index.html                     accueil
 outils/index.html              entrée utilisateur
-outils/demande/index.html      formulaire de demande de production
-outils/mailing/index.html      Atelier mailing (fichier autonome ; polices du site)
-outils/reseaux/                Studio visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
-outils/supports/               Créateur de support de communication (app.js, gabarits.js, generateur.js…)
-outils/carte/                  Cartes de l'académie (index.html, app.js, donnees.js : contours et villes, apercu.svg)
+outils/demande/index.html      formulaire « Demande de création de support »
+outils/mailing/index.html      Mailing (fichier autonome ; polices du site)
+outils/reseaux/                Créateur de visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
+outils/supports/               Créateur de supports de communication (app.js, gabarits.js, generateur.js…)
+outils/carte/                  Générateur de carte académique (index.html, app.js, donnees.js : contours et villes, apercu.svg)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
 assets/css/gip.css             charte et composants communs
 assets/css/calendrier.css      calendrier et volet de détail
+assets/css/fenetre.css         fenêtres intégrées (présentation des outils, tutoriels) et étiquettes Formulaire / Atelier / Outil
+assets/css/aide.css            bouton « Besoin d'aide ? » et maquettes animées des tutoriels
 assets/js/config.js            adresse du projet Supabase et clé publiable
 assets/js/demande.js           envoi du formulaire de demande (client anonyme)
 assets/js/session.js           connexion, contrôle administrateur, lecture des demandes
 assets/js/calendrier.js        calendrier mensuel, tableau triable, filtres, export CSV, fiche de demande
 assets/js/demo.js              données fictives du mode démonstration
+assets/js/presentation-outils.js  fenêtre de présentation des vignettes de /outils/
+assets/js/aide.js              moteur des tutoriels animés « Besoin d'aide ? »
+assets/js/tutoriel-demande.js  étapes du tutoriel du formulaire de demande
+assets/img/apercus/            captures d'aperçu des outils (960 × 600, WebP)
 assets/fonts/                  Marianne (Light, Regular, Medium, Bold, ExtraBold)
 assets/img/                    bloc-marque République française, logo GIP FCIP (SVG)
 supabase/migrations/           schéma de la base, dans l'ordre d'application
@@ -435,3 +441,29 @@ de plus de 60 jours (une ligne « Suppression automatique » dans le suivi) et l
 depuis plus d'un jour dans `pieces-jointes` et `devis` (dépôt interrompu, demande supprimée).
 La suppression directe dans `storage.objects` est refusée par Supabase : tout effacement de fichier
 passe par l'API Storage.
+
+## Page des outils et aide (2026-12-17)
+
+- Noms des vignettes : Demande de création de support, Demande de vidéo Synthesia,
+  Mailing, Créateur de visuels réseaux sociaux, Créateur de supports de communication,
+  Générateur de carte académique, Calendrier de publications. L'Annuaire n'est pas modifié.
+- Étiquette de nature sur l'illustration de chaque vignette (classe `nature`) :
+  **Formulaire** = la demande est transmise à quelqu'un (demande de support, vidéo
+  Synthesia) ; **Atelier** = on y réalise soi-même un support complet, enregistré
+  dans le navigateur (Mailing, visuels réseaux sociaux, supports de communication) ;
+  **Outil** = une fonction précise, rapide (carte académique, calendrier de publications).
+- Plus de description sous les vignettes : le nom, puis l'action avec la flèche.
+- Un clic ouvre une fenêtre intégrée (`<dialog id="presentation">`) : aperçu, résumé,
+  bouton « ? En savoir plus » qui déplie le détail, puis le bouton qui mène à l'outil.
+  Le texte de chaque fenêtre est dans un `<template id="presentation-…">` de
+  `outils/index.html` (attributs `data-apercu` et `data-action`). Ctrl/Cmd + clic ouvre
+  l'outil directement. Les aperçus sont refaits par capture des pages (960 × 600).
+- « Besoin d'aide ? » : bouton fixe en bas à droite, tutoriel animé étape par étape
+  (maquette simplifiée, pointeur, saisie). Prototype sur le formulaire de demande
+  seulement (`assets/js/tutoriel-demande.js`). Pour un autre outil : un fichier
+  d'étapes qui appelle `GipAide.installer({ … })` (format décrit en tête de
+  `assets/js/aide.js`). « Voir dans le formulaire » ferme le tutoriel et signale la
+  partie de la page correspondante. Animations coupées si le système le demande
+  (`prefers-reduced-motion`).
+- Mesure d'usage : nouveaux événements `presentation`, `en_savoir_plus`,
+  `aide_ouverte`, `aide_voir` (libellés dans `assets/js/indicateurs-outils.js`).
