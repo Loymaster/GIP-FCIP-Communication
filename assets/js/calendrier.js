@@ -19,6 +19,7 @@ import {
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261215a";
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
 import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
+import { installerExportPublications } from "./export-publications.js?v=20261217b";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -279,6 +280,8 @@ function brancherCommandes() {
     attente = setTimeout(() => { if (innerWidth !== largeur && etat.vue === "publications" && ["bord", "annees"].includes(etat.pubOnglet)) { largeur = innerWidth; rendreVuePublications(); } }, 300);
   });
   $("pub-importer").addEventListener("click", () => { const f = $("pub-fichier"); f.value = ""; f.click(); });
+  installerExportPublications([$("pub-exporter"), $("pub-exporter-cal")],
+    () => ({ annee: etat.pubOnglet === "calendrier" ? etat.mois.getFullYear() : etat.indic.annee, plateforme: etat.indic.plateforme }));
   brancherPeinture();
   $("pub-fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ouvrirImport(f); });
 
@@ -289,7 +292,7 @@ function brancherCommandes() {
     if (/^#COM-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   });
   document.addEventListener("keydown", e => {
-    if ($("volet").open || !["calendrier", "publications"].includes(etat.vue) || e.target.closest("input, select, textarea")) return;
+    if (document.querySelector("dialog[open]") || !["calendrier", "publications"].includes(etat.vue) || e.target.closest("input, select, textarea")) return;
     if (e.key === "ArrowLeft") changerPeriode(-1);
     if (e.key === "ArrowRight") changerPeriode(1);
   });
