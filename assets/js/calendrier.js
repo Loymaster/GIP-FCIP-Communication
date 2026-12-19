@@ -20,6 +20,7 @@ import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
 import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
 import { installerExportPublications } from "./export-publications.js?v=20261217c";
+import { installerSynthesia } from "./synthesia/onglet.js?v=20261219a";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -81,7 +82,7 @@ const etat = {
   echelle: "mois",
   service: "",
   statuts: new Set(Object.keys(STATUTS)),
-  vue: "bordprod",   // bordprod, calendrier, tableau, config (Production de communication) ou publications
+  vue: "bordprod",   // bordprod, calendrier, tableau, config (Production de communication), publications, indicateurs ou synthesia
   t: { recherche: "", support: "", urgence: "", avis: "", devis: "", du: "", au: "", tri: "echeance", sens: 1 },
   ficheOuverte: null
 };
@@ -89,11 +90,14 @@ const T_DEFAUT = JSON.stringify(etat.t);
 // Onglets principaux (la Production de communication a ses sous-onglets) ; pour ajouter
 // un onglet principal : son nom ici, un bouton id="onglet-<nom>", une section id="vue-<nom>"
 // et un cas dans rendre().
-const VUES_PRINCIPALES = ["production", "publications", "indicateurs"];
+const VUES_PRINCIPALES = ["production", "publications", "indicateurs", "synthesia"];
 const VUES_PRODUCTION = ["bordprod", "calendrier", "tableau", "config"];
 const principale = v => VUES_PRODUCTION.includes(v) ? "production" : v;
 let derniereProd = "bordprod";
 let indicateurs = null;   // onglet « Indicateurs outils » (assets/js/indicateurs-outils.js), construit au 1er affichage
+let synthesia = null;     // onglet « Gestionnaire de demandes Synthesia » (assets/js/synthesia/onglet.js), construit au 1er affichage
+// Lien direct : tableau-de-bord.html?vue=synthesia[&sous=<sous-onglet>][&demande=<id>] (adresses des anciens liens admin du Gestionnaire)
+const PARAMS = new URLSearchParams(location.search);
 
 // ── Mémoire des filtres (le temps de la session) ──
 function restaurerFiltres() {
@@ -168,6 +172,7 @@ async function demarrer() {
   brancherMotDePasse();
 
   restaurerFiltres();
+  if (PARAMS.get("vue") === "synthesia") etat.vue = "synthesia";
   brancherCommandes();
   await recharger();
   remplirListes();
@@ -370,6 +375,14 @@ function rendre() {
     $("bloc-sans-echeance").hidden = true;
     if (!indicateurs) indicateurs = installerIndicateurs($("vue-indicateurs"), { charger: chargerUsagesOutils, demo: DEMO });
     indicateurs.afficher();
+    return;
+  }
+  if (etat.vue === "synthesia") {
+    $("bloc-sans-echeance").hidden = true;
+    if (!synthesia) synthesia = installerSynthesia($("vue-synthesia"), {
+      admin: () => etat.admin, sous: PARAMS.get("sous") || undefined, demande: PARAMS.get("demande") || null
+    });
+    synthesia.afficher();
     return;
   }
   rendreCalendrier();
