@@ -162,7 +162,11 @@ function brancherMotDePasse() {
 // ── Démarrage ──
 async function demarrer() {
   const admin = await adminCourant();
-  if (!admin) { location.replace("index.html"); return; }
+  if (!admin) {   // après la connexion, retour au lien direct demandé (voir admin/index.html)
+    const retour = location.search + location.hash;
+    location.replace("index.html" + (retour ? "?retour=" + encodeURIComponent(retour) : ""));
+    return;
+  }
   etat.admin = admin;
 
   if (DEMO) installerBandeauDemo();

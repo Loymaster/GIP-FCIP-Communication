@@ -31,9 +31,13 @@
     admin: NOUVEAU + '/admin/tableau-de-bord.html'              // onglet « Gestionnaire de demandes Synthesia »
   };
 
-  /* Paramètres des liens de suivi, dans l'ordre où l'ancien outil les lisait.
-     « id » était l'ancien nom du lien de modification (outil Google Sheets). */
-  var SUIVI = ['valider', 'modifier', 'id', 'suivi', 'mise-a-jour', 'attestation'];
+  /* Paramètres des liens de suivi, dans l'ordre de priorité où l'ancien outil les lisait :
+     v2/index.html (et la racine, qui y renvoie) : valider, modifier ou id, suivi, attestation ;
+     v2/suivi.html : valider, modifier, mise-a-jour, attestation, sinon suivi (« id » n'y est pas lu).
+     « id » était l'ancien nom du lien de modification (outil Google Sheets). « mise-a-jour » est ajouté
+     en dernier pour la page d'accueil : l'ancien outil l'ignorait, la nouvelle adresse le comprend. */
+  var SUIVI_ACCUEIL = ['valider', 'modifier', 'id', 'suivi', 'attestation', 'mise-a-jour'];
+  var SUIVI_PAGE = ['valider', 'modifier', 'mise-a-jour', 'attestation', 'suivi'];
 
   /* Onglets de l'ancien espace administrateur (#admin/<onglet>[/<id>]) → sous-onglets du nouvel onglet */
   var ONGLETS_ADMIN = {
@@ -79,11 +83,15 @@
     var hash = String(u.hash || '');
     var val = function (k) { return k in q ? q[k] : (k in h ? h[k] : undefined); };
 
+    /* 0. Retour d'un lien de connexion Supabase (#access_token=…, #error_description=…) : il visait l'ancienne
+          base et n'a plus cours ; l'administrateur se reconnecte sur la plateforme. Le jeton n'est pas transmis. */
+    if (/access_token=|error_description=/.test(hash)) return { adresse: avec(PAGES.admin, { vue: 'synthesia' }), motif: 'lien de connexion de l\'ancien outil' };
+
     /* 1. Liens de suivi (courriels) : sur toutes les pages, en requête ou en ancre (#valider=… de l'ancien outil) */
+    var SUIVI = page === 'v2/suivi' ? SUIVI_PAGE : SUIVI_ACCUEIL;
     for (var i = 0; i < SUIVI.length; i++) {
       var k = SUIVI[i], v = val(k);
-      if (v === undefined) continue;
-      if (k === 'id' && page === 'v2/suivi') continue;
+      if (v === undefined || v === '') continue;
       if (!JETON.test(v)) return { adresse: PAGES.suivi, motif: 'lien de suivi illisible' };
       var cle = k === 'id' ? 'modifier' : k;
       var p = {}; p[cle] = v;
@@ -96,7 +104,7 @@
 
     /* 3. Pages d'administration (espace admin, reprise, clés, vue technique) */
     var ra = hash.match(/#admin\/([a-z]+)(?:\/([\w-]+))?/);
-    if ('admin' in q || ra || /^#admin/.test(hash) || page === 'v2/reprise' || page === 'v2/cles' || page === 'base') {
+    if ('admin' in q || /admin/.test(hash) || page === 'v2/reprise' || page === 'v2/cles' || page === 'base') {
       var pa = { vue: 'synthesia' };
       if (page === 'v2/reprise' || page === 'v2/cles' || page === 'base') pa.sous = 'configuration';
       else if (ra && ONGLETS_ADMIN[ra[1]]) {
@@ -106,7 +114,7 @@
       return { adresse: avec(PAGES.admin, pa), motif: 'espace administrateur' };
     }
 
-    /* 4. Intégrations Moodle : tableau d'avancement et formulaire Studio */
+    /* 4. Intégrations Moodle : tableau d'avancement et formulaire Studio (même test que l'ancien outil, ancre comprise) */
     if ('tableau' in q || /tableau/.test(hash)) return { adresse: avec(PAGES.avancement, { integre: '' }), motif: 'tableau d\'avancement (Moodle)' };
     if ('formulaire' in q || /formulaire/.test(hash)) return { adresse: avec(PAGES.studio, { integre: '' }), motif: 'formulaire Studio intégré (Moodle)' };
 
