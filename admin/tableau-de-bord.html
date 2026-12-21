@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../assets/css/calendrier.css?v=20261217b">
 <link rel="stylesheet" href="../assets/css/indicateurs-outils.css?v=20261215a">
 <link rel="stylesheet" href="../assets/css/rapport.css?v=20261217c">
+<link rel="stylesheet" href="../assets/css/synthesia-admin.css?v=20261221a">
 </head>
 <body class="attente">
 
@@ -51,6 +52,7 @@
         <button type="button" role="tab" id="onglet-production" aria-controls="vue-production" aria-selected="true">Production de communication</button>
         <button type="button" role="tab" id="onglet-publications" aria-controls="vue-publications" aria-selected="false">Publications réseaux</button>
         <button type="button" role="tab" id="onglet-indicateurs" aria-controls="vue-indicateurs" aria-selected="false">Indicateurs outils</button>
+        <button type="button" role="tab" id="onglet-synthesia" aria-controls="vue-synthesia" aria-selected="false">Gestionnaire de demandes Synthesia</button>
       </div>
       <button type="button" class="badge-a-traiter" id="badge-a-traiter" hidden></button>
     </div>
@@ -258,6 +260,7 @@
     </section>
 
     <section class="calendrier indicateurs-outils" id="vue-indicateurs" role="tabpanel" aria-labelledby="onglet-indicateurs" hidden></section>
+    <section class="calendrier synthesia" id="vue-synthesia" role="tabpanel" aria-labelledby="onglet-synthesia" hidden></section>
 
   </div>
 </main>
@@ -277,7 +280,7 @@
   </div>
 </footer>
 
-<script type="module" src="../assets/js/calendrier.js?v=20261217c"></script>
+<script type="module" src="../assets/js/calendrier.js?v=20261221a"></script>
 <dialog class="dialogue-import" id="dialogue-import" aria-labelledby="import-titre"><div class="import-corps" id="import-corps"></div></dialog>
 <dialog class="dialogue-mdp dialogue-export" id="dialogue-export" aria-labelledby="titre-export">
   <form id="form-export" method="dialog" novalidate>

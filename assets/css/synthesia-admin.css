@@ -1,0 +1,155 @@
+/* Onglet admin « Gestionnaire de demandes Synthesia » (assets/js/synthesia/onglet.js).
+   Reprend les cartes, tableaux, sous-onglets et volets du tableau de bord ; ajoute les éléments propres au Gestionnaire. */
+.synthesia{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.sy-panneau{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sy-panneau>.aide,.sy-panneau .aide{margin:0}
+.synthesia h3{margin:0;font-size:17px;font-weight:800;color:var(--encre)}
+.synthesia h4{margin:0;font-size:15px;font-weight:800;color:var(--encre)}
+
+/* Bandeau « en préparation » */
+.sy-bandeau{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px dashed var(--orange);background:var(--orange-pale);color:var(--orange-texte);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45}
+.sy-bandeau strong{font-weight:800}
+.sy-onglets{margin-bottom:0}
+
+/* Cartes chiffrées cliquables */
+.sy-cartes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sy-carte{text-align:left;font:inherit;cursor:pointer;color:inherit}
+.sy-carte:hover{border-color:var(--bleu);background:#fff}
+.sy-bloc{display:flex;flex-direction:column;gap:10px}
+
+/* Tableaux */
+.sy-table th,.sy-table td{text-align:left}
+.sy-table td.sy-titre{white-space:normal;min-width:220px;max-width:420px;font-weight:600;color:var(--encre)}
+.sy-table td.sy-fin{color:var(--gris);white-space:normal;min-width:150px}
+.sy-ligne{cursor:pointer}
+.sy-ligne:hover td,.sy-ligne:focus-visible td{background:var(--bleu-pale)}
+.sy-ligne:focus-visible{outline:3px solid var(--orange);outline-offset:-3px}
+.sy-archivee td{color:var(--gris)}
+.sy-ref{font-weight:800;color:var(--bleu);letter-spacing:.02em;white-space:nowrap}
+.sy-urgent{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--rouge-pale);color:var(--rouge);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
+.pastille.sy-urgent-p{background:var(--rouge-pale);color:var(--rouge)}
+.pastille.sy-archive-p{background:var(--gris-clair);color:var(--gris)}
+.pastille.sy-statut{white-space:nowrap}
+
+/* Liste des demandes */
+.sy-filtres{align-items:flex-end}
+.sy-case{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--encre);cursor:pointer;min-height:40px}
+.sy-case input{width:16px;height:16px;accent-color:var(--bleu);flex:none}
+.sy-saisie{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sy-resultat{margin:0;font-size:13px;font-weight:700;color:var(--gris)}
+
+/* Fiche (volet latéral, plus large que celui des demandes de com) */
+.volet.sy-fiche{width:min(760px,100vw)}
+.sy-fiche .volet-corps{gap:16px}
+.sy-f-entete{display:flex;flex-direction:column;gap:10px}
+.sy-f-entete h2{margin:0;font-size:23px;font-weight:800;line-height:1.2;color:var(--bleu)}
+.sy-f-bloc{display:flex;flex-direction:column;gap:10px;border:1px solid var(--gris-clair);border-radius:14px;padding:14px 16px}
+.sy-fiche .sy-f-bloc h3{font-size:16px;line-height:1.3;color:var(--encre)}
+.sy-fiche .sy-f-bloc h4{font-size:14px}
+.sy-f-bloc p{margin:0;font-size:14px;line-height:1.5}
+.sy-f-bloc input:not([type=checkbox]),.sy-f-bloc select,.sy-f-bloc textarea,.sy-config input:not([type=checkbox]),.sy-config textarea,.sy-modele input,.sy-modele textarea,.sy-carte-edit input,.sy-carte-edit textarea,.sy-note textarea{min-height:40px;border:1px solid #C9D1EA;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;color:var(--encre);background:#fff;width:100%}
+.sy-f-bloc textarea,.sy-config textarea,.sy-modele textarea,.sy-carte-edit textarea{resize:vertical;line-height:1.5}
+.sy-f-bloc :is(input,select,textarea):focus,.sy-config :is(input,textarea):focus,.sy-modele :is(input,textarea):focus,.sy-carte-edit :is(input,textarea):focus{border-color:var(--bleu);outline:none;box-shadow:0 0 0 3px rgba(21,65,148,.15)}
+.sy-f-bloc :is(input,textarea):disabled,.sy-config :is(input,textarea):disabled{background:var(--fond);color:var(--gris)}
+.sy-action{border-color:var(--bleu);border-width:2px;background:#FAFBFE}
+.sy-gestion{border-style:dashed}
+.sy-dl{display:grid;grid-template-columns:minmax(130px,max-content) 1fr;gap:6px 14px;margin:0;font-size:14px}
+.sy-dl dt{color:var(--gris);font-weight:600}
+.sy-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sy-pre{white-space:pre-wrap}
+.sy-boutons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sy-ligne-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sy-ligne-form input,.sy-ligne-form select{flex:1 1 200px;width:auto}
+.sy-ligne-form input[type=date]{flex:0 1 170px}
+.sy-ligne-form .aide{flex:none}
+.sy-f-bloc>.bouton,.sy-f-bloc>select{align-self:flex-start}
+.sy-f-bloc>select{min-width:min(100%,420px);width:auto}
+.sy-note{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sy-histo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sy-histo li{display:flex;flex-direction:column;gap:2px;padding:8px 0 8px 12px;border-left:3px solid var(--gris-clair);font-size:14px;line-height:1.45}
+.sy-histo li b{font-size:12.5px;font-weight:700;color:var(--gris)}
+.sy-histo li.sy-h-admin{border-left-color:var(--bleu)}
+.sy-histo li.sy-h-formateur{border-left-color:var(--orange)}
+.sy-versions,.sy-pieces{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+.sy-pieces small{color:var(--gris)}
+.sy-f-bloc a:not(.bouton){overflow-wrap:anywhere}
+.bouton.sy-danger{color:var(--rouge);border-color:#E7B7B7}
+.bouton.sy-danger:hover{border-color:var(--rouge);color:var(--rouge)}
+
+/* Jalons (relance, avertissements, suppression) */
+.sy-jalons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sy-jalons li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nom bouton" "etat bouton";align-items:center;gap:0 10px;padding:8px 12px 8px 30px;border-radius:10px;background:var(--fond);position:relative;font-size:14px}
+.sy-jalons li::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#B5BAC6}
+.sy-jalons li b{grid-area:nom;font-weight:700}
+.sy-jalons li span{grid-area:etat;font-size:13px;color:var(--gris)}
+.sy-jalons li .bouton{grid-area:bouton}
+.sy-jalons li.fait::before{background:var(--vert)}
+.sy-jalons li.du{background:var(--orange-pale)}
+.sy-jalons li.du::before{background:var(--orange)}
+.sy-jalons li.du span{color:var(--orange-texte);font-weight:700}
+.sy-jalons li.sans-objet{opacity:.6}
+.sy-jalons li.sans-objet::before{background:none;border:2px solid #B5BAC6;box-sizing:border-box}
+.sy-jalons li.prevu::before{background:#fff;border:2px solid var(--bleu-moyen);box-sizing:border-box}
+
+/* Relances : puces de filtre, actions groupées, colonnes d'étapes */
+.sy-puces{display:flex;flex-wrap:wrap;gap:8px}
+.sy-puce{border:1px solid #C9D1EA;background:#fff;color:var(--bleu);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.sy-puce:hover{border-color:var(--bleu)}
+.sy-puce.actif{background:var(--bleu);border-color:var(--bleu);color:#fff}
+.sy-lot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sy-table td.sy-etape{font-size:12.5px;color:var(--gris)}
+.sy-point{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:#B5BAC6}
+.sy-etape.fait .sy-point{background:var(--vert)}
+.sy-etape.fait{color:var(--vert)}
+.sy-table td.sy-etape.du{background:var(--orange-pale);color:var(--orange-texte);font-weight:700}
+.sy-etape.du .sy-point{background:var(--orange)}
+.sy-etape.prevu .sy-point{background:#fff;box-shadow:inset 0 0 0 2px var(--bleu-moyen)}
+.sy-etape.sans-objet{opacity:.6}
+
+/* Catalogue */
+.sy-catalogue{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.sy-video{border:1px solid var(--gris-clair);border-radius:16px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sy-video-tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sy-video p{margin:0}
+.pastille.sy-prete{background:var(--vert-pale);color:var(--vert)}
+.pastille.sy-a-completer{background:var(--orange-pale);color:var(--orange-texte)}
+.sy-carte-edit{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--gris-clair);padding-top:10px;margin-top:4px}
+.sy-carte-edit .t-champ textarea,.sy-config .t-champ textarea,.sy-modele .t-champ textarea{text-transform:none;letter-spacing:0;font-weight:500}
+.sy-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:12px!important;background:var(--fond)!important}
+.sy-cadre{display:block;width:100%;height:330px;border:1px solid var(--gris-clair);border-radius:12px;background:#fff}
+
+/* Modèles de courriels */
+.sy-variables{margin:0;font-size:13px;line-height:2}
+.sy-variables code{background:var(--bleu-pale);color:var(--bleu);border-radius:6px;padding:2px 6px;font-size:12px}
+.sy-modele{border:1px solid var(--gris-clair);border-radius:14px;padding:0 16px;background:#fff}
+.sy-modele[open]{padding-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.sy-modele summary{cursor:pointer;padding:12px 0;font-size:14.5px;list-style-position:inside}
+.sy-modele summary b{color:var(--encre)}
+.sy-modele>p{margin:0}
+.sy-apercu{margin:0;padding:12px 14px;border-radius:10px;background:var(--fond);font:inherit;font-size:13px;line-height:1.55;white-space:pre-wrap;color:var(--encre);max-height:360px;overflow:auto}
+
+/* Champs empilés : sans la base de 100px des filtres du tableau */
+.sy-carte-edit .t-champ,.sy-config .t-champ,.sy-modele .t-champ{flex:none}
+
+/* Configuration */
+.sy-config{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.sy-config .sy-f-bloc{background:#fff}
+.sy-config .bouton{align-self:flex-start}
+.sy-declarations{display:flex;flex-direction:column;gap:8px}
+.sy-declaration{display:flex;gap:8px;align-items:flex-start}
+.sy-declaration textarea{flex:1}
+
+/* Fenêtre de l'attestation */
+.sy-dialogue{border:0;border-radius:16px;padding:0;width:min(900px,96vw);height:94vh;max-height:94vh;box-shadow:0 30px 80px -30px rgba(28,37,65,.6);color:var(--encre)}
+.sy-dialogue::backdrop{background:rgba(28,37,65,.45)}
+.sy-dialogue[open]{display:flex;flex-direction:column}
+.sy-dlg-tete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--gris-clair)}
+.sy-dlg-tete h2{margin:0 auto 0 0;font-size:18px;font-weight:800;color:var(--bleu)}
+.sy-dialogue .sy-cadre{border:0;border-radius:0;flex:1 1 auto;min-height:0;height:auto!important}
+
+@media (max-width:1000px){.sy-cartes{grid-template-columns:repeat(2,minmax(0,1fr))}.sy-config{grid-template-columns:1fr}}
+@media (max-width:640px){.sy-dl{grid-template-columns:1fr}.sy-dl dd{margin-bottom:6px}.sy-catalogue{grid-template-columns:1fr}}
+@media print{.sy-bandeau,.sy-onglets,.sy-filtres,.sy-lot{display:none}}
+
+/* Rappels programmés (Configuration) */
+.sy-rappels { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
