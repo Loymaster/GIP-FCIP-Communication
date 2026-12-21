@@ -9,7 +9,9 @@
 /* Bandeau « en préparation » */
 .sy-bandeau{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px dashed var(--orange);background:var(--orange-pale);color:var(--orange-texte);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45}
 .sy-bandeau strong{font-weight:800}
-.sy-onglets{margin-bottom:0}
+/* Neuf sous-onglets : ils passent à la ligne plutôt que de déborder (le défilement horizontal est masqué) */
+.sy-onglets{margin-bottom:0;flex-wrap:wrap;column-gap:14px;row-gap:0;overflow:visible;white-space:normal}
+.sy-onglets button{white-space:nowrap;font-size:14.5px}
 
 /* Cartes chiffrées cliquables */
 .sy-cartes{grid-template-columns:repeat(4,minmax(0,1fr))}
