@@ -4,10 +4,11 @@
 //   const sy = installerSynthesia(section, { admin, sous, demande });
 //   sy.afficher();   // à chaque affichage de l'onglet (lecture au premier affichage)
 //
-// Données : voir donnees.js (démonstration tant que SYNTHESIA_CONNECTE vaut false).
+// Données : voir donnees.js (base de la plateforme ; démonstration si la plateforme tourne sans Supabase).
+// Agir (actions, courriels, réglages) : chargé de communication seulement ; les autres administrateurs consultent.
 // Textes insérés par textContent ; le HTML des cartes et de l'attestation n'est montré que dans des cadres isolés (sandbox).
 
-import { creerSource, SYNTHESIA_CONNECTE } from "./donnees.js?v=20261219a";
+import { creerSource } from "./donnees.js?v=20261221a";
 import { STATUTS, ORDRE, ACTIONS, LIBELLES_COURRIELS, etatJalons, derniereRelance, variables, remplir, modele,
   declarations, carteDefaut, codeCarte, codeEnteteCatalogue, nomPropre, echapper } from "./regles.js?v=20261219a";
 import { MODELES, VARIABLES } from "./textes.js?v=20261219a";
@@ -55,8 +56,10 @@ function cadre(html, titre, hauteur, imprimable) {
   return f;
 }
 
-export function installerSynthesia(section, { admin = null, sous = "bord", demande = null } = {}) {
-  const src = creerSource();
+export function installerSynthesia(section, { admin = null, sous = "bord", demande = null, client = null } = {}) {
+  // client : fonction qui renvoie le client Supabase de la session (null en démonstration)
+  const src = creerSource(client);
+  const SYNTHESIA_CONNECTE = !src.demo;
   const E = {
     sous: SOUS.some(([k]) => k === sous) ? sous : (demande ? "demandes" : "bord"),
     d: null, charge: false, erreur: "",
@@ -66,8 +69,12 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
     cat: { formateur: "", ouverte: null },
     modeleOuvert: null, ficheId: demande
   };
-  // admin : l'administrateur connecté, ou une fonction qui le renvoie (le rôle peut changer en démonstration)
-  const peutAgir = () => { const a = typeof admin === "function" ? admin() : admin; return !a || a.role !== "lecteur"; };
+  // Seul le chargé de communication agit (décision du 21/12/2026). Relié : la base le dit (peut_agir, contrôlé aussi
+  // par chaque fonction). Démonstration : rôle choisi dans le bandeau (admin : objet ou fonction qui le renvoie).
+  const peutAgir = () => {
+    const p = src.peutAgir(); if (typeof p === "boolean") return p;
+    const a = typeof admin === "function" ? admin() : admin; return !a || a.role === "charge";
+  };
 
   section.replaceChildren();
   const bandeau = el("div", "sy-bandeau");
@@ -84,9 +91,19 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
   // ── Bandeau d'état ──
   function rendreBandeau() {
     bandeau.replaceChildren();
-    if (SYNTHESIA_CONNECTE) { bandeau.hidden = true; return; }
+    if (SYNTHESIA_CONNECTE) {
+      const verrou = E.charge && !src.cleOuverte() && demandes().some(t => t.identiteVerrouillee);
+      bandeau.hidden = !verrou;
+      if (verrou) {
+        const t = el("div", "sy-bandeau-texte");
+        t.append(el("strong", null, "Noms et adresses chiffrés."),
+          el("span", null, " Ouvrez votre fichier de clé pour les lire" + (peutAgir() ? " et prévenir les demandeurs." : ".")));
+        bandeau.append(t, bouton("Ouvrir la clé", "secondaire petit", () => { E.sous = "configuration"; rendre(); }));
+      }
+      return;
+    }
     const t = el("div", "sy-bandeau-texte");
-    t.append(el("strong", null, "Onglet en préparation, pas encore relié à la base."),
+    t.append(el("strong", null, "Démonstration."),
       el("span", null, " Les demandes affichées sont fictives et aucun courriel n'est envoyé. Vos essais sont gardés jusqu'à la fermeture de l'onglet du navigateur."));
     const r = bouton("Réinitialiser la démonstration", "secondaire petit", async () => { src.reinitialiser(); location.reload(); });
     bandeau.append(t, r);
@@ -304,7 +321,8 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
     if (t.anonymise || t.statut === "supprimee") { b.append(el("p", "aide", "Données personnelles supprimées (trace anonyme).")); return b; }
     const p = el("p", null, (t.demandeur || "Nom illisible") + " · " + (t.email || "adresse illisible"));
     b.append(p);
-    if (!SYNTHESIA_CONNECTE) b.append(el("small", "aide", "Une fois l'onglet relié, le nom et l'adresse seront déchiffrés avec votre fichier de clé (Configuration)."));
+    if (t.identiteVerrouillee) { p.textContent = "Nom et adresse chiffrés"; b.append(el("small", "aide", "Ouvrez votre fichier de clé (Configuration) pour les lire.")); return b; }
+    if (!SYNTHESIA_CONNECTE) b.append(el("small", "aide", "Démonstration : en vrai, le nom et l'adresse sont déchiffrés avec votre fichier de clé (Configuration)."));
     if (peutAgir()) {
       const f = el("div", "sy-ligne-form");
       const i = el("input"); i.type = "email"; i.value = t.email || ""; i.setAttribute("aria-label", "Adresse du demandeur");
@@ -322,7 +340,7 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
     const a = ACTIONS[t.statut] || ACTIONS.nouvelle;
     const b = bloc(a.titre, "sy-action");
     b.append(el("p", "aide", a.texte));
-    if (!peutAgir()) { b.append(el("p", "aide", "Consultation seule : actions réservées au chargé et au responsable.")); return b; }
+    if (!peutAgir()) { b.append(el("p", "aide", "Consultation seule : actions réservées au chargé de communication.")); return b; }
     if (!a.action && t.statut !== "validation") return b;
     const silence = el("label", "sy-case"); const cs = el("input"); cs.type = "checkbox";
     silence.append(cs, el("span", null, "Ne pas prévenir le demandeur (reprise d'un dossier déjà engagé)"));
@@ -515,10 +533,23 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
     const tete = el("div", "sy-dlg-tete");
     tete.append(el("h2", null, "Attestation · " + t.ref));
     const f = cadre(html, "Attestation " + t.ref, 900, true);
-    tete.append(bouton("Imprimer ou enregistrer en PDF", "petit", () => { try { f.contentWindow.print(); } catch (e) { erreur(e); } }),
+    const pdf = pdfConserve(t);
+    if (pdf) tete.append(bouton("Télécharger le PDF conservé", "petit", () => telechargerPdf(pdf.chemin, t.ref + "-v" + pdf.version + ".pdf")));
+    tete.append(bouton(pdf ? "Imprimer cet aperçu" : "Imprimer ou enregistrer en PDF", pdf ? "secondaire petit" : "petit", () => { try { f.contentWindow.print(); } catch (e) { erreur(e); } }),
       bouton("Fermer", "secondaire petit", () => dlg.close()));
     dlg.append(tete, f);
     dlg.showModal();
+  }
+
+  // PDF de l'attestation enregistré à la signature (conservé 5 ans), pour la version validée affichée
+  function pdfConserve(t) {
+    const L = t.attestations || []; if (!L.length) return null;
+    const n = t.validation && t.validation.version;
+    return L.find(a => a.version === n) || L[L.length - 1];
+  }
+  async function telechargerPdf(chemin, nom) {
+    try { const url = await src.lienAttestation(chemin, nom); const a = el("a"); a.href = url; a.rel = "noopener"; document.body.append(a); a.click(); a.remove(); }
+    catch (e) { erreur(e); }
   }
 
   // ── Relances et jalons ──
@@ -710,19 +741,35 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
   // ── Attestations ──
   function rendreAttestations() {
     const L = demandes().filter(t => !!t.validation).sort((a, b) => new Date(b.validation.signeLe) - new Date(a.validation.signeLe));
-    panneau.append(el("p", "aide", "Attestations de validation signées par les demandeurs. Elles reprennent les déclarations acceptées et s'impriment ou s'enregistrent en PDF."));
-    if (!L.length) { panneau.append(el("p", "aide", "Aucune attestation.")); return; }
-    const w = el("div", "indic-table-wrap"); const tb = el("table", "indic-table sy-table");
-    const tr = el("tr"); ["Référence", "Titre", "Signée par", "Le", ""].forEach(x => tr.append(el("th", null, x))); tb.append(el("thead")); tb.tHead.append(tr);
-    const corps = el("tbody");
-    for (const t of L) {
-      const r = el("tr", "sy-ligne");
-      r.append(el("td", "sy-ref", t.ref), el("td", "sy-titre", t.titre + (t.archive ? " (archivée)" : "")), el("td", null, t.validation.nom || "–"), el("td", null, fmtHeure(t.validation.signeLe)), el("td"));
-      r.children[4].append(bouton("Ouvrir", "secondaire petit", e => { e.stopPropagation(); montrerAttestation(t); }));
-      r.addEventListener("click", () => montrerAttestation(t));
-      corps.append(r);
+    panneau.append(el("p", "aide", "Attestations de validation signées par les demandeurs. Un PDF est enregistré sur la plateforme à chaque signature et conservé 5 ans, même si la demande est supprimée ensuite."));
+    const orphelines = E.d.attestationsOrphelines || [];
+    if (!L.length && !orphelines.length) { panneau.append(el("p", "aide", "Aucune attestation.")); return; }
+    if (L.length) {
+      const w = el("div", "indic-table-wrap"); const tb = el("table", "indic-table sy-table");
+      const tr = el("tr"); ["Référence", "Titre", "Signée par", "Le", "PDF conservé", ""].forEach(x => tr.append(el("th", null, x))); tb.append(el("thead")); tb.tHead.append(tr);
+      const corps = el("tbody");
+      for (const t of L) {
+        const r = el("tr", "sy-ligne"); const pdf = pdfConserve(t);
+        r.append(el("td", "sy-ref", t.ref), el("td", "sy-titre", t.titre + (t.archive ? " (archivée)" : "")), el("td", null, t.validation.nom || "–"), el("td", null, fmtHeure(t.validation.signeLe)), el("td"), el("td"));
+        if (pdf) r.children[4].append(bouton("PDF", "secondaire petit", e => { e.stopPropagation(); telechargerPdf(pdf.chemin, t.ref + "-v" + pdf.version + ".pdf"); }, "Jusqu'au " + fmtJour(pdf.conserverJusqua)));
+        else r.children[4].textContent = SYNTHESIA_CONNECTE ? "en cours de création" : "–";
+        r.children[5].append(bouton("Aperçu", "secondaire petit", e => { e.stopPropagation(); montrerAttestation(t); }));
+        r.addEventListener("click", () => montrerAttestation(t));
+        corps.append(r);
+      }
+      tb.append(corps); w.append(tb); panneau.append(w);
     }
-    tb.append(corps); w.append(tb); panneau.append(w);
+    if (orphelines.length) {
+      panneau.append(el("h3", null, "Attestations de demandes supprimées"), el("p", "aide", "La demande n'existe plus, mais son attestation reste conservée jusqu'à la date indiquée."));
+      const ul = el("ul", "sy-pieces");
+      for (const a of orphelines) {
+        const li = el("li");
+        li.append(bouton(a.ref + " v" + a.version, "secondaire petit", () => telechargerPdf(a.chemin, a.ref + "-v" + a.version + ".pdf")),
+          el("small", null, " signée le " + fmtJour(a.signeLe) + " · conservée jusqu'au " + fmtJour(a.conserverJusqua)));
+        ul.append(li);
+      }
+      panneau.append(ul);
+    }
   }
 
   // ── Modèles de courriels ──
@@ -768,7 +815,9 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
 
     const connexion = bloc("Connexion à la base");
     connexion.append(el("p", null, SYNTHESIA_CONNECTE ? "Relié à la base de la plateforme (schéma synthesia)." : "Non relié : données de démonstration."),
-      el("p", "aide", "Le câblage se fera après la fusion des bases : les tables et fonctions du Gestionnaire rejoindront la base de la plateforme, et les courriels partiront par Brevo."));
+      el("p", "aide", SYNTHESIA_CONNECTE
+        ? "Courriels envoyés par Brevo depuis la plateforme. " + (peutAgir() ? "Vous pouvez agir sur les demandes (chargé de communication)." : "Votre accès permet de consulter : seul le chargé de communication agit sur les demandes.")
+        : "En démonstration, aucun courriel n'est envoyé."));
     grille.append(connexion);
 
     const cle = bloc("Clé de chiffrement");
@@ -776,13 +825,22 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
     const fic = el("input"); fic.type = "file"; fic.accept = ".json,application/json"; fic.setAttribute("aria-label", "Fichier de clé privée");
     const phrase = el("input"); phrase.type = "password"; phrase.placeholder = "Phrase secrète"; phrase.autocomplete = "off"; phrase.setAttribute("aria-label", "Phrase secrète");
     const etatCle = el("small", "aide", src.cleOuverte() ? "Clé ouverte." : "Clé non ouverte.");
-    cle.append(fic, phrase, bouton("Ouvrir la clé", "secondaire petit", async () => {
-      try {
-        const texte = fic.files && fic.files[0] ? await fic.files[0].text() : "";
-        const r = await src.ouvrirCle(texte, phrase.value);
-        phrase.value = ""; etatCle.textContent = "Clé ouverte (empreinte " + r.empreinte + ")" + (SYNTHESIA_CONNECTE ? "." : " : simulation, aucune donnée n'est chiffrée en démonstration.");
-      } catch (e) { erreur(e); }
-    }), etatCle);
+    const mem = el("label", "sy-case"); const cm = el("input"); cm.type = "checkbox";
+    mem.append(cm, el("span", null, "Mémoriser la clé sur cet appareil (non copiable, à ne pas cocher sur un poste partagé)"));
+    if (src.cleOuverte()) {
+      cle.append(etatCle, bouton("Oublier la clé sur cet appareil", "secondaire petit", async () => { await src.oublierCle(); await recharger(); rendre(); }));
+    } else {
+      cle.append(fic, phrase, mem, bouton("Ouvrir la clé", "secondaire petit", async () => {
+        try {
+          const texte = fic.files && fic.files[0] ? await fic.files[0].text() : "";
+          etatCle.textContent = "Ouverture…";
+          const r = await src.ouvrirCle(texte, phrase.value, cm.checked);
+          phrase.value = "";
+          if (!SYNTHESIA_CONNECTE) { etatCle.textContent = "Clé ouverte (empreinte " + r.empreinte + ") : simulation, aucune donnée n'est chiffrée en démonstration."; return; }
+          await recharger(); rendre();
+        } catch (e) { etatCle.textContent = "Clé non ouverte."; erreur(e); }
+      }), etatCle);
+    }
     grille.append(cle);
 
     const auto = bloc("Envois automatiques");
@@ -832,6 +890,19 @@ export function installerSynthesia(section, { admin = null, sous = "bord", deman
       dec.append(bt);
     }
     grille.append(dec);
+
+    const rappels = E.d.rappels || [];
+    if (rappels.length) {
+      const rb = bloc("Rappels programmés");
+      rb.append(el("p", "aide", "Courriels de rappel envoyés automatiquement à leur date par l'entretien du matin."));
+      const ul = el("ul", "sy-rappels");
+      for (const x of rappels) {
+        const li = el("li"); li.append(el("b", null, fmtLong(x.echeance) + " · "), el("span", null, x.sujet),
+          el("small", "aide", x.envoye_le ? " (envoyé le " + fmtJour(x.envoye_le) + ")" : new Date(x.echeance) < new Date() ? " (part demain matin)" : " (à venir)"));
+        ul.append(li);
+      }
+      rb.append(ul); grille.append(rb);
+    }
     panneau.append(grille);
   }
 

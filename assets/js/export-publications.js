@@ -16,7 +16,7 @@
 // publication, lien cliquable), Plages prévues, Par mois, Relevés (historique).
 // CSV : la feuille Publications seule (séparateur « ; », lisible par Excel).
 
-import { chargerPublications, chargerMesures } from "./session.js?v=20261215a";
+import { chargerPublications, chargerMesures } from "./session.js?v=20261221a";
 import { chargerSheetJS } from "./import-linkedin.js?v=20261215a";
 import { CATEGORIES } from "./publications-commun.js?v=20261215a";
 
@@ -348,7 +348,7 @@ export function installerExportPublications(boutons, contexte) {
     try {
       const s = selectionner(await donnees(c), c);
       if (c.format === "pdf") {
-        const { imprimerRapport } = await import("./rapport-publications.js?v=20261217c");
+        const { imprimerRapport } = await import("./rapport-publications.js?v=20261221a");
         dire("");
         dlg.close();
         await imprimerRapport(s, c, cle(new Date()));

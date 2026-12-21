@@ -21,6 +21,10 @@ async function supabase() {
   return client;
 }
 
+// Client de la session, pour les modules qui parlent directement à la base (onglet Synthesia) :
+// un seul client par page, pour ne pas avoir deux rafraîchissements de session concurrents. null en démonstration.
+export async function clientSupabase() { return supabase(); }
+
 function messageErreur(err) {
   const code = err && (err.code || "");
   const msg = (err && err.message) || "";

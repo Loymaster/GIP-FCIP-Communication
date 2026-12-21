@@ -9,18 +9,18 @@ import {
   donnerAvis, arbitrer, changerStatut, chargerSuivi, chargerPublications, enregistrerPlage,
   chargerMesures, chargerUsagesOutils, ajouterMesure, supprimerMesure, importerPublicationLinkedIn,
   changerMotDePasse, changerStatutDevis, chargerDevis, joindreDevis, modifierDevis, supprimerDevis, lienDevis,
-  verifierFichierDevis, DEVIS_TYPES, chargerPieces, lienPiece, supprimerPiece
-} from "./session.js?v=20261215a";
+  verifierFichierDevis, DEVIS_TYPES, chargerPieces, lienPiece, supprimerPiece, clientSupabase
+} from "./session.js?v=20261221a";
 import { lireExportLinkedIn, rapprocher, ajouterJours, ecartJours, cleLien, FENETRE } from "./import-linkedin.js?v=20261215a";
 import {
   CATEGORIES, PLATEFORMES, JOURS_PUBLICATION, puceePublication as etiquettePublication, rendreLegende as rendreLegendePublications,
   pastillePlateforme, rendreSemestre, debutSemestre, titreSemestre, lignesSelonMode
 } from "./publications-commun.js?v=20261215a";
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217c";
-import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261215a";
+import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261221a";
 import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
-import { installerExportPublications } from "./export-publications.js?v=20261217c";
-import { installerSynthesia } from "./synthesia/onglet.js?v=20261219a";
+import { installerExportPublications } from "./export-publications.js?v=20261221a";
+import { installerSynthesia } from "./synthesia/onglet.js?v=20261221a";
 
 export const STATUTS = {
   avis_en_attente: { libelle: "Avis en attente",   c: "#F39200", f: "#FDF0DC", t: "#8A4F00" },
@@ -384,7 +384,8 @@ function rendre() {
   if (etat.vue === "synthesia") {
     $("bloc-sans-echeance").hidden = true;
     if (!synthesia) synthesia = installerSynthesia($("vue-synthesia"), {
-      admin: () => etat.admin, sous: PARAMS.get("sous") || undefined, demande: PARAMS.get("demande") || null
+      admin: () => etat.admin, sous: PARAMS.get("sous") || undefined, demande: PARAMS.get("demande") || null,
+      client: DEMO ? null : clientSupabase
     });
     synthesia.afficher();
     return;

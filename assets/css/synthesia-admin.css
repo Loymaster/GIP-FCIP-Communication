@@ -150,3 +150,6 @@
 @media (max-width:1000px){.sy-cartes{grid-template-columns:repeat(2,minmax(0,1fr))}.sy-config{grid-template-columns:1fr}}
 @media (max-width:640px){.sy-dl{grid-template-columns:1fr}.sy-dl dd{margin-bottom:6px}.sy-catalogue{grid-template-columns:1fr}}
 @media print{.sy-bandeau,.sy-onglets,.sy-filtres,.sy-lot{display:none}}
+
+/* Rappels programmés (Configuration) */
+.sy-rappels { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }

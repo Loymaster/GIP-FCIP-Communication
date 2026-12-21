@@ -5,7 +5,7 @@
 // liste de toutes les publications avec leur lien (cliquable dans le PDF).
 // Le navigateur imprime ou enregistre en PDF (« Enregistrer au format PDF »).
 
-import { indicateurs, situation, etatPlage, SERVICES } from "./export-publications.js?v=20261217c";
+import { indicateurs, situation, etatPlage, SERVICES } from "./export-publications.js?v=20261221a";
 import { CATEGORIES } from "./publications-commun.js?v=20261215a";
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217c";
 
