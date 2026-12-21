@@ -103,7 +103,7 @@ create or replace function public.sy_srv_attestation_enregistree(p_demande uuid,
 language sql security definer set search_path = '' as $$
   insert into synthesia.attestations (demande_id, ref, version, chemin, signe_le, conserver_jusqua)
   values (p_demande, p_ref, p_version, p_chemin, p_signe_le, coalesce(p_signe_le, now()) + interval '5 years')
-  on conflict (chemin) do update set cree_le = now(); $$;
+  on conflict (chemin) do update set demande_id = excluded.demande_id, cree_le = now(), supprime_le = null; $$;
 
 -- Entretien quotidien (repris de prive.anonymiser_donnees et pieces_a_purger, plus attestations et rappels)
 create or replace function public.sy_srv_anonymiser() returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -162,6 +162,9 @@ begin
   insert into synthesia.demandes select * from jsonb_populate_recordset(null::synthesia.demandes, p->'demandes');
   alter table synthesia.demandes enable trigger calendrier_jalons;
   alter table synthesia.demandes enable trigger demandes_maj;
+  -- attestations déjà produites : rattachées de nouveau à leur demande (le chemin commence par son id)
+  update synthesia.attestations a set demande_id = d.id from synthesia.demandes d
+   where a.demande_id is null and a.supprime_le is null and split_part(a.chemin, '/', 1) = d.id::text;
   insert into synthesia.versions select * from jsonb_populate_recordset(null::synthesia.versions, p->'versions');
   insert into synthesia.historique select * from jsonb_populate_recordset(null::synthesia.historique, p->'historique');
   insert into synthesia.pieces select * from jsonb_populate_recordset(null::synthesia.pieces, p->'pieces');
