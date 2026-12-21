@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Avancement des vidéos Synthesia · Réseau GRETA</title>
+<link rel="stylesheet" href="formulaire.css?v=20261221a">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<style>
+  /* Tableau d'avancement public (repris du mode ?tableau du Gestionnaire v2) : aucun nom, aucune adresse, aucun script */
+  .page.large { max-width: 1120px; }
+  .tete-tab { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; }
+  .compteurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .compteur { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 14px 16px; }
+  .compteur b { display: block; font-size: 26px; color: var(--bleu); font-variant-numeric: tabular-nums; }
+  .compteur span { font-size: 13.5px; color: var(--doux); }
+  .filtres { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab-wrap { overflow-x: auto; background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; }
+  table.avancement { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .avancement th, .avancement td { padding: 10px 12px; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
+  .avancement th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); font-weight: 700; background: var(--zone); }
+  .avancement tr:last-child td { border-bottom: 0; }
+  .avancement .ref { font-weight: 700; color: var(--bleu); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .phase { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .urgent { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c0392b; margin-left: 6px; vertical-align: middle; }
+  body.integre .bandeau { display: none; }
+  body.integre { background: transparent; }
+</style>
+</head>
+<body>
+<div class="page large">
+  <div class="bandeau">
+    <span class="logo"><img src="logo-greta.jpg" alt="République française · GIP FCIP académie de Reims · Réseau GRETA académie de Reims Grand Est"></span>
+    <span class="marque">Vidéos pédagogiques</span>
+  </div>
+  <main style="display: flex; flex-direction: column; gap: 18px;">
+    <div class="tete-tab">
+      <header>
+        <div class="surtitre">Vidéos Synthesia · GRETA de l'académie de Reims</div>
+        <h1>Avancement des vidéos</h1>
+      </header>
+      <button type="button" class="bouton second" id="actualiser">Actualiser</button>
+    </div>
+    <div class="compteurs" id="compteurs"></div>
+    <div class="filtres" id="filtres" role="group" aria-label="Filtrer les vidéos"></div>
+    <div id="message" class="alerte" role="status" hidden></div>
+    <div class="tab-wrap">
+      <table class="avancement">
+        <thead><tr><th scope="col">Référence</th><th scope="col">Titre</th><th scope="col">Type</th><th scope="col">Public</th><th scope="col">Durée</th><th scope="col">Phase</th></tr></thead>
+        <tbody id="lignes"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="config.js?v=20261221a"></script>
+<script src="api.js?v=20261221a"></script>
+<script>
+(function () {
+  'use strict';
+  var S = {
+    nouvelle:   { label: "Nouvelle demande", bg: "#eef0f5", fg: "#5a5e67" },
+    production: { label: "En production", bg: "#e4ecfb", fg: "#154194" },
+    validation: { label: "À valider", bg: "#fdf0dc", fg: "#8a4f00" },
+    modif:      { label: "Modification demandée", bg: "#fde8e8", fg: "#a12828" },
+    validee:    { label: "Validée", bg: "#e3f3e8", fg: "#2e7d4f" },
+    maj:        { label: "Mise à jour demandée", bg: "#fff1dc", fg: "#9a5a00" }
+  };
+  var GROUPES = {
+    "Toutes": function () { return true; },
+    "En cours": function (t) { return t.statut !== "validee"; },
+    "Validées": function (t) { return t.statut === "validee"; },
+    "Mises à jour": function (t) { return t.statut === "maj"; }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var liste = [], filtre = "Toutes";
+  var integre = window.parent !== window || /[?&]integre\b/.test(location.search);
+  if (integre) document.body.classList.add("integre");
+
+  function el(tag, cls, texte) { var n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; }
+
+  function rendre() {
+    $("compteurs").textContent = "";
+    [["Demandes", liste.length], ["En cours", liste.filter(GROUPES["En cours"]).length],
+     ["Validées", liste.filter(GROUPES["Validées"]).length], ["Mises à jour en cours", liste.filter(GROUPES["Mises à jour"]).length]]
+      .forEach(function (c) { var d = el("div", "compteur"); d.appendChild(el("b", null, String(c[1]))); d.appendChild(el("span", null, c[0])); $("compteurs").appendChild(d); });
+    $("filtres").textContent = "";
+    Object.keys(GROUPES).forEach(function (k) {
+      var b = el("button", "puce", k); b.type = "button"; b.setAttribute("aria-pressed", filtre === k ? "true" : "false");
+      b.addEventListener("click", function () { filtre = k; rendre(); });
+      $("filtres").appendChild(b);
+    });
+    var corps = $("lignes"); corps.textContent = "";
+    var lignes = liste.filter(GROUPES[filtre]).sort(function (a, b) { return String(b.ref).localeCompare(String(a.ref), "fr", { numeric: true }); });
+    lignes.forEach(function (t) {
+      var r = el("tr"); var ph = S[t.statut] || S.nouvelle;
+      r.appendChild(el("td", "ref", t.ref)); r.appendChild(el("td", null, t.titre || "—"));
+      r.appendChild(el("td", null, t.type === "syren" ? "Syren" : "Studio"));
+      r.appendChild(el("td", null, t.publicVise || "—")); r.appendChild(el("td", null, t.duree || "—"));
+      var td = el("td"); var p = el("span", "phase", ph.label); p.style.background = ph.bg; p.style.color = ph.fg; td.appendChild(p);
+      if (t.urgence === "Urgent" && t.statut !== "validee") { var u = el("span", "urgent"); u.title = "Urgent"; td.appendChild(u); }
+      r.appendChild(td); corps.appendChild(r);
+    });
+    if (!lignes.length) { var r = el("tr"); var td = el("td", null, "Aucune vidéo dans cette catégorie."); td.colSpan = 6; r.appendChild(td); corps.appendChild(r); }
+    signaler();
+  }
+
+  async function charger() {
+    $("message").hidden = false; $("message").textContent = "Chargement…";
+    try {
+      var l = await ApiV2.tableau();
+      liste = (l || []).map(function (d) {
+        return { ref: d.ref + (d.version > 1 ? " v" + d.version : ""), titre: d.titre, publicVise: d.public_vise || "", duree: d.duree || "",
+                 statut: d.statut, urgence: d.urgence || "", type: d.type };
+      });
+      $("message").hidden = true;
+    } catch (e) { $("message").textContent = "Le tableau n'a pas pu être chargé (" + e.message + "). Réessayez dans un instant."; }
+    rendre();
+  }
+
+  /* Intégration dans Moodle (iframe) : hauteur transmise à la page hôte (même message que les formulaires) */
+  var derniere = 0;
+  function signaler() {
+    if (window.parent === window) return;
+    var hauteur = Math.ceil(document.querySelector(".page").getBoundingClientRect().height) + 48;
+    if (Math.abs(hauteur - derniere) > 4) { derniere = hauteur; try { parent.postMessage({ type: "synthesia-hauteur", hauteur: hauteur }, "*"); } catch (e) {} }
+  }
+  if (window.parent !== window) { try { new ResizeObserver(signaler).observe(document.querySelector(".page")); } catch (e) { setInterval(signaler, 500); } }
+
+  $("actualiser").addEventListener("click", charger);
+  charger();
+})();
+</script>
+</body>
+</html>

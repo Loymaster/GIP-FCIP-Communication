@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demande de vidéo Studio · Réseau GRETA</title>
+<link rel="stylesheet" href="formulaire.css?v=20261221a">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<style>
+  /* Formulaire Studio (ex-« classique ») : repris du Gestionnaire Synthesia v2 (index.html?formulaire), mêmes champs et mêmes règles */
+  .import { display: flex; flex-direction: column; gap: 10px; }
+  .import-tete { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .import-tete span { font-size: 13.5px; color: var(--doux); }
+  .zone-import { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px dashed var(--pointille); border-radius: 10px; background: var(--zone); }
+  .zone-import textarea { width: 100%; }
+  .ligne-boutons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .msg-ok { font-size: 13.5px; color: var(--ok); }
+  .msg-ko { font-size: 13.5px; color: var(--erreur); }
+  .avatars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .sb-tete { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .sb-tete .libelle { margin: 0; }
+  .rond { width: 26px; height: 26px; border-radius: 50%; border: 0; cursor: pointer; background: var(--bleu); color: var(--sur-bleu); font-weight: 700; }
+  .lien-bouton { border: 0; background: none; color: var(--bleu); cursor: pointer; padding: 0; font-weight: 500; margin-left: auto; }
+  .aide-sb { padding: 16px 18px; border-radius: 10px; background: var(--zone); border: 1px solid var(--trait); font-size: 14px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; }
+  .aide-sb h3 { margin: 0; font-size: 15px; }
+  .aide-sb ol { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 6px; }
+  .plans { display: flex; flex-direction: column; gap: 12px; }
+  .plan { display: grid; grid-template-columns: 84px 1fr 190px 32px; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--trait); border-radius: 10px; background: var(--carte); }
+  .plan textarea { width: 100%; }
+  .plan .retirer-plan { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--doux); padding: 6px 4px; }
+  @media (max-width: 640px) { .plan { grid-template-columns: 1fr 32px; } .plan .p-schema, .plan .p-presence { grid-column: 1 / -1; } }
+  body.integre .bandeau, body.integre .surtitre { display: none; }
+  body.integre { background: transparent; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bandeau">
+    <span class="logo"><img src="logo-greta.jpg" alt="République française · GIP FCIP académie de Reims · Réseau GRETA académie de Reims Grand Est"></span>
+    <span class="marque">Vidéos pédagogiques</span>
+  </div>
+
+  <section id="vue-formulaire" style="display: flex; flex-direction: column; gap: 20px;">
+    <header>
+      <div class="surtitre">Réseau GRETA · Académie de Reims</div>
+      <h1>Demander une vidéo Studio</h1>
+      <p>Aucun compte n'est nécessaire. Renseignez votre demande : vous recevrez par courriel le lien de suivi, puis la vidéo à valider.</p>
+    </header>
+
+    <div id="admin-bandeau" hidden style="padding: 16px 18px; background: #fff6e8; border: 1px solid #f7cf92; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; color: #1c2433;">
+      <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline;">
+        <strong style="font-size: 15px;">Saisie administrateur</strong>
+        <a id="admin-retour" href="../../admin/tableau-de-bord.html?vue=synthesia" style="font-size: 13.5px; color: #154194;">Retour à l'espace administrateur</a>
+      </div>
+      <span style="font-size: 13.5px; line-height: 1.55;">Vous saisissez cette demande à la place d'un formateur : indiquez ci-dessous son nom et son adresse.</span>
+      <label style="display: flex; gap: 11px; align-items: flex-start; cursor: pointer;">
+        <input type="checkbox" id="admin-muet" checked style="width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: #f39200;">
+        <span style="font-size: 13.5px; line-height: 1.55;"><strong>Ne prévenir personne.</strong> La demande est enregistrée sans accusé de réception au formateur ni notification à l'administration. Les courriels de la suite (vidéo prête, relances) partiront normalement.</span>
+      </label>
+    </div>
+    <div id="admin-absent" hidden class="alerte" style="font-size: 13.5px;">Session administrateur introuvable ou expirée : la demande serait déposée comme par un formateur (avec accusé de réception). Connectez-vous dans <a href="../../admin/index.html?retour=%3Fvue%3Dsynthesia" style="color: inherit;">l'espace administrateur</a> (compte du chargé de communication), puis rouvrez ce formulaire.</div>
+
+    <div class="bloc import">
+      <div class="import-tete">
+        <button type="button" class="bouton" id="ouvrir-import" aria-expanded="false" aria-controls="zone-import">Copier-coller la réponse de l'IA</button>
+        <span>Vous avez fait préparer votre demande par une IA ? Collez sa réponse, les champs se remplissent.</span>
+      </div>
+      <div class="zone-import" id="zone-import" hidden>
+        <strong>Coller la réponse de l'IA</strong>
+        <p class="aide-bloc" style="margin: 0;">Collez le bloc entier, tel que l'IA l'a produit : il commence par <code>TITRE:</code>. Rien n'est envoyé : les champs sont simplement préremplis, et vous gardez la main pour les corriger avant l'envoi.</p>
+        <textarea id="texte-import" rows="12" aria-label="Réponse de l'IA" placeholder="TITRE: …&#10;PUBLIC: …&#10;DUREE: …&#10;SCRIPT: …"></textarea>
+        <div class="ligne-boutons">
+          <button type="button" class="bouton" id="appliquer-import">Remplir le formulaire</button>
+          <button type="button" class="bouton second" id="vider-import">Vider</button>
+          <span id="msg-import" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bloc">
+      <div class="bloc-titre"><span class="num">1</span><h2>Vous</h2></div>
+      <div class="rangee">
+        <label class="champ" for="demandeur">
+          <span class="libelle">Votre prénom et nom</span>
+          <input type="text" id="demandeur" autocomplete="name" placeholder="Prénom et nom">
+          <span class="msg-erreur" id="err-demandeur" hidden>Indiquez votre prénom et votre nom.</span>
+        </label>
+        <label class="champ" for="email">
+          <span class="libelle">Votre adresse mail</span>
+          <input type="email" id="email" autocomplete="email" inputmode="email" placeholder="prenom.nom@ac-reims.fr">
+          <span class="msg-erreur" id="err-email" hidden>Indiquez une adresse mail valide.</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="bloc">
+      <div class="bloc-titre"><span class="num">2</span><h2>Votre vidéo</h2></div>
+      <label class="champ" for="titre">
+        <span class="libelle">Titre de la vidéo</span>
+        <input type="text" id="titre" placeholder="Ex. : Prise en main de l'espace d'évaluation">
+        <span class="msg-erreur" id="err-titre" hidden>Indiquez le titre de la vidéo.</span>
+      </label>
+      <label class="champ" for="publicVise">
+        <span class="libelle">Public visé</span>
+        <input type="text" id="publicVise" placeholder="Ex. : demandeurs d'emploi">
+      </label>
+      <div class="rangee">
+        <label class="champ" for="duree">
+          <span class="libelle">Durée souhaitée</span>
+          <select id="duree"></select>
+        </label>
+        <label class="champ" for="urgence">
+          <span class="libelle">Niveau d'urgence</span>
+          <select id="urgence"><option>Urgent</option><option selected>Normal</option><option>Faible</option></select>
+        </label>
+        <label class="champ" for="nbAvatars">
+          <span class="libelle">Nombre d'avatars</span>
+          <select id="nbAvatars"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </label>
+      </div>
+      <div class="champ" role="group" aria-labelledby="lib-avatars">
+        <span class="libelle" id="lib-avatars">Avatars utilisés <span class="aide">facultatif</span></span>
+        <span class="aide-bloc" style="font-size: 13.5px;">En l'absence d'avatar mentionné, l'avatar du formateur sera utilisé.</span>
+        <div class="avatars" id="avatars"></div>
+      </div>
+      <label class="champ" for="script">
+        <span class="libelle">Script audio</span>
+        <span class="aide-bloc" style="font-size: 13.5px;">Préciser quel avatar parle si plusieurs avatars sont utilisés.</span>
+        <textarea id="script" rows="8" placeholder="Collez ici le texte exact à faire dire à l'avatar."></textarea>
+        <span class="msg-erreur" id="err-script" hidden>Le script audio est nécessaire pour lancer la production.</span>
+      </label>
+    </div>
+
+    <div class="bloc">
+      <div class="bloc-titre"><span class="num">3</span><h2>Storyboard</h2><span class="note">facultatif</span></div>
+      <div class="sb-tete">
+        <span class="aide-bloc" style="font-size: 13.5px;">Un plan par ligne. Vous pouvez aussi coller directement un tableau depuis un tableur ou un document.</span>
+        <button type="button" class="rond" id="ouvrir-aide" title="Qu'est-ce qu'un storyboard ?" aria-expanded="false" aria-controls="aide-sb">?</button>
+        <button type="button" class="lien-bouton" id="ouvrir-coller" aria-expanded="false" aria-controls="zone-coller">Coller un tableau</button>
+      </div>
+      <div class="aide-sb" id="aide-sb" hidden>
+        <h3>Remplir le storyboard</h3>
+        <p style="margin: 0;">Le storyboard ne décrit que les <strong>schémas</strong> qui accompagnent l'avatar : leur contenu et la façon dont ils s'animent au fil de son propos. Le reste de l'habillage (décor, cadrage, transitions) est à notre charge. Découpez donc votre vidéo en plans : un plan par schéma à faire apparaître.</p>
+        <ol>
+          <li><strong>Numéro de plan</strong> : l'ordre d'apparition, simplement (1, 2, 3…). Il nous permet de rattacher chaque schéma au passage du script audio pendant lequel il doit être à l'écran.</li>
+          <li><strong>Schéma à produire</strong> : le contenu du schéma, avec le texte exact s'il en comporte, et son animation (ce qui apparaît, dans quel ordre, ce qui se met en évidence). C'est la colonne qui compte vraiment : « Trois encadrés intitulés Accueil, Positionnement, Entrée en formation, qui apparaissent l'un après l'autre à mesure que l'avatar les énonce » se réalise du premier coup.</li>
+          <li><strong>Présence de l'avatar</strong> : <em>Avatar seul</em> quand aucun schéma n'est nécessaire, pour une introduction ou une conclusion (laissez alors la description vide) ; <em>Schéma seul</em> quand le schéma doit occuper tout l'écran et que seule la voix de l'avatar l'accompagne ; <em>Schéma + Avatar</em> pour l'avatar en incrustation à côté du schéma, le cas le plus courant.</li>
+        </ol>
+        <p style="margin: 0;"><strong>Exemple.</strong> 1 · description laissée vide · <em>Avatar seul</em>. 2 · Les trois étapes du parcours en encadrés numérotés, qui apparaissent une à une pendant que l'avatar les énonce · <em>Schéma + Avatar</em>. 3 · Capture du portail d'inscription en plein écran, un cadre orange se dessine autour du bouton « Candidater » · <em>Schéma seul</em>.</p>
+        <p style="margin: 0;"><strong>Vous avez déjà un tableau ?</strong> Le bouton « Coller un tableau » importe vos lignes depuis un tableur ou un document Word. Trois colonnes attendues, dans l'ordre : numéro, description, présence de l'avatar. Si votre vidéo n'a besoin d'aucun schéma, laissez simplement le tableau vide : l'avatar parlera face caméra sur toute la durée.</p>
+        <div><button type="button" class="bouton" id="fermer-aide">J'ai compris</button></div>
+      </div>
+      <div class="zone-import" id="zone-coller" hidden>
+        <textarea id="texte-coller" rows="5" aria-label="Lignes du storyboard à importer" placeholder="Collez ici vos lignes (une par plan). Les colonnes peuvent être séparées par une tabulation, un point-virgule ou une barre verticale."></textarea>
+        <div><button type="button" class="bouton second" id="importer-coller">Importer dans le tableau</button></div>
+      </div>
+      <div class="plans" id="plans"></div>
+      <div><button type="button" class="lien-bouton" id="ajouter-plan" style="margin: 0;">+ Ajouter un plan</button></div>
+    </div>
+
+    <div class="bloc">
+      <div class="bloc-titre"><span class="num">4</span><h2>Visuels à intégrer</h2><span class="note">facultatif</span></div>
+      <p class="aide-bloc">Captures, logos, schémas. Merci de n'ajouter que les éléments les plus essentiels.</p>
+      <label class="depot" id="depot" for="fichier">
+        <input type="file" id="fichier" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.docx,.pptx,.xlsx,.txt">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--bleu)"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <strong>Choisir des fichiers ou les déposer ici</strong>
+        <span>Images, PDF, Word, PowerPoint, Excel, texte · 4 fichiers · 5 Mo par fichier · 12 Mo au total</span>
+      </label>
+      <span class="msg-erreur" id="err-fichiers" hidden></span>
+      <ul class="fichiers" id="liste-fichiers"></ul>
+      <label class="champ" for="precisions">
+        <span class="libelle">Précisions supplémentaires</span>
+        <span class="aide-bloc" style="font-size: 13.5px;">Positionnement des visuels, ou toute information qui vous semble importante.</span>
+        <textarea id="precisions" rows="4"></textarea>
+      </label>
+    </div>
+
+    <p class="rgpd" id="rgpd"></p>
+
+    <div id="alerte" class="alerte" role="alert" hidden></div>
+    <div class="envoi">
+      <button type="button" class="bouton" id="envoyer">Déposer la demande</button>
+      <span class="etat" id="etat" aria-live="polite"></span>
+    </div>
+    <div class="progression" id="progression" hidden></div>
+  </section>
+
+  <section id="vue-confirmation" class="bloc confirmation" hidden>
+    <span class="pastille-ok"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--ok)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <div>
+      <h1 style="font-size: 27px; margin: 0;">Demande enregistrée</h1>
+      <p style="margin: 10px 0 0; color: var(--doux); max-width: 58ch;">Votre demande « <span id="conf-titre"></span> » est enregistrée sous la référence <strong id="conf-ref" style="color: var(--encre)"></strong>, avec <span id="conf-docs"></span>.</p>
+      <p id="conf-courriel" style="margin: 10px 0 0; color: var(--doux); max-width: 58ch;"></p>
+    </div>
+    <div id="conf-echecs" class="alerte" hidden></div>
+    <button type="button" class="bouton second" id="reessayer" hidden>Renvoyer les fichiers en échec</button>
+    <div class="champ" style="width: 100%;">
+      <span class="libelle">Votre lien de suivi personnel</span>
+      <div class="lien-suivi"><input type="text" id="conf-lien" readonly aria-label="Lien de suivi"><button type="button" class="bouton second" id="copier-lien">Copier</button></div>
+      <span class="aide-bloc" style="font-size: 13.5px;">Il vous permet de suivre la demande, puis de valider la vidéo. Conservez-le.</span>
+    </div>
+    <a id="conf-admin" class="bouton" hidden href="../../admin/tableau-de-bord.html?vue=synthesia" style="text-decoration: none;">Ouvrir la demande dans l'espace administrateur</a>
+    <button type="button" class="bouton second" id="nouvelle">Déposer une autre demande</button>
+  </section>
+</div>
+
+<script src="config.js?v=20261221a"></script>
+<script src="../../assets/js/synthesia/chiffrement.js?v=20261221a"></script>
+<script src="api.js?v=20261221a"></script>
+<script src="rgpd.js?v=20261221a"></script>
+<script src="studio-import.js?v=20261221a"></script>
+<script>
+(function () {
+  'use strict';
+  var DUREES = StudioImport.DUREES, PRESENCES = StudioImport.PRESENCES;
+  var MAX_NB = 4, MAX_FICHIER = 5 * 1024 * 1024, MAX_TOTAL = 12 * 1024 * 1024;   // limites du formulaire Studio du v2
+  var SB_VIDE = function () { return [{ plan: "1", schema: "", presence: "Schéma + Avatar" }]; };
+
+  var etat = { avatars: ["", "", "", "", ""], storyboard: SB_VIDE(), fichiers: [], essai: false, envoi: false, cle: "", depot: null, echecs: [], admin: false };
+  var $ = function (id) { return document.getElementById(id); };
+  if (/[?&]integre\b/.test(location.search) || window.parent !== window) document.body.classList.add("integre");
+
+  $("rgpd").innerHTML = window.mentionRgpd();
+  DUREES.forEach(function (d) { var o = document.createElement("option"); o.textContent = d; $("duree").appendChild(o); });
+  $("duree").value = "2 min";
+
+  function el(tag, cls, texte) { var n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; }
+  function val(id) { return $(id).value.trim(); }
+  function taille(o) { return o < 1024 * 1024 ? Math.max(1, Math.round(o / 1024)) + " Ko" : (o / 1048576).toFixed(1).replace(".", ",") + " Mo"; }
+
+  function rendreAvatars() {
+    var n = Number($("nbAvatars").value) || 1, zone = $("avatars");
+    zone.textContent = "";
+    for (var i = 0; i < n; i++) (function (i) {
+      var l = el("label", "champ"); l.appendChild(el("span", "libelle", "Avatar utilisé n°" + (i + 1)));
+      var inp = el("input"); inp.type = "text"; inp.placeholder = "Nom de l'avatar Synthesia"; inp.value = etat.avatars[i] || "";
+      inp.addEventListener("input", function () { etat.avatars[i] = inp.value; });
+      l.appendChild(inp); zone.appendChild(l);
+    })(i);
+  }
+
+  function rendrePlans() {
+    var zone = $("plans"); zone.textContent = "";
+    etat.storyboard.forEach(function (r, i) {
+      var d = el("div", "plan");
+      var lp = el("label", "champ p-numero"); lp.appendChild(el("span", "libelle", "Plan"));
+      var ip = el("input"); ip.type = "text"; ip.value = r.plan; ip.setAttribute("inputmode", "numeric");
+      ip.addEventListener("input", function () { r.plan = ip.value; }); lp.appendChild(ip);
+      var ls = el("label", "champ p-schema"); ls.appendChild(el("span", "libelle", "Schéma à produire"));
+      var ts = el("textarea"); ts.rows = 3; ts.value = r.schema; ts.placeholder = "Décrivez le schéma attendu : éléments, enchaînement, texte à afficher…";
+      ts.addEventListener("input", function () { r.schema = ts.value; }); ls.appendChild(ts);
+      var lpr = el("label", "champ p-presence"); lpr.appendChild(el("span", "libelle", "Présence de l'avatar"));
+      var sp = el("select"); PRESENCES.forEach(function (p) { var o = el("option", null, p); sp.appendChild(o); }); sp.value = r.presence;
+      sp.addEventListener("change", function () { r.presence = sp.value; }); lpr.appendChild(sp);
+      var x = el("button", "retirer-plan", "×"); x.type = "button"; x.title = "Supprimer ce plan"; x.setAttribute("aria-label", "Supprimer le plan " + (r.plan || i + 1));
+      x.addEventListener("click", function () { etat.storyboard = etat.storyboard.length === 1 ? SB_VIDE() : etat.storyboard.filter(function (_, j) { return j !== i; }); rendrePlans(); });
+      d.appendChild(lp); d.appendChild(ls); d.appendChild(lpr); d.appendChild(x); zone.appendChild(d);
+    });
+  }
+
+  function rendreFichiers() {
+    var liste = $("liste-fichiers"); liste.textContent = "";
+    etat.fichiers.forEach(function (f, i) {
+      var li = el("li");
+      li.appendChild(el("span", "nom", f.name)); li.appendChild(el("span", "taille", taille(f.size)));
+      var x = el("button", "retirer", "×"); x.type = "button"; x.setAttribute("aria-label", "Retirer " + f.name); x.disabled = etat.envoi;
+      x.addEventListener("click", function () { etat.fichiers.splice(i, 1); $("err-fichiers").hidden = true; rendre(); });
+      li.appendChild(x); liste.appendChild(li);
+    });
+  }
+
+  function manques() {
+    return { demandeur: !val("demandeur"), email: !ApiV2.adresseValide(val("email")), titre: !val("titre"), script: !val("script") };
+  }
+  function afficherErreurs(m) {
+    Object.keys(m).forEach(function (k) { $("err-" + k).hidden = !m[k]; $(k).classList.toggle("invalide", m[k]); $(k).setAttribute("aria-invalid", m[k] ? "true" : "false"); });
+    var noms = { demandeur: "votre nom", email: "votre adresse mail", titre: "le titre", script: "le script audio" };
+    var l = Object.keys(m).filter(function (k) { return m[k]; }).map(function (k) { return noms[k]; });
+    $("alerte").hidden = l.length === 0;
+    $("alerte").textContent = l.length ? "Il manque " + l.join(", ") + "." : "";
+  }
+  function rendre() {
+    rendreFichiers();
+    var m = manques(), nb = Object.keys(m).filter(function (k) { return m[k]; }).length;
+    if (!etat.envoi) $("etat").textContent = nb === 0 ? "Tout est prêt." : (nb === 1 ? "1 élément à compléter" : nb + " éléments à compléter");
+    if (etat.essai) afficherErreurs(m);
+    $("envoyer").disabled = etat.envoi;
+  }
+
+  function ajouter(liste) {
+    var refus = [];
+    Array.prototype.forEach.call(liste, function (f) {
+      var total = etat.fichiers.reduce(function (t, x) { return t + x.size; }, 0);
+      if (etat.fichiers.length >= MAX_NB) { refus.push(f.name + " (nombre maximal atteint)"); return; }
+      if (f.size === 0) { refus.push(f.name + " (fichier vide)"); return; }
+      if (f.size > MAX_FICHIER) { refus.push(f.name + " (" + taille(f.size) + ", au-delà de 5 Mo)"); return; }
+      if (total + f.size > MAX_TOTAL) { refus.push(f.name + " (dépasse le volume total de 12 Mo)"); return; }
+      if (etat.fichiers.some(function (x) { return x.name === f.name; })) { refus.push(f.name + " (déjà joint)"); return; }
+      etat.fichiers.push(f);
+    });
+    $("err-fichiers").textContent = refus.length ? "Non retenu : " + refus.join(" · ") + "." : "";
+    $("err-fichiers").hidden = !refus.length;
+    rendre();
+  }
+
+  /* Contenu de la demande (mêmes champs que le formulaire du v2), sans l'identité, chiffrée à part */
+  function contenu() {
+    var nbAv = Number($("nbAvatars").value) || 1;
+    return {
+      titre: val("titre"), publicVise: val("publicVise") || "Non précisé", duree: $("duree").value, urgence: $("urgence").value,
+      nbAvatars: $("nbAvatars").value, avatars: etat.avatars.slice(0, nbAv).map(function (a) { return String(a || "").trim(); }).filter(Boolean),
+      script: val("script"), precisions: val("precisions"),
+      storyboard: etat.storyboard.filter(function (r) { return String(r.schema || "").trim(); }).map(function (r) { return { plan: String(r.plan || "").trim(), schema: r.schema.trim(), presence: r.presence }; }),
+      documents: etat.fichiers.map(function (f) { return f.name; })
+    };
+  }
+
+  function lignesProgression(fichiers) {
+    var zone = $("progression"); zone.textContent = ""; zone.hidden = fichiers.length === 0;
+    return fichiers.map(function (f) {
+      var l = el("div", "ligne"); l.appendChild(el("span", "nom", f.name));
+      var b = el("span", "barre"); var i = el("i"); b.appendChild(i); var s = el("span", null, "en attente");
+      l.appendChild(b); l.appendChild(s); zone.appendChild(l);
+      return {
+        avance: function (p) { i.style.width = Math.round(p * 100) + "%"; s.textContent = Math.round(p * 100) + " %"; s.className = ""; },
+        fini: function () { i.style.width = "100%"; s.textContent = "envoyé"; s.className = "ok"; },
+        echec: function (m) { s.textContent = "échec : " + m; s.className = "ko"; }
+      };
+    });
+  }
+  async function envoyerFichiers(fichiers) {
+    var lignes = lignesProgression(fichiers), echecs = [];
+    for (var i = 0; i < fichiers.length; i++) {
+      $("etat").textContent = "Envoi des fichiers (" + (i + 1) + " sur " + fichiers.length + ")…";
+      try { await ApiV2.envoyerFichier(etat.depot.id, etat.depot.token, fichiers[i], i, lignes[i].avance); lignes[i].fini(); }
+      catch (e) { lignes[i].echec(e.message); echecs.push({ fichier: fichiers[i], erreur: e.message }); }
+    }
+    return echecs;
+  }
+
+  async function envoyer() {
+    if (etat.envoi) return;
+    etat.essai = true;
+    var m = manques(); afficherErreurs(m);
+    if (Object.keys(m).some(function (k) { return m[k]; })) { rendre(); $("alerte").scrollIntoView({ block: "center" }); return; }
+    etat.envoi = true; rendre(); $("alerte").hidden = true;
+    if (!etat.cle) etat.cle = ApiV2.nouvelleCle();   // conservée : une nouvelle tentative ne crée pas de doublon
+    try {
+      $("etat").textContent = "Enregistrement de la demande… (jusqu'à une minute, davantage avec des fichiers : ne fermez pas la fenêtre)";
+      var nom = val("demandeur"), email = val("email");
+      etat.depot = await ApiV2.deposer(etat.cle, "classique", { demandeur: nom, email: email }, contenu());
+      etat.echecs = etat.fichiers.length && !etat.depot.deja ? await envoyerFichiers(etat.fichiers) : [];
+      var muet = etat.admin && $("admin-muet").checked;
+      if (!muet) $("etat").textContent = "Envoi de l'accusé de réception…";
+      var c = muet ? { ok: true, muet: true } : etat.depot.deja ? { ok: true } : await ApiV2.courriel({ action: "depot", token: etat.depot.token, email: email, nom: nom });
+      if (!etat.depot.deja) await ApiV2.contactRobot(etat.depot.token, email, nom);
+      confirmer(c, email);
+    } catch (e) {
+      $("alerte").textContent = "L'envoi n'a pas pu être confirmé (" + e.message + "). Vérifiez votre boîte mail : si vous avez reçu l'accusé de réception, votre demande est bien enregistrée et il est inutile de la renvoyer. Sinon, réessayez : votre saisie est conservée et aucun doublon ne sera créé.";
+      $("alerte").hidden = false; $("etat").textContent = "";
+    } finally { etat.envoi = false; rendre(); }
+  }
+
+  function confirmer(c, email) {
+    var base = location.href.replace(/[^\/]*([?#].*)?$/, "");
+    $("conf-titre").textContent = val("titre");
+    $("conf-ref").textContent = etat.depot.ref;
+    afficherDocs();
+    $("conf-courriel").textContent = c && c.muet
+      ? "Saisie administrateur : aucun courriel n'a été envoyé (ni accusé de réception au formateur, ni notification)."
+      : c && c.ok ? "Un courriel de confirmation vient de partir à " + email + ", avec le lien qui vous permettra de suivre puis de valider la vidéo."
+      : "L'accusé de réception n'a pas pu être envoyé. Votre demande est bien enregistrée : conservez le lien ci-dessous.";
+    $("conf-lien").value = base + "suivi.html?suivi=" + etat.depot.token;
+    afficherEchecs();
+    if (etat.admin) { $("conf-admin").hidden = false; $("conf-admin").href = window.CONFIG_V2.admin + "&demande=" + encodeURIComponent(etat.depot.id); }
+    $("vue-formulaire").hidden = true; $("vue-confirmation").hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function afficherDocs() {
+    var n = etat.fichiers.length - etat.echecs.length;
+    $("conf-docs").textContent = n <= 0 ? "aucun visuel joint" : (n === 1 ? "1 visuel joint" : n + " visuels joints");
+  }
+  function afficherEchecs() {
+    var e = etat.echecs;
+    $("conf-echecs").hidden = e.length === 0; $("reessayer").hidden = e.length === 0;
+    $("conf-echecs").textContent = e.length ? "Fichier" + (e.length > 1 ? "s" : "") + " non transmis : " + e.map(function (x) { return x.fichier.name + " (" + x.erreur + ")"; }).join(" · ") + ". Vous pouvez réessayer pendant 2 heures." : "";
+  }
+  $("reessayer").addEventListener("click", async function () {
+    $("reessayer").disabled = true; var ok = [];
+    for (var i = 0; i < etat.echecs.length; i++) {
+      try { await ApiV2.envoyerFichier(etat.depot.id, etat.depot.token, etat.echecs[i].fichier, 10 + i); ok.push(i); } catch (err) { etat.echecs[i].erreur = err.message; }
+    }
+    etat.echecs = etat.echecs.filter(function (_, i) { return ok.indexOf(i) < 0; });
+    afficherDocs(); afficherEchecs(); $("reessayer").disabled = false;
+  });
+  $("copier-lien").addEventListener("click", async function () {
+    try { await navigator.clipboard.writeText($("conf-lien").value); $("copier-lien").textContent = "Copié"; } catch (e) { $("conf-lien").select(); }
+  });
+
+  function reinitialiser() {
+    ["titre", "publicVise", "script", "precisions", "texte-import", "texte-coller"].forEach(function (k) { $(k).value = ""; });
+    $("duree").value = "2 min"; $("urgence").value = "Normal"; $("nbAvatars").value = "1";
+    etat = { avatars: ["", "", "", "", ""], storyboard: SB_VIDE(), fichiers: [], essai: false, envoi: false, cle: "", depot: null, echecs: [], admin: etat.admin };
+    ["demandeur", "email", "titre", "script"].forEach(function (k) { $("err-" + k).hidden = true; $(k).classList.remove("invalide"); });
+    ["err-fichiers", "alerte", "progression"].forEach(function (k) { $(k).hidden = true; });
+    $("msg-import").textContent = ""; $("copier-lien").textContent = "Copier";
+    $("vue-confirmation").hidden = true; $("vue-formulaire").hidden = false;
+    rendreAvatars(); rendrePlans(); rendre(); window.scrollTo(0, 0);
+  }
+
+  /* Réponse de l'IA collée (gabarit TITRE:, PUBLIC:, SCRIPT:…) : les champs reconnus sont préremplis */
+  function bascule(bouton, zone, libelleOuvert, libelleFerme) {
+    var ouvrir = $(zone).hidden; $(zone).hidden = !ouvrir;
+    $(bouton).setAttribute("aria-expanded", ouvrir ? "true" : "false");
+    if (libelleOuvert) $(bouton).textContent = ouvrir ? libelleOuvert : libelleFerme;
+  }
+  $("ouvrir-import").addEventListener("click", function () { bascule("ouvrir-import", "zone-import", "Fermer la zone de collage", "Copier-coller la réponse de l'IA"); $("msg-import").textContent = ""; });
+  $("vider-import").addEventListener("click", function () { $("texte-import").value = ""; $("msg-import").textContent = ""; });
+  $("appliquer-import").addEventListener("click", function () {
+    var msg = $("msg-import");
+    if (!val("texte-import")) { msg.className = "msg-ko"; msg.textContent = "Collez d'abord la réponse de l'IA."; return; }
+    var r = StudioImport.analyser($("texte-import").value);
+    if (!r) { msg.className = "msg-ko"; msg.textContent = "Aucune rubrique reconnue. Le bloc doit contenir les étiquettes du gabarit (TITRE:, PUBLIC:, SCRIPT:…)."; return; }
+    Object.keys(r.champs).forEach(function (k) { if ($(k)) $(k).value = r.champs[k]; });
+    if (r.avatars) r.avatars.forEach(function (n, i) { if (n) etat.avatars[i] = n; });   // seuls les rangs nommés sont remplacés
+    if (r.storyboard) etat.storyboard = r.storyboard;
+    rendreAvatars(); rendrePlans(); rendre();
+    msg.className = "msg-ok"; msg.textContent = "Rempli : " + r.rubriques.join(", ") + ". Relisez avant d'envoyer.";
+  });
+
+  $("ouvrir-aide").addEventListener("click", function () { bascule("ouvrir-aide", "aide-sb"); });
+  $("fermer-aide").addEventListener("click", function () { $("aide-sb").hidden = true; $("ouvrir-aide").setAttribute("aria-expanded", "false"); });
+  $("ouvrir-coller").addEventListener("click", function () { bascule("ouvrir-coller", "zone-coller", "Fermer la zone de collage", "Coller un tableau"); });
+  $("importer-coller").addEventListener("click", function () {
+    var rows = StudioImport.lignesCollees($("texte-coller").value);
+    if (!rows) return;
+    etat.storyboard = rows.length ? rows : SB_VIDE();
+    $("texte-coller").value = ""; $("zone-coller").hidden = true; $("ouvrir-coller").textContent = "Coller un tableau"; $("ouvrir-coller").setAttribute("aria-expanded", "false");
+    rendrePlans();
+  });
+  $("ajouter-plan").addEventListener("click", function () { etat.storyboard.push({ plan: String(etat.storyboard.length + 1), schema: "", presence: "Schéma + Avatar" }); rendrePlans(); });
+  $("nbAvatars").addEventListener("change", rendreAvatars);
+
+  $("fichier").addEventListener("change", function (e) { ajouter(e.target.files); e.target.value = ""; });
+  var depot = $("depot");
+  ["dragenter", "dragover"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.add("survol"); }); });
+  ["dragleave", "drop"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.remove("survol"); }); });
+  depot.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) ajouter(e.dataTransfer.files); });
+  ["demandeur", "email", "titre", "script"].forEach(function (id) { $(id).addEventListener("input", rendre); });
+  $("envoyer").addEventListener("click", envoyer);
+  $("nouvelle").addEventListener("click", reinitialiser);
+
+  /* Intégration dans Moodle (iframe) : hauteur transmise à la page hôte ({ type: "synthesia-hauteur", hauteur }, comme le v2) */
+  if (window.parent !== window) {
+    var derniere = 0;
+    var signaler = function () {
+      var hauteur = Math.ceil(document.querySelector(".page").getBoundingClientRect().height) + 48;
+      if (Math.abs(hauteur - derniere) > 4) { derniere = hauteur; try { parent.postMessage({ type: "synthesia-hauteur", hauteur: hauteur }, "*"); } catch (e) {} }
+    };
+    try { new ResizeObserver(signaler).observe(document.querySelector(".page")); } catch (e) { setInterval(signaler, 500); }
+    signaler();
+  }
+
+  /* Saisie administrateur (studio.html?admin, ouvert depuis l'onglet Synthesia) : session du chargé de communication */
+  if (/[?&]admin\b/.test(location.search)) {
+    ApiV2.sessionAdmin().then(function (ok) {
+      etat.admin = ok === true; $("admin-bandeau").hidden = !etat.admin; $("admin-absent").hidden = !!etat.admin;
+    }).catch(function () { etat.admin = false; $("admin-absent").hidden = false; });
+  }
+
+  rendreAvatars(); rendrePlans(); rendre();
+})();
+</script>
+</body>
+</html>
