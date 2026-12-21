@@ -1389,7 +1389,9 @@
     citation: ['Témoignage', true, 'Une ou deux phrases, à la première personne.'], auteur: ['Auteur du témoignage', true, 'Prénom Nom, fonction'],
     edito: ['Édito (page 2 du catalogue)', true, 'Le mot du directeur ou de la directrice, en quelques phrases.'],
     inscription: ['S’inscrire (infos pratiques)', true], financement: ['Financer sa formation (infos pratiques)', true], accessibilite: ['Accessibilité et handicap (infos pratiques)', true],
-    contact: ['Coordonnées', true], site: ['Site web', false] };
+    contact: ['Coordonnées', true], site: ['Site web', false], annee: ['Année', false, '2027'] };
+  /* Libellés propres à la carte de vœux (mêmes champs, autre rôle) */
+  const CHAMPS_VOEUX = { titre: 'Formule (Meilleurs vœux, Bonne année…)', texte: 'Message de vœux', sousTitre: 'Signature ou phrase de fin', citation: 'Citation', auteur: 'Auteur de la citation', accroche: 'Accroche manuscrite' };
   /* Contenus qui ouvrent des mises en page dédiées (chiffres clés, programme, témoignage, date) */
   const contenuDe = (p) => {
     const r = ['chiffres', 'programme', 'citation', 'date'].filter(k => texteBrut((p && p[k]) || '').trim()), tb = (k) => texteBrut((p && p[k]) || '').trim();
@@ -1513,12 +1515,13 @@
     p.append(el('h2', {}, 'Contenu'));
     const tf = G.FORMATS[d.format].type, exclus = new Set(d.generation && tf === 'fiche' ? GEN.CHAMPS_FICHE : []);
     if (d.generation && tf === 'fiche') p.append(...panneauFiche(d));
+    if (d.generation && tf === 'voeux') p.append(champCase('Verso pour un mot manuscrit (coordonnées en pied)', !!d.params.voeuxVerso, (on) => { memoriser(); recomposer({ voeuxVerso: on }); toutRendre(); }));
     // champs « structurels » : listes (chiffres, programme) et date découpée ; leur saisie recompose la page
     const structurel = (ch) => !!d.generation && d.pages.some(pg => pg.elements.some(e => e.gen && (e.liste === ch || e.derive === ch)));
     const champs = Object.keys(CHAMPS).filter(ch => !exclus.has(ch) && (elementsDuChamp(ch).some(e => e.type === 'texte') || structurel(ch) || (ch === 'contact' && piedPossible(d))));
     const actuel = d.generation ? recolter(d) : (d.params || {});
     for (const ch of champs) {
-      const els = elementsDuChamp(ch).filter(e => e.type === 'texte'), [lib, multi, aide] = CHAMPS[ch], st = structurel(ch);
+      const els = elementsDuChamp(ch).filter(e => e.type === 'texte'), [lib0, multi, aide] = CHAMPS[ch], st = structurel(ch), lib = (tf === 'voeux' && CHAMPS_VOEUX[ch]) || lib0;
       const i = el(multi ? 'textarea' : 'input', multi ? { rows: ch === 'texte' || st ? 4 : 3 } : { type: 'text' });
       i.value = texteBrut(st ? (actuel[ch] || '') : els[0] ? (els[0].exemple ? '' : sansEnveloppe(els[0])) : (d.params.contactHtml || ''));
       if (aide) i.placeholder = aide;
@@ -1575,7 +1578,7 @@
         el('div', { class: 'puces' }, Object.entries(options).map(([k, o]) => el('button', { class: 'puce' + (k === courant ? ' actif' : ''), title: o.description || '', onclick: () => cb(k) }, pastille ? pastille(o) : null, o.nom))));
       const S = GEN.schemaDe(v), hors = horsCharte() || !!S.hc;
       const duo = (o) => el('i', { class: 'duo', style: { background: hex(o.A), borderColor: hex(o.P) } });
-      const charte = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => !o.hc)), dehors = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => o.hc && !o.libre));
+      const voeux = G.FORMATS[d.format].type === 'voeux', charte = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => !o.hc && (voeux || !o.voeux))), dehors = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => o.hc && !o.libre));
       const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
       p.append(
         el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
@@ -1592,7 +1595,7 @@
             el('span', { class: 'note' }, v.schema === 'libre' ? 'Les textes et l’accent sont ajustés pour rester lisibles.' : 'Choisissez une teinte : l’outil en déduit un jeu lisible.')),
           el('p', { class: 'note avert-hc' }, 'Hors charte : à réserver aux supports qui le justifient (partenaire, événement). Le bloc-marque, les logos, les marges et les contrastes restent contrôlés.')) : null,
         el('button', { class: 'btn', onclick: () => regenerer(Object.assign({}, v, { inv: !v.inv })) }, '⇄ Inverser photo et texte'),
-        G.FORMATS[d.format].type === 'catalogue' ? null : champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k, f]) => k !== d.format && f.type !== 'catalogue').map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
+        G.FORMATS[d.format].type === 'catalogue' ? null : champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k, f]) => k !== d.format && f.type !== 'catalogue' && f.type !== 'voeux').map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     } else {
       p.append(el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
@@ -1806,7 +1809,7 @@
     recomposer(); return true;
   }
   /* Le visuel porte-t-il des coordonnées en pied ? (ni les bannières ni la mise en page « Portrait ») */
-  const piedPossible = (d) => !!d.generation && (G.FORMATS[d.format].type !== 'simple' || (GEN.familleDe(d.format) !== 'banniere' && d.generation.layout !== 'portrait'));
+  const piedPossible = (d) => !!d.generation && G.FORMATS[d.format].type !== 'voeux' && (G.FORMATS[d.format].type !== 'simple' || (GEN.familleDe(d.format) !== 'banniere' && d.generation.layout !== 'portrait'));
 
   /* ----- Logos partenaires : liste, ordre, niveau, mention ----- */
   const MENTIONS = ['', 'Avec le soutien de', 'En partenariat avec', 'Nos partenaires', 'Financé par', 'Cofinancé par'];
@@ -2618,17 +2621,26 @@
   };
   const NOTE_PAGE_LIVRET = { chiffres: 'Les chiffres viennent de la rubrique « Chiffres clés » plus bas.', programme: 'Le déroulé vient de la rubrique « Programme » plus bas.', temoignage: 'La citation vient de la rubrique « Témoignage » plus bas.', 'texte-photo': 'La photo se choisit à l’étape suivante ou sur la page.', photos: 'Les photos se changent ensuite sur la page (double-clic).' };
   const TYPES_LONGS = ['livret', 'catalogue', 'fiche', 'depliant'];
+  /* Messages de vœux par dispositif : celui du GIP reprend les cartes 2025 et 2026 */
+  const VOEUX_MESSAGES = {
+    gip: 'Le *GIP FCIP* et la *DRAFPIC* de Reims vous souhaitent *leurs meilleurs vœux* à l’occasion de cette nouvelle année.',
+    cfa: 'Le *CFA académique* de Reims vous souhaite *ses meilleurs vœux* à l’occasion de cette nouvelle année.',
+    dava: 'Le *DAVA* de l’académie de Reims vous souhaite *ses meilleurs vœux* à l’occasion de cette nouvelle année.',
+    cafoc: 'Le *CAFOC* de l’académie de Reims vous souhaite *ses meilleurs vœux* à l’occasion de cette nouvelle année.',
+    dabm: 'Le *DABM* du GIP FCIP vous souhaite *ses meilleurs vœux* à l’occasion de cette nouvelle année.',
+    pei: 'Le *pôle Europe et international* du GIP FCIP vous souhaite *ses meilleurs vœux* à l’occasion de cette nouvelle année.'
+  };
   function assistant(depart) {
     terminerEdition();
     const d = etat.doc, ex0 = EXEMPLES[d ? d.dispositif : 'gip'] || EXEMPLES.gip, an = new Date().getFullYear();
     const w = { mode: depart === 'unique' ? 'unique' : null, etape: 0, format: 'affiche-A3', usage: 'dispositif', dispositif: d ? d.dispositif : 'gip', blocMarque: BLOC_RF,
       titre: ex0.titre, sousTitre: ex0.sousTitre, accroche: 'Des solutions pour votre avenir', texte: ex0.texte, date: '', public: 'Apprentis · Entreprises · Lycées',
       lieu: '', chiffres: ex0.chiffres || '', programme: '', citation: '', auteur: '', etapes: '', publics: '', secteurs: '', edito: '', inscription: '', financement: '', accessibilite: '',
-      livretPages: 8, livretPlan: null, livretContenus: [], F: {}, ficheRV: null, formations: [{}, {}],
+      livretPages: 8, livretPlan: null, livretContenus: [], F: {}, ficheRV: null, formations: [{}, {}], annee: '', voeuxVerso: false,
       contact: null, site: null, qr: null, photo: null, partenaires: [], partenairesMention: '', partenairesAlign: 'charte', partenairesPage: null, images: (d && d.images ? d.images.slice() : []), graine: Date.now() % 100000, docs: null, choix: 0, touche: {} };
     const NOMS = { support: 'Support', objet: 'Objet', identite: 'Identité', contenu: 'Contenu', image: 'Image', propositions: 'Propositions' };
     const fw = () => G.FORMATS[w.format], typ = () => fw().type;
-    const etapes = () => ['support', ...(['fiche', 'catalogue'].includes(typ()) ? [] : ['objet']), 'identite', 'contenu', 'image', 'propositions'];
+    const etapes = () => ['support', ...(['fiche', 'catalogue', 'voeux'].includes(typ()) ? [] : ['objet']), 'identite', 'contenu', 'image', 'propositions'];
     const etapeId = () => etapes()[Math.min(w.etape, etapes().length - 1)];
     const corps = el('div', { class: 'assistant' });
     const disp = () => G.DISPOSITIFS[w.dispositif] || G.DISPOSITIFS.gip;
@@ -2641,7 +2653,8 @@
         contact: w.contact ?? disp().contact, site: w.site ?? disp().site, qr: w.qr ?? disp().qr,
         partenaires: w.partenaires, partenairesMention: w.partenairesMention, partenairesAlign: w.partenairesAlign, partenairesPage: w.partenairesPage,
         photo: w.photo || { photo: GEN.photoParDefaut(w.dispositif, w.graine), detouree: true } };
-      for (const k of ['titre', 'sousTitre', 'accroche', 'texte', 'date', 'public', 'lieu', 'chiffres', 'programme', 'citation', 'auteur', 'etapes', 'publics', 'secteurs', 'edito', 'inscription', 'financement', 'accessibilite']) p[k] = versHtml(w[k] || '');
+      for (const k of ['titre', 'sousTitre', 'accroche', 'texte', 'date', 'public', 'lieu', 'chiffres', 'programme', 'citation', 'auteur', 'etapes', 'publics', 'secteurs', 'edito', 'inscription', 'financement', 'accessibilite', 'annee']) p[k] = versHtml(w[k] || '');
+      if (typ() === 'voeux') { p.voeuxVerso = !!w.voeuxVerso; for (const k of ['date', 'lieu', 'public', 'chiffres', 'programme', 'etapes']) p[k] = ''; }
       if (typ() === 'livret') {
         p.livretPlan = planL(); p.livretContenus = planL().map((t, i) => html(w.livretContenus[i]));
         for (const C of p.livretContenus) if (C.signature) { const [a, ...r] = C.signature.split('<br>'); C.signature = a + (r.length ? '<br><span data-g="400">' + r.join('<br>') + '</span>' : ''); }   // fonction en graisse normale, comme l'exemple
@@ -2668,6 +2681,14 @@
     const genererDocs = () => {
       const p = params(), vs = GEN.proposer(6, w.graine, [], { hors: horsCharte(), format: w.format, contenu: contenuDe(p) });
       w.docs = vs.map(v => docGenere(w.format, JSON.parse(JSON.stringify(p)), v, w.images)); w.choix = Math.min(w.choix, w.docs.length - 1);
+    };
+    /* Carte de vœux : textes de départ tirés des cartes 2024 à 2026 (les champs déjà saisis sont gardés) */
+    const appliquerVoeux = () => {
+      const an2 = String(new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0));
+      const v = { titre: 'Meilleurs vœux', annee: an2, accroche: '', sousTitre: '', texte: VOEUX_MESSAGES[w.dispositif] || VOEUX_MESSAGES.gip,
+        citation: 'La grandeur d’un métier est peut-être, avant tout, d’unir des hommes : il n’est qu’un luxe véritable, et c’est celui des relations humaines.', auteur: 'Antoine de Saint-Exupéry' };
+      w.docs = null;
+      for (const k of CLES_USAGE.concat('annee')) if (!w.touche[k]) w[k] = v[k] ?? '';
     };
     const appliquerUsage = (id) => {
       const u = USAGES.find(x => x.id === id) || USAGES[0], v = u.f(EXEMPLES[w.dispositif] || EXEMPLES.gip);
@@ -2744,6 +2765,18 @@
       if (t === 'rv') return el('div', { class: 'deux-colonnes' },
         el('div', {}, groupe('Recto', message(), dateLieu())),
         el('div', {}, groupe('Verso', el('p', { class: 'note' }, 'Remplissez ce qui sert votre message : chaque contenu ouvre des mises en page de verso.'), etapesC(), chiffres(3), programme(), temoignage()), groupe('Coordonnées', coordonnees())));
+      if (t === 'voeux') return el('div', { class: 'deux-colonnes' },
+        el('div', {}, groupe('Vos vœux',
+          el('p', { class: 'note' }, 'Format de vos cartes 2024 à 2026 : 210 × 100 mm, en-tête blanc avec le bloc-marque et le logo, bande visuelle dessous. Un champ vide n’est pas imprimé. *Mots en gras* entre astérisques.'),
+          champ('titre', 'Formule', 'Meilleurs vœux, Bonne année, Belle année… Courte : elle s’affiche en grand.', false, 30),
+          champ('annee', 'Année', 'Affichée en grand, en or ou en couleur selon la mise en page.', false, 6),
+          champ('texte', 'Message de vœux', 'Qui souhaite, à qui. Deux phrases au plus.', true, 200),
+          champ('sousTitre', 'Signature ou phrase de fin (facultatif)', 'Exemple : « Avec le GIP FCIP et le CFA académique, à vous de tracer l’avenir. »', false, 90),
+          champ('accroche', 'Accroche manuscrite (facultatif)', 'Phrase d’ambiance en écriture manuscrite, reprise par certaines mises en page.', false, 40))),
+        el('div', {}, groupe('Citation (facultatif)', el('p', { class: 'note' }, 'Reprise par les mises en page « Colonne », « Nuit étoilée » et « Sommet ». Vérifiez le texte exact et l’auteur.'),
+          champ('citation', 'Citation', 'Sans guillemets : ils sont ajoutés.', true, 200), champ('auteur', 'Auteur', '', false, 50)),
+          groupe('Impression', (() => { const c = champCase('Verso pour un mot manuscrit, coordonnées en pied', !!w.voeuxVerso, (on) => { w.voeuxVerso = on; w.docs = null; }); return c; })(),
+            plus('Coordonnées (verso et mise en page « Nuit étoilée »)', false, coordonnees()))));
       if (id === 'carton-DL') return el('div', { class: 'deux-colonnes' },
         el('div', {}, groupe('L’invitation', message({ texte: 'Texte de l’invitation', aideTexte: 'Qui invite, à quoi, pourquoi. Deux phrases au plus.', maxTexte: 180 }), dateLieu(), programme())),
         el('div', {}, groupe('Coordonnées et réponse', coordonnees())));
@@ -2767,7 +2800,7 @@
         const groupes = {};
         for (const [k, f] of Object.entries(G.FORMATS)) (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push({ id: k, nom: f.court || f.nom, detail: f.detail, visuel: pictoFormat(f) });
         return el('div', {}, el('h4', { id: 'q-support' }, 'Quel support voulez-vous créer ?'),
-          Object.entries(groupes).flatMap(([g, L]) => [el('h5', { class: 'groupe-formats' }, g), cartes(L, w.format, v => { w.format = v; w.docs = null; if (!['fiche', 'catalogue'].includes(typ())) appliquerUsage(w.usage); }, 'formats')]),
+          Object.entries(groupes).flatMap(([g, L]) => [el('h5', { class: 'groupe-formats' }, g), cartes(L, w.format, v => { const avant = w.usage; w.format = v; w.docs = null; if (typ() === 'voeux') { w.usage = 'voeux'; appliquerVoeux(); } else if (!['fiche', 'catalogue'].includes(typ())) appliquerUsage(avant === 'voeux' ? 'dispositif' : w.usage); }, 'formats')]),
           el('p', { class: 'note' }, TYPES_LONGS.includes(typ()) ? 'Ce support compte plusieurs pages ou rubriques : l’étape « Contenu » vous demandera davantage d’informations, page par page.' : 'Les fonds perdus (5 mm) et la zone de sécurité sont gérés automatiquement pour les imprimés. Un visuel créé pourra ensuite être décliné dans un autre format.'));
       }
       if (id === 'objet') return el('div', {}, el('h4', {}, 'À quoi va servir ce support ?'),
@@ -2775,7 +2808,7 @@
         cartes(USAGES.map(u => ({ id: u.id, nom: u.nom, detail: u.detail, visuel: el('span', { class: 'picto-usage', 'aria-hidden': 'true' }, u.picto) })), w.usage, appliquerUsage, 'usages'));
       if (id === 'identite') return el('div', {}, el('h4', {}, 'Pour quel dispositif ?'),
         cartes(Object.entries(G.DISPOSITIFS).map(([k, v]) => ({ id: k, nom: v.nom, visuel: el('img', { class: 'apercu-logo', src: A.logos[v.logo], alt: '' }) })), w.dispositif, v => {
-          w.dispositif = v; w.docs = null; if (!['fiche', 'catalogue'].includes(typ()) && (w.usage === 'dispositif' || w.usage === 'libre' || w.usage === 'chiffres')) appliquerUsage(w.usage); if (!w.touche.photo) w.photo = null; for (const k of ['contact', 'site', 'qr']) if (!w.touche[k]) w[k] = null; }),
+          w.dispositif = v; w.docs = null; if (typ() === 'voeux') appliquerVoeux(); else if (!['fiche', 'catalogue'].includes(typ()) && (w.usage === 'dispositif' || w.usage === 'libre' || w.usage === 'chiffres')) appliquerUsage(w.usage); if (!w.touche.photo) w.photo = null; for (const k of ['contact', 'site', 'qr']) if (!w.touche[k]) w[k] = null; }),
         el('p', { class: 'note' }, 'Le GIP FCIP et ses services signent avec le bloc-marque « République Française » (les blocs « Académie de Reims » et « Région académique » sont réservés au rectorat). Il est placé en haut à gauche, sur fond blanc, avec sa zone de protection. Le logo du dispositif est utilisé en couleur, sur fond blanc, et ne dépasse jamais le bloc-marque en hauteur.'),
         el('h4', {}, 'Des logos partenaires ? (facultatif)'), ...blocPartenaires(w, { format: w.format, avant: () => {}, apres: () => { w.docs = null; rendre(); } }));
       if (id === 'contenu') { const c = contenu(); setTimeout(majRV, 0); return c; }
@@ -2787,7 +2820,7 @@
         zone.addEventListener('dragleave', () => zone.classList.remove('survol'));
         zone.addEventListener('drop', async (ev) => { ev.preventDefault(); zone.classList.remove('survol'); const file = [...ev.dataTransfer.files].find(f => /^image\//.test(f.type)); if (!file) return;
           try { const p = ajouterImageProjet(await lireImage(file), w.images); w.photo = { photo: p.id, detouree: p.detouree }; w.touche.photo = true; w.docs = null; rendre(); } catch (err) { toast('Cette image n’a pas pu être lue.'); } });
-        return el('div', {}, el('h4', {}, typ() === 'fiche' ? 'Quelle image ? (utilisée par la mise en page « Photo »)' : 'Quelle image ?'), zone,
+        return el('div', {}, el('h4', {}, typ() === 'fiche' ? 'Quelle image ? (utilisée par la mise en page « Photo »)' : typ() === 'voeux' ? 'Quelle image ? (utilisée par les mises en page « Photo » et « Souvenirs »)' : 'Quelle image ?'), zone,
           grillePhotos((p, cle) => { w.photo = { photo: cle, detouree: p.detouree !== false }; w.touche.photo = true; w.docs = null; rendre(); }, w.images, courant, (info) => ajouterImageProjet(info, w.images)));
       }
       if (!w.docs) genererDocs();
@@ -3262,7 +3295,8 @@
     if (!marge) ajout('ok', `Textes et logos dans la zone de sécurité (${m} mm).`);
     if (!perdus) ajout('ok', `Aplats prolongés dans les fonds perdus (${d.fondsPerdus} mm).`);
     if (f.pli && !pli) ajout('ok', 'Aucun texte sur le pli.');
-    if (horsVoulu) ajout('info', `Couleurs hors charte choisies volontairement (jeu « ${GEN.schemaDe(d.generation).nom} »). Pour revenir à la palette du GIP : Style › Couleurs de la charte.`);
+    if (horsVoulu && GEN.schemaDe(d.generation).or) ajout('info', `Or des cartes de vœux (jeu « ${GEN.schemaDe(d.generation).nom} ») : hors palette du GIP, repris de vos cartes 2025 et 2026. Pour l’impression, demandez à l’imprimeur un or en quadrichromie ou une dorure.`);
+    else if (horsVoulu) ajout('info', `Couleurs hors charte choisies volontairement (jeu « ${GEN.schemaDe(d.generation).nom} »). Pour revenir à la palette du GIP : Style › Couleurs de la charte.`);
     else if (!couleursHors) ajout('ok', 'Couleurs conformes à la palette.');
     if (!typo) ajout('ok', 'Typographie : aucune règle DELCOM enfreinte détectée.');
     if (!contrastes) ajout('ok', 'Contrastes de lecture suffisants (mesurés sur le fond réel).');
@@ -3839,7 +3873,7 @@
       const nom = el('input', { type: 'text', class: 'nom-projet' }); nom.value = P.nom;
       nom.addEventListener('change', () => { P.nom = nom.value.trim() || 'Projet'; P.fiche.nom = P.nom; toutRendre(); });
       const S = GEN.SCHEMAS, jeux = Object.keys(S).filter(k => !S[k].libre && (horsCharte() || !S[k].hc || k === P.variante.schema));
-      const ajout = el('select', { class: 'ajout-support' }, el('option', { value: '' }, '＋ Ajouter un support…'), Object.entries(G.FORMATS).filter(([, f]) => f.type !== 'catalogue').map(([k, f]) => el('option', { value: k }, f.court || f.nom)));
+      const ajout = el('select', { class: 'ajout-support' }, el('option', { value: '' }, '＋ Ajouter un support…'), Object.entries(G.FORMATS).filter(([, f]) => f.type !== 'catalogue' && f.type !== 'voeux').map(([k, f]) => el('option', { value: k }, f.court || f.nom)));
       ajout.onchange = () => { if (!ajout.value) return; const s = ajouterSupport(P, ajout.value); maj(); toast(`Support ajouté : ${nomSupport(s)}.`); };
       const etatExport = el('span', { class: 'note' }, '');
       const lot = (q) => async (ev) => { const b = ev.target.closest('button'); b.disabled = true;
@@ -3999,7 +4033,7 @@
         el('div', {}, el('h4', {}, 'Logos partenaires (facultatif)'), ...blocPartenaires(w, { format: 'affiche-A3', avant: () => {}, apres: () => { ui.lot = null; rendre(); } })));
       if (e === 'Supports') {
         const groupes = {}, deja = P0 ? P0.supports.map(s => s.format) : [], rec = conseilles();
-        for (const [id, f] of Object.entries(G.FORMATS)) if (f.type !== 'catalogue') (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push([id, f]);   // un catalogue réunit plusieurs formations : il se crée seul
+        for (const [id, f] of Object.entries(G.FORMATS)) if (f.type !== 'catalogue' && f.type !== 'voeux') (groupes[f.groupe || 'Imprimés'] = groupes[f.groupe || 'Imprimés'] || []).push([id, f]);   // un catalogue réunit plusieurs formations : il se crée seul
         const F = JSON.parse(JSON.stringify(w));
         const carte = ([id, f]) => { const pris = deja.includes(id), on = ui.formats.has(id), C = candidatsDe(id, F);
           return el('button', { class: 'carte' + (on ? ' actif' : '') + (pris ? ' pris' : ''), title: 'Mises en page possibles avec cette fiche : ' + C.map(k => GEN.LAYOUTS[k].nom).join(', '), onclick: () => { if (on) ui.formats.delete(id); else ui.formats.add(id); ui.touche.formats = true; ui.lot = null; rendre(); } },
