@@ -358,6 +358,16 @@ async function quotidien() {
   return bilan;
 }
 
+// Entretien et création de clé : réservés à la tâche pg_cron, qui envoie la clé rangée dans le Vault (x-cle-entretien)
+async function exigerCleEntretien(req: Request) {
+  const recue = req.headers.get("x-cle-entretien") || "";
+  const attendue = await rpc("sy_srv_cle_entretien");
+  if (!attendue || recue.length !== attendue.length) throw new Refus("non autorisé", 401);
+  let ecart = 0;
+  for (let i = 0; i < recue.length; i++) ecart |= recue.charCodeAt(i) ^ attendue.charCodeAt(i);
+  if (ecart) throw new Refus("non autorisé", 401);
+}
+
 // ── Point d'entrée ──
 Deno.serve(async (req) => {
   const origine = req.headers.get("origin") || "";
@@ -376,8 +386,8 @@ Deno.serve(async (req) => {
     if (c.action === "depot") r = await depot(c);
     else if (c.action === "formateur") r = await formateur(c);
     else if (c.action === "admin") r = await admin(c, req);
-    else if (c.action === "quotidien") r = await quotidien();
-    else if (c.action === "cle") r = await creerCle();
+    else if (c.action === "quotidien") { await exigerCleEntretien(req); r = await quotidien(); }
+    else if (c.action === "cle") { await exigerCleEntretien(req); r = await creerCle(); }
     else throw new Refus("action inconnue");
     return Response.json(r, { headers: cors });
   } catch (e) {
