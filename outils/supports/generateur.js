@@ -61,6 +61,9 @@
   }
   const HORS_CHARTE = { emeraude: ['Émeraude', '#0F6B5C'], petrole: ['Pétrole', '#00626B'], violet: ['Violet', '#5B2A86'], bordeaux: ['Bordeaux', '#8C1D40'], anthracite: ['Anthracite', '#2B2F36'], soleil: ['Soleil', '#F5B700', 'bleu'] };
   for (const [k, [nom, base, acc]] of Object.entries(HORS_CHARTE)) SCHEMAS[k] = schemaLibre(base, acc, nom);
+  /* Jeux propres aux cartes de vœux : l'or des cartes 2025 et 2026 de Loïs (hors palette du GIP, proposé seulement pour ce support) */
+  SCHEMAS['or-nuit'] = { nom: 'Bleu nuit et or', voeux: true, or: true, P: 'bleu-nuit', P2: 'bleu', D: 'bleu-nuit', A: '#D4B25A', pale: 'bleu-pale', T: 'blanc', TA: 'bleu-nuit', TAg: 'bleu-nuit', M: '#F2DE94', MD: '#F2DE94', E: 'bleu-nuit', or3: '#BF9A45' };
+  SCHEMAS['or-bleu'] = { nom: 'Bleu et or', voeux: true, or: true, P: 'bleu', P2: 'bleu-nuit', D: 'bleu-nuit', A: '#D4B25A', pale: 'bleu-pale', T: 'blanc', TA: 'bleu-nuit', TAg: 'bleu-nuit', M: '#F2DE94', MD: '#F2DE94', E: 'bleu', or3: '#BF9A45' };
   SCHEMAS.libre = Object.assign(schemaLibre('#0F6B5C'), { nom: 'Couleur libre', libre: true });
   const schemaDe = (v) => (v && v.schema === 'libre' ? Object.assign(schemaLibre(v.base), { libre: true }) : SCHEMAS[v && v.schema] || SCHEMAS.bleu);
   /* Couleurs (hors palette) utilisées par une variante : pour les signaler une seule fois dans les contrôles */
@@ -142,11 +145,30 @@
     'b-date': { f: 'banniere', nom: 'Date', description: 'Sans photo : date en carte de calendrier et titre sur aplat coloré.', sansPhoto: true, besoin: 'date' },
     'b-chiffre': { f: 'banniere', nom: 'Grand chiffre', description: 'Sans photo : un grand chiffre, sa légende et le titre sur aplat coloré.', sansPhoto: true, besoin: 'chiffres' },
     'b-diagonale': { f: 'banniere', nom: 'Diagonale', description: 'Logos sur blanc, aplat coloré coupé en biais, photo à droite.' },
-    'b-cercle': { f: 'banniere', nom: 'Cercle', description: 'Fond blanc, titre en couleur, photo dans un grand disque coloré.' }
+    'b-cercle': { f: 'banniere', nom: 'Cercle', description: 'Fond blanc, titre en couleur, photo dans un grand disque coloré.' },
+    /* Cartes de vœux (210 × 100 mm) : les cinq premières reprennent les cartes 2024 à 2026, les autres des mises en page courantes */
+    'v-millesime': { f: 'voeux', nom: 'Millésime', description: 'Message à gauche, grande année dorée à droite, ciel étoilé et feu d’artifice (carte 2026).' },
+    'v-cadre': { f: 'voeux', nom: 'Cadre doré', description: 'Filets en haut et en bas de la bande, message dans un cadre fin à double trait, année à droite (carte 2026, première version).' },
+    'v-colonne': { f: 'voeux', nom: 'Colonne', description: 'Colonne d’accent avec la formule et l’année sur deux lignes, message à gauche, citation à droite, guirlande (carte 2025).' },
+    'v-etoile': { f: 'voeux', nom: 'Nuit étoilée', description: 'Grande année lumineuse à gauche, message et citation manuscrite à droite, adresse en pied (carte 2024).' },
+    'v-sommet': { f: 'voeux', nom: 'Sommet', description: 'Message dans l’en-tête entre les logos, pente et trace, année sur deux lignes, citation (carte 2026 « Ski »).' },
+    'v-souvenirs': { f: 'voeux', nom: 'Souvenirs', description: 'Message à gauche, quatre photos de l’année en polaroïds inclinés (carte du pôle Europe 2024).' },
+    'v-typo': { f: 'voeux', nom: 'Grande typo', description: 'La formule en très grand occupe la bande, l’année et le message dessous.' },
+    'v-geante': { f: 'voeux', nom: 'Année géante', description: 'L’année surdimensionnée sort de la carte en filigrane, le message passe devant.' },
+    'v-sobre': { f: 'voeux', nom: 'Sobre', description: 'Un seul ornement, formule fine, année espacée, tout est centré.' },
+    'v-confettis': { f: 'voeux', nom: 'Confettis', description: 'Année au centre, formule au-dessus, confettis aux couleurs du jeu.' },
+    'v-flocons': { f: 'voeux', nom: 'Flocons', description: 'Flocons de neige, message à gauche, année au trait à droite.' },
+    'v-vague': { f: 'voeux', nom: 'Vague', description: 'Bande à bord ondulé et liseré d’accent, comme les supports GIP.' },
+    'v-photo': { f: 'voeux', nom: 'Photo', description: 'Photo sur toute la bande, voile coloré du côté du texte.' },
+    'v-medaillon': { f: 'voeux', nom: 'Médaillon', description: 'L’année dans un grand disque cerclé, message à côté.' },
+    'v-diagonale': { f: 'voeux', nom: 'Diagonale', description: 'Bande coupée en biais, l’année sur le pan d’accent.' },
+    'v-blanc': { f: 'voeux', nom: 'Tout blanc', description: 'Sans bande pleine : année en dégradé de couleur, filet et liseré d’accent.' },
+    'v-feux': { f: 'voeux', nom: 'Feu d’artifice', description: 'Gerbes de part et d’autre, formule, année et message centrés.' }
   };
   const familleDe = (format) => {
     const f = G.FORMATS[format]; if (!f || f.type === 'depliant' || f.type === 'catalogue') return 'portrait';
     if (f.type === 'fiche') return 'fiche';
+    if (f.type === 'voeux') return 'voeux';
     const r = (f.h - (f.basLibre || 0)) / f.l; return r >= 1.15 ? 'portrait' : r >= 0.42 ? 'paysage' : 'banniere';
   };
   const layoutsDe = (format) => { const fa = familleDe(format), f = G.FORMATS[format], W = f && f.type !== 'depliant' ? f.l / f.k : 148.5; return Object.fromEntries(Object.entries(LAYOUTS).filter(([, o]) => o.f === fa && (!o.minW || W >= o.minW))); };
@@ -1670,6 +1692,348 @@
     return els;
   }
 
+  /* ================= Cartes de vœux =================
+     D'après les cartes de vœux du GIP FCIP 2023 à 2026 (dossier « Carte de voeux » de Loïs) : format 210 × 100 mm
+     (fonds perdus 5 mm), recto seul. En-tête blanc de 37 mm : bloc-marque en haut à gauche (x 10 mm, y 10 mm, 26,3 mm
+     de large), logo du GIP en haut à droite (29,6 mm de large, centré sur la hauteur du bloc, marge droite 10 mm).
+     Dessous, une bande visuelle de 63 mm à fond perdu porte l'année, la formule, le message et le décor.
+     Les compositions sont écrites directement en millimètres (k = 1). */
+  const OR = { clair: '#F2DE94', moyen: '#D4B25A', fonce: '#BF9A45' };   // l'or foncé est éclairci pour garder 3:1 sur le bleu (gros chiffres)    // or relevé sur les cartes 2025 et 2026
+  const anneeDe = (p) => { const t = texteNu(p.annee).replace(/\s+/g, '').trim(); if (t) return t; const d = new Date(); return String(d.getFullYear() + (d.getMonth() >= 8 ? 1 : 0)); };
+  const HV = 37;                                                            // haut de la bande visuelle
+  /* Dégradé de l'année : or sur les jeux « or », sinon des tons de l'accent */
+  const tonsAnnee = (S) => (S.or ? [OR.clair, OR.moyen, OR.fonce] : S.T === 'blanc' ? [S.M, S.A, S.A] : [S.E, S.D, S.D]);
+  const degradeAnnee = (S, angle) => { const t = tonsAnnee(S); return { type: 'lineaire', angle: angle ?? 180, arrets: [{ p: 0, c: t[0], o: 1 }, { p: 0.55, c: t[1], o: 1 }, { p: 1, c: t[2], o: 1 }] }; };
+  /* Année en un bloc. La taille est calculée pour tenir dans le cadre (chiffres Marianne Extra-gras : environ 0,6 em de large). */
+  function anneeEl(c, x, y, l, h, o) {
+    o = o || {};
+    const t = anneeDe(c.p), n = Math.max(2, t.length), taille = Math.round(Math.min(h / (0.92 * 0.3528), l / (n * 0.62 * 0.3528)) * 10) / 10;
+    return c.t(x, y, l, h, Object.assign({ graisse: 800, taille, interligne: 0.92, couleur: tonsAnnee(c.S)[1], degrade: o.plat ? null : degradeAnnee(c.S), align: o.align || 'center', valign: 'middle',
+      html: t, champ: 'annee', nom: 'Année', auto: true, espacement: -0.02 }, o.plat ? { couleur: o.couleur || tonsAnnee(c.S)[1] } : {}, o.extra || {}));
+  }
+  /* Année sur deux lignes (« 20 » au-dessus de « 27 »), comme les cartes 2025 et 2026. Champ structurel : la saisie recompose. */
+  function anneeEmpilee(c, x, y, l, h, o) {
+    o = o || {};
+    const t = anneeDe(c.p), a = t.slice(0, Math.ceil(t.length / 2)), b = t.slice(Math.ceil(t.length / 2)), hh = h / 2;
+    const taille = Math.round(Math.min(hh / (0.86 * 0.3528), l / (Math.max(a.length, b.length) * 0.62 * 0.3528)) * 10) / 10;
+    const base = { graisse: 800, taille, interligne: 0.86, align: o.align || 'center', valign: 'middle', derive: 'annee', auto: true, couleur: o.couleur || tonsAnnee(c.S)[1] };
+    if (!o.plat) base.degrade = degradeAnnee(c.S);
+    return [c.t(x, y, l, hh, Object.assign({}, base, { html: a, part: 'haut', nom: 'Année (haut)', valign: 'bottom' })),
+      c.t(x + (o.decale || 0), y + hh, l, hh, Object.assign({}, base, { html: b, part: 'bas', nom: 'Année (bas)', valign: 'top' }))];
+  }
+  /* Rôles de texte d'une carte de vœux */
+  const guillemets = (h) => { const t = texteNu(h).trim(); if (!t) return ''; return /^[«"“]/.test(t) ? h : '«&nbsp;' + h + '&nbsp;»'; };
+  const VR = {
+    formule: (c, o) => Object.assign({ graisse: 800, taille: 19, interligne: 1.04, couleur: c.S.T, html: c.p.titre, champ: 'titre', nom: 'Formule', auto: true, grandir: 1.35, equilibre: true, h0: 9 }, o),
+    message: (c, o) => Object.assign({ graisse: 400, taille: 10, interligne: 1.3, couleur: c.S.T, accent: c.S.M, html: c.p.texte, champ: 'texte', nom: 'Message', auto: true, grandir: 1.3, grandirLibre: true, equilibre: true, h0: 14, ecart: 2.5 }, o),
+    signature: (c, o) => Object.assign({ graisse: 500, italique: true, taille: 8.5, interligne: 1.25, couleur: c.S.T, html: c.p.sousTitre, champ: 'sousTitre', nom: 'Signature', auto: true, h0: 6, ecart: 3 }, o),
+    citation: (c, o) => Object.assign({ graisse: 400, italique: true, taille: 8.5, interligne: 1.3, couleur: c.S.T, html: guillemets(c.p.citation), champ: 'citation', nom: 'Citation', auto: true, equilibre: true, h0: 12, ecart: 3 }, o),
+    auteur: (c, o) => Object.assign({ graisse: 700, taille: 8, interligne: 1.2, couleur: c.S.M, html: c.p.auteur, champ: 'auteur', nom: 'Auteur de la citation', auto: true, h0: 5, ecart: 1.5 }, o),
+    accroche: (c, o) => Object.assign({ police: 'roustel', taille: 15, interligne: 1.05, couleur: c.S.M, html: c.p.accroche, champ: 'accroche', nom: 'Accroche', auto: true, h0: 7, ecart: 2 }, o)
+  };
+  const aCitation = (c) => !!texteNu(c.p.citation).trim();
+
+  /* ----- Décors vectoriels : tracés en millimètres dans le cadre de l'élément, couleurs passées en hexadécimal ----- */
+  const f2 = (v) => Math.round(v * 100) / 100;
+  const decor = (c, nom, x, y, l, h, corps, o) => G.fabriques.V(Object.assign({ x: f2(x), y: f2(y), l: f2(l), h: f2(h), vb: [0, 0, f2(l), f2(h)], svg: corps, nom, decor: true }, o || {}));
+  const scintille = (x, y, r, col, op) => `<path d="M${f2(x)} ${f2(y - r)}Q${f2(x)} ${f2(y)} ${f2(x + r)} ${f2(y)}Q${f2(x)} ${f2(y)} ${f2(x)} ${f2(y + r)}Q${f2(x)} ${f2(y)} ${f2(x - r)} ${f2(y)}Q${f2(x)} ${f2(y)} ${f2(x)} ${f2(y - r)}Z" fill="${col}" opacity="${op ?? 1}"/>`;
+  const point = (x, y, r, col, op) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${col}" opacity="${op ?? 1}"/>`;
+  /* Ciel étoilé : scintillements et points semés, hors des zones réservées au texte (o.libres : rectangles relatifs) */
+  function ciel(c, x, y, l, h, graine, o) {
+    o = o || {};
+    const r = alea(graine), col = versHex(o.couleur || (c.S.or ? OR.clair : c.S.T === 'blanc' ? 'blanc' : c.S.A)), n = o.n || Math.round(l * h / 60), libres = o.libres || [];
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const px = r() * l, py = 2.6 + r() * (h - 5.2), t = r();   // rien ne déborde sur l'en-tête blanc
+      if (libres.some(z => px > z[0] - 1 && px < z[0] + z[2] + 1 && py > z[1] - 1 && py < z[1] + z[3] + 1)) continue;
+      s += t < 0.32 ? scintille(px, py, 0.9 + r() * 1.7, col, 0.55 + r() * 0.45) : point(px, py, 0.15 + r() * 0.35, col, 0.35 + r() * 0.5);
+    }
+    return decor(c, o.nom || 'Étoiles', x, y, l, h, s);
+  }
+  /* Feu d'artifice : gerbes de rayons et d'étincelles */
+  function gerbe(cx, cy, R, col, n, r) {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (r ? r() * 0.12 : 0), r0 = R * 0.28, r1 = R * (0.78 + (r ? r() * 0.22 : 0.2));
+      s += `<line x1="${f2(cx + r0 * Math.cos(a))}" y1="${f2(cy + r0 * Math.sin(a))}" x2="${f2(cx + r1 * Math.cos(a))}" y2="${f2(cy + r1 * Math.sin(a))}" stroke="${col}" stroke-width="${f2(Math.max(0.18, R * 0.028))}" stroke-linecap="round" opacity="0.85"/>`;
+      s += point(cx + (r1 + R * 0.08) * Math.cos(a), cy + (r1 + R * 0.08) * Math.sin(a), Math.max(0.2, R * 0.035), col, 0.9);
+    }
+    return s;
+  }
+  function feux(c, x, y, l, h, gerbes, graine, col) {
+    const r = alea(graine), cc = versHex(col || (c.S.or ? OR.clair : c.S.M));
+    return decor(c, 'Feu d’artifice', x, y, l, h, gerbes.map(([gx, gy, R, n]) => gerbe(gx, gy, R, cc, n || 18, r)).join(''));
+  }
+  /* Flocons à six branches */
+  function flocon(cx, cy, R, col, op) {
+    let s = `<g stroke="${col}" stroke-width="${f2(Math.max(0.16, R * 0.09))}" stroke-linecap="round" fill="none" opacity="${op ?? 1}">`;
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, ex = cx + R * Math.cos(a), ey = cy + R * Math.sin(a), bx = cx + R * 0.58 * Math.cos(a), by = cy + R * 0.58 * Math.sin(a);
+      s += `<line x1="${f2(cx)}" y1="${f2(cy)}" x2="${f2(ex)}" y2="${f2(ey)}"/>`;
+      for (const d of [-1, 1]) s += `<line x1="${f2(bx)}" y1="${f2(by)}" x2="${f2(bx + R * 0.3 * Math.cos(a + d * 0.8))}" y2="${f2(by + R * 0.3 * Math.sin(a + d * 0.8))}"/>`;
+    }
+    return s + '</g>';
+  }
+  function neige(c, x, y, l, h, graine, o) {
+    o = o || {};
+    const r = alea(graine), col = versHex(o.couleur || (c.S.T === 'blanc' ? 'blanc' : c.S.E)), libres = o.libres || [];
+    let s = '';
+    for (let i = 0; i < (o.n || Math.round(l * h / 120)); i++) {
+      const R = 1 + r() * (o.max || 3.2), px = r() * l, py = R + 0.3 + r() * (h - 2 * R - 0.6);
+      if (libres.some(z => px > z[0] - R && px < z[0] + z[2] + R && py > z[1] - R && py < z[1] + z[3] + R)) continue;
+      s += r() < 0.7 ? flocon(px, py, R, col, 0.35 + r() * 0.5) : point(px, py, 0.3 + r() * 0.4, col, 0.5);
+    }
+    return decor(c, 'Flocons', x, y, l, h, s);
+  }
+  /* Confettis : rectangles, ronds et serpentins dans les couleurs du jeu */
+  function confettis(c, x, y, l, h, graine, o) {
+    o = o || {};
+    const r = alea(graine), cols = (o.couleurs || [c.S.A, c.S.M, 'blanc', c.S.or ? OR.clair : 'cyan']).map(versHex), libres = o.libres || [];
+    let s = '';
+    for (let i = 0; i < (o.n || Math.round(l * h / 55)); i++) {
+      const px = r() * l, py = r() * h, col = cols[Math.floor(r() * cols.length)], a = Math.round(r() * 180), t = r();
+      if (libres.some(z => px > z[0] - 2 && px < z[0] + z[2] + 2 && py > z[1] - 2 && py < z[1] + z[3] + 2)) continue;
+      if (t < 0.5) s += `<rect x="${f2(px - 0.9)}" y="${f2(py - 0.45)}" width="1.8" height="0.9" fill="${col}" transform="rotate(${a} ${f2(px)} ${f2(py)})"/>`;
+      else if (t < 0.8) s += point(px, py, 0.55, col, 1);
+      else s += `<path d="M${f2(px - 1.6)} ${f2(py)}q0.8 -1.2 1.6 0t1.6 0" stroke="${col}" stroke-width="0.4" fill="none" stroke-linecap="round" transform="rotate(${a} ${f2(px)} ${f2(py)})"/>`;
+    }
+    return decor(c, 'Confettis', x, y, l, h, s);
+  }
+  /* Guirlande lumineuse : fil en chaînette et ampoules aux couleurs du jeu */
+  function guirlande(c, x, y, l, h, o) {
+    o = o || {};
+    const cols = (o.couleurs || [c.S.A, c.S.or ? OR.clair : c.S.M, 'blanc', 'cyan']).map(versHex), arcs = o.arcs || 4, fil = versHex(c.S.T === 'blanc' ? 'blanc' : c.S.E);
+    let d = `M0 1.2`, s = '', k = 0;
+    for (let i = 0; i < arcs; i++) d += `Q${f2((i + 0.5) * l / arcs)} ${f2(h * 0.9)} ${f2((i + 1) * l / arcs)} 1.2`;
+    s += `<path d="${d}" stroke="${fil}" stroke-width="0.25" fill="none" opacity="0.7"/>`;
+    for (let i = 0; i < arcs; i++) for (let j = 1; j < 6; j++) {
+      const t = j / 6, x0 = i * l / arcs, x1 = (i + 1) * l / arcs, px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * (x0 + x1) / 2 + t * t * x1, py = (1 - t) * (1 - t) * 1.2 + 2 * (1 - t) * t * h * 0.9 + t * t * 1.2;
+      const col = cols[k++ % cols.length];
+      s += point(px, py + 1.1, 1.5, col, 0.22) + `<ellipse cx="${f2(px)}" cy="${f2(py + 1.1)}" rx="0.62" ry="0.95" fill="${col}"/>` + `<rect x="${f2(px - 0.35)}" y="${f2(py - 0.1)}" width="0.7" height="0.5" fill="${fil}" opacity="0.8"/>`;
+    }
+    return decor(c, 'Guirlande lumineuse', x, y, l, h + 3, s);
+  }
+  const grandeEtoile = (c, cx, cy, R, col) => decor(c, 'Étoile', cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2,
+    point(R * 1.6, R * 1.6, R * 0.9, col, 0.16) + point(R * 1.6, R * 1.6, R * 0.45, col, 0.3) + scintille(R * 1.6, R * 1.6, R * 1.55, col, 1) + scintille(R * 1.6, R * 1.6, R * 0.8, col, 0.9).replace(/<path /, `<path transform="rotate(45 ${f2(R * 1.6)} ${f2(R * 1.6)})" `));
+
+  /* ----- En-tête des cartes : bloc-marque, logo, et logos partenaires accolés à gauche du logo (comme la carte PEI 2024,
+     où le logo « Cofinancé par l'Union européenne » est dans l'en-tête). Renvoie aussi .xLibre : abscisse où ils commencent. */
+  function enteteVoeux(c) {
+    const lb = 26.3, hb = lb / (G.RATIOS[c.p.blocMarque] || 1.15), rl = G.RATIOS[(G.DISPOSITIFS[c.p.dispositif] || G.DISPOSITIFS.gip).logo] || 2;
+    const ll = Math.min(29.6, 15 * rl), xl = c.W - 10 - ll, yc = 10 + hb / 2;
+    const r = [BLOC(10, 10, lb), LOGO({ x: f2(xl), y: f2(yc - ll / rl / 2), l: f2(ll) })];
+    r.xLibre = xl - 5; r.hb = hb;
+    const L = listePartenaires(c.p);
+    if (L.length) {
+      const X = XBLOC * hb, x0 = 10 + lb + 0.15 * lb + 4, larg = Math.max(10, xl - 6 - x0);
+      const D = dispositionPartenaires(L, { X, al: 'droite', larg, uneRangee: true, hMaxS: Math.min(2 * X, 9) });
+      // alignement « droite » : les logos sont déjà ferrés à droite de la zone [x0, x0 + larg]
+      D.logos.forEach((i, n) => r.push(LOGO({ role: 'partenaire', verrou: false, pid: i.x.id, principal: !!i.pr, x: f2(x0 + i.x0), y: f2(yc - D.hC / 2 + i.y0), l: f2(i.l), h: null, src: i.x.src, nw: i.x.nw, nh: i.x.nh, nom: i.x.nom || 'Logo partenaire ' + (n + 1) })));
+      r.xLibre = x0 + larg - D.largeur - 5;
+    }
+    return r;
+  }
+  /* Bande visuelle à fond perdu (de HV jusqu'au bas de la carte) */
+  const bandeV = (c, angle, o) => F(c.zone(0, HV, c.W, c.H - HV, aplat(c, angle ?? 160, Object.assign({ nom: 'Bande visuelle', cyan: false }, o || {}))));
+  const mxV = (c, x, l) => (c.inv ? c.W - x - l : x);
+
+  const COMPOS_VOEUX = {
+    /* Carte 2026 (v2 et finale) : message à gauche, grande année dorée à droite, ciel étoilé et feu d'artifice */
+    'v-millesime'(c) {
+      const W = c.W, H = c.H, xa = mxV(c, 128, 72), xt = mxV(c, 12, 108);
+      return [bandeV(c, 165), ciel(c, 0, HV, W, H - HV, 2026, { libres: [[xt - 2, 6, 112, 44]] }),
+        feux(c, xa, HV, 72, H - HV, [[52, 14, 13, 22], [16, 46, 8, 16]], 7),
+        ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 7, 108, H - HV - 14, 'milieu', [VR.formule(c, { taille: 17 }), VR.message(c), VR.signature(c, { couleur: c.S.M })]),
+        anneeEl(c, xa, HV + 5, 72, H - HV - 10)];
+    },
+    /* Carte 2026 (v1) : filets dorés en haut et en bas de la bande, message dans un cadre fin à double trait */
+    'v-cadre'(c) {
+      const W = c.W, H = c.H, col = c.S.or ? OR.moyen : c.S.A, xa = mxV(c, 132, 68), xk = mxV(c, 12, 112);
+      return [bandeV(c, 180), ciel(c, 0, HV, W, H - HV, 31, { n: 40, libres: [[xk, 6, 112, 46]] }),
+        F(c.zone(0, HV + 1.6, W, 0.9, { fond: col, nom: 'Filet haut' })), F(c.zone(0, H - 4.6, W, 0.5, { fond: col, nom: 'Filet bas' })), F(c.zone(0, H - 3.4, W, 1.4, { fond: col, nom: 'Filet bas épais' })),
+        c.f(xk, HV + 8, 112, H - HV - 17, { fond: null, bordure: col, epaisseur: 0.3, nom: 'Cadre' }),
+        c.f(xk + 1.4, HV + 9.4, 112 - 2.8, H - HV - 19.8, { fond: null, bordure: col, epaisseur: 0.15, opacite: 0.7, nom: 'Cadre intérieur' }),
+        ...enteteVoeux(c),
+        ...c.pile('t', xk + 7, HV + 13, 98, H - HV - 27, 'milieu', [VR.formule(c, { taille: 16 }), VR.message(c), VR.signature(c, { couleur: c.S.M })]),
+        anneeEl(c, xa, HV + 6, 68, H - HV - 13)];
+    },
+    /* Carte 2025 : colonne dorée « Bonne année » et année sur deux lignes, message à gauche, citation à droite, guirlande */
+    'v-colonne'(c) {
+      const W = c.W, H = c.H, xc = mxV(c, 112, 25), xg = mxV(c, 10, 96), xd = mxV(c, 142, 58), col = c.S.or ? OR.moyen : c.S.A, cit = aCitation(c);
+      const surCol = c.S.or ? 'bleu-nuit' : surAccent(c.S, false);
+      return [bandeV(c, 170), guirlande(c, -5, HV + 0.5, W + 10, 6, { arcs: 6 }), ciel(c, xd, HV + 8, 58, H - HV - 10, 25, { n: 14, libres: [[0, 0, 58, 52]] }),
+        F(Object.assign(c.zone(xc, HV, 25, H - HV, {}), { fond: col, degrade: c.S.or ? { type: 'lineaire', angle: 90, arrets: [{ p: 0, c: OR.fonce, o: 1 }, { p: 0.5, c: OR.clair, o: 1 }, { p: 1, c: OR.moyen, o: 1 }] } : null, nom: 'Colonne' })),
+        ...enteteVoeux(c),
+        c.t(xc + 1, HV + 2.5, 23, 11, { graisse: 800, taille: 11, interligne: 1, couleur: surCol, align: 'center', valign: 'middle', majuscules: true, html: c.p.titre, champ: 'titre', nom: 'Formule', auto: true }),
+        ...anneeEmpilee(c, xc, HV + 15, 25, 36, { plat: true, couleur: surCol }),
+        ...c.pile('t', xg + 4, HV + 9, 88, H - HV - 16, 'milieu', [VR.accroche(c, { taille: 13 }), VR.message(c, { taille: 10.5 }), VR.signature(c, { couleur: c.S.M })]),
+        ...(cit ? c.pile('c', xd, HV + 8, 56, H - HV - 14, 'milieu', [VR.citation(c, { graisse: 700, italique: false, taille: 8, align: 'center', alignPile: 'center' }), { forme: 'rect', l: 18, h: 0.4, fond: c.S.T === 'blanc' ? 'blanc' : c.S.E, nom: 'Trait', ecart: 3, alignPile: 'center' }, VR.auteur(c, { align: 'center', alignPile: 'center', italique: true, graisse: 500, couleur: c.S.T })])
+          : c.pile('c', xd, HV + 8, 56, H - HV - 14, 'milieu', [VR.formule(c, { taille: 14, align: 'center', alignPile: 'center' })]))];
+    },
+    /* Carte 2024 : nuit étoilée, grande année lumineuse à gauche, message à droite, citation manuscrite, adresse en pied */
+    'v-etoile'(c) {
+      const W = c.W, H = c.H, xa = mxV(c, 10, 86), xt = mxV(c, 102, 98), col = versHex(c.S.or ? OR.clair : c.S.T === 'blanc' ? 'blanc' : c.S.A);
+      const els = [bandeV(c, 200, {}), ciel(c, 0, HV, W, H - HV, 2024, { n: 70, libres: [[xa, 4, 86, 36], [xt, 3, 98, 44], [mxV(c, 8, 88), 40, 88, 23]] }), grandeEtoile(c, mxV(c, 196, 0), HV + 9, 3.2, col),
+        ...enteteVoeux(c),
+        anneeEl(c, xa, HV + 8, 86, 31, { extra: { ombre: { dx: 0, dy: 0, flou: 2.2, couleur: c.S.or ? OR.moyen : c.S.M, opacite: 0.55 } } }),
+        ...c.pile('t', xt, HV + 5, 92, 26, 'milieu', [VR.formule(c, { taille: 12 }), VR.message(c, { taille: 9.5, ecart: 1.5 })]),
+        ...c.pile('c', xt, HV + 34, 92, 22, 'milieu', [VR.citation(c, { police: 'roustel', italique: false, taille: 12, couleur: c.S.T, align: 'right', alignPile: 'right' }), VR.auteur(c, { police: 'roustel', graisse: 400, taille: 11, align: 'right', alignPile: 'right', couleur: c.S.M })])];
+      const co = lignesContact(c.p);
+      if (co.length) els.push(c.t(mxV(c, 10, 84), H - 5 - 13, 84, 13, { graisse: 500, taille: 7, interligne: 1.25, couleur: c.S.T, valign: 'bottom', align: c.inv ? 'right' : 'left', html: coordonnees(c.p), champ: 'contact', nom: 'Coordonnées', auto: true }));
+      return els;
+    },
+    /* Carte 2026 « Ski » : message dans l'en-tête, entre les logos ; bande coupée par une pente, année sur deux lignes, citation, trace */
+    'v-sommet'(c) {
+      const W = c.W, H = c.H, ent = enteteVoeux(c), x0 = 10 + 26.3 + 6, l0 = ent.xLibre - x0, nuit = c.S.T === 'blanc' ? c.S.P : c.S.D, pente = c.S.A;
+      const sx = (x) => (c.inv ? W - x : x), pk = 92;
+      // pente blanche : sommet à 92 mm, versant droit qui descend vers le coin bas droit (le ciel reste libre pour la citation)
+      const mont = `<path d="M${f2(sx(-5))} 68 L${f2(sx(30))} 50 C${f2(sx(55))} 38 ${f2(sx(78))} 18 ${f2(sx(pk))} 0 L${f2(sx(pk + 3))} 1.5 C${f2(sx(120))} 22 ${f2(sx(170))} 38 ${f2(sx(215))} 47 L${f2(sx(215))} 68 Z" fill="#FFFFFF"/>`
+        + `<path d="M${f2(sx(-5))} 68 L${f2(sx(-5))} 50 C${f2(sx(25))} 44 ${f2(sx(50))} 34 ${f2(sx(64))} 26 C${f2(sx(76))} 18 ${f2(sx(84))} 8 ${f2(sx(pk))} 0 C${f2(sx(70))} 30 ${f2(sx(40))} 50 ${f2(sx(-5))} 68Z" fill="${versHex(pente)}"/>`
+        + `<path d="M${f2(sx(pk + 2))} 2.5 C${f2(sx(110))} 22 ${f2(sx(100))} 30 ${f2(sx(130))} 38 S${f2(sx(170))} 46 ${f2(sx(186))} 52" stroke="${versHex(pente)}" stroke-width="0.35" stroke-dasharray="1.2 1" fill="none"/>`
+        + scintille(sx(188), 52.5, 1.6, versHex(pente), 1);
+      return [F(c.zone(0, HV, W, H - HV, { fond: nuit, nom: 'Bande visuelle' })), decor(c, 'Pente et trace', -5, HV, W + 10, H - HV + 5, mont, { vb: [-5, 0, W + 10, H - HV + 5] }),
+        ...ent,
+        ...c.pile('e', x0, 9, l0, 25, 'milieu', [VR.message(c, { couleur: c.S.E, accent: c.S.A, italique: true, taille: 9.5, align: 'center', alignPile: 'center', grandir: 1.15 })]),
+        ...anneeEmpilee(c, mxV(c, 10, 40), HV + 5, 40, 28, { plat: true, couleur: 'blanc', align: c.inv ? 'right' : 'left' }),
+        ...c.pile('c', mxV(c, 140, 60), HV + 4, 60, 22, 'haut', [VR.citation(c, { taille: 8, couleur: 'blanc', align: c.inv ? 'left' : 'right', alignPile: c.inv ? 'left' : 'right' }), VR.auteur(c, { align: c.inv ? 'left' : 'right', alignPile: c.inv ? 'left' : 'right', couleur: 'blanc' })]),
+        ...c.pile('s', mxV(c, 40, 110), H - 14, 110, 8, 'bas', [VR.signature(c, { couleur: c.S.E, italique: false, graisse: 400, taille: 8.5, align: 'left' })])];
+    },
+    /* Carte PEI 2024 : message à gauche, photos en polaroïds inclinés à droite */
+    'v-souvenirs'(c) {
+      const W = c.W, H = c.H, xt = mxV(c, 10, 70), els = [bandeV(c, 170), ...enteteVoeux(c)];
+      const pos = [[92, 46, 40, 34, -7], [128, 42, 40, 34, 5], [164, 47, 36, 31, -4], [138, 66, 36, 30, 7]];
+      pos.forEach(([x, y, l, h, a], i) => {
+        const xx = mxV(c, x, l), rot = c.inv ? -a : a;
+        els.push(c.f(xx, y, l, h, { fond: 'blanc', rotation: rot, nom: 'Cadre photo ' + (i + 1), ombre: { dx: 0.4, dy: 0.8, flou: 1.2, couleur: 'noir-texte', opacite: 0.35 } }),
+          photoN(c, i, { x: c.X(xx + 1.6), y: c.Y(y + 1.6), l: c.m(l - 3.2), h: c.m(h - 7), masque: 'rect', ajustement: 'remplir', rotation: rot, fond: 'bleu-pale' }));
+      });
+      const al = c.inv ? 'right' : 'left';
+      els.push(...c.pile('t', xt, HV + 6, 70, H - HV - 12, 'milieu', [VR.accroche(c, { taille: 13, align: al }), VR.formule(c, { taille: 15, align: al }),
+        { graisse: 800, taille: 15, interligne: 1, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S, 90), html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, h0: 7, ecart: 0.5, align: al, alignPile: al },
+        VR.message(c, { taille: 9, align: al }), VR.signature(c, { couleur: c.S.M, align: al })]));
+      return els;
+    },
+    /* Tendance « grande typo » : la formule occupe la bande, le message en une ligne dessous */
+    'v-typo'(c) {
+      const W = c.W, H = c.H;
+      return [bandeV(c, 150), ...enteteVoeux(c),
+        ...c.pile('t', 12, HV + 5, W - 24, H - HV - 10, 'milieu', [
+          VR.formule(c, { taille: 34, interligne: 0.98, align: 'center', alignPile: 'center', majuscules: true, grandir: 1.6, h0: 18 }),
+          { graisse: 800, taille: 30, interligne: 1, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S, 90), align: 'center', alignPile: 'center', html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, espacement: 0.12, h0: 12, ecart: 1 },
+          VR.message(c, { taille: 9, align: 'center', alignPile: 'center', l: 150, grandir: 1.1, ecart: 2.5 })])];
+    },
+    /* Tendance « visuel surdimensionné » : l'année géante sort de la bande, le message passe devant */
+    'v-geante'(c) {
+      const W = c.W, H = c.H, xt = mxV(c, 12, 96);
+      return [bandeV(c, 180), ...enteteVoeux(c),
+        // année géante en tracé : elle sort volontairement de la carte (fonds perdus), ce que la zone de sécurité interdit à un texte
+        decor(c, 'Année géante', -5, HV, W + 10, H - HV + 5, `<text x="${c.inv ? 2 : W + 8}" y="${H - HV + 13}" text-anchor="${c.inv ? 'start' : 'end'}" font-family="Marianne, sans-serif" font-weight="800" font-size="78" letter-spacing="-2" fill="${versHex(c.S.T === 'blanc' ? 'blanc' : c.S.E)}" opacity="0.14">${anneeDe(c.p).replace(/[<&>]/g, '')}</text>`),
+        ...c.pile('t', xt, HV + 6, 96, H - HV - 12, 'milieu', [
+          { graisse: 800, taille: 30, interligne: 1, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S), html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, h0: 12, align: c.inv ? 'right' : 'left', alignPile: c.inv ? 'right' : 'left' },
+          VR.formule(c, { taille: 15, ecart: 1.5, align: c.inv ? 'right' : 'left' }), VR.message(c, { taille: 9.5, align: c.inv ? 'right' : 'left' }), VR.signature(c, { couleur: c.S.M, align: c.inv ? 'right' : 'left' })])];
+    },
+    /* Tendance « sobre » : un seul élément graphique, tout est centré */
+    'v-sobre'(c) {
+      const W = c.W, H = c.H, col = c.S.or ? OR.moyen : c.S.T === 'blanc' ? c.S.M : c.S.E;
+      return [bandeV(c, 180, {}), ...enteteVoeux(c),
+        decor(c, 'Étoile', W / 2 - 3, HV + 4, 6, 6, scintille(3, 3, 3, versHex(col), 1)),
+        ...c.pile('t', 25, HV + 11, W - 50, H - HV - 16, 'milieu', [
+          VR.formule(c, { taille: 18, align: 'center', alignPile: 'center', graisse: 300, espacement: 0.04 }),
+          { graisse: 700, taille: 14, couleur: col, align: 'center', alignPile: 'center', html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, espacement: 0.5, h0: 6, ecart: 1.5 },
+          { forme: 'rect', l: 24, h: 0.35, fond: col, nom: 'Filet', ecart: 2.5, alignPile: 'center' },
+          VR.message(c, { taille: 9, align: 'center', alignPile: 'center', l: 140, ecart: 2.5 }), VR.signature(c, { align: 'center', alignPile: 'center', couleur: c.S.M })])];
+    },
+    /* Confettis autour d'une année centrée, formule au-dessus, message dessous */
+    'v-confettis'(c) {
+      const W = c.W, H = c.H;
+      return [bandeV(c, 135), confettis(c, 0, HV, W, H - HV, 77, { libres: [[50, 3, 110, 57]] }), ...enteteVoeux(c),
+        ...c.pile('t', 55, HV + 4, 100, H - HV - 9, 'milieu', [
+          VR.formule(c, { taille: 13, align: 'center', alignPile: 'center', majuscules: true, espacement: 0.06 }),
+          { graisse: 800, taille: 54, interligne: 0.95, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S), align: 'center', alignPile: 'center', html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, h0: 20, ecart: 0.5 },
+          VR.message(c, { taille: 8.5, align: 'center', alignPile: 'center', ecart: 1 })])];
+    },
+    /* Flocons : message à gauche, année au trait à droite */
+    'v-flocons'(c) {
+      const W = c.W, H = c.H, xa = mxV(c, 128, 72), xt = mxV(c, 12, 108);
+      return [bandeV(c, 190), neige(c, 0, HV, W, H - HV, 12, { libres: [[xt - 2, 5, 112, 48], [xa, 8, 72, 44]] }), ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 7, 108, H - HV - 14, 'milieu', [VR.formule(c, { taille: 17 }), VR.message(c), VR.signature(c, { couleur: c.S.M })]),
+        anneeEl(c, xa, HV + 5, 72, H - HV - 10, { plat: true, couleur: c.S.M, extra: { graisse: 300 } })];
+    },
+    /* Vague de la charte : bord haut ondulé, liseré d'accent, année en accent */
+    'v-vague'(c) {
+      const W = c.W, H = c.H, xa = mxV(c, 130, 70), xt = mxV(c, 12, 110);
+      return [F(c.zone(0, HV - 2.6, W, H - HV + 2.6, { forme: 'vague-pied', amplitude: 7, fond: c.S.or ? OR.moyen : c.S.A, nom: 'Liseré de la vague' })),
+        F(c.zone(0, HV - 1, W, H - HV + 1, aplat(c, 180, { forme: 'vague-pied', amplitude: 7, nom: 'Vague', cyan: false }))), ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 9, 110, H - HV - 15, 'milieu', [VR.formule(c, { taille: 17 }), VR.message(c), VR.signature(c, { couleur: c.S.M })]),
+        anneeEl(c, xa, HV + 8, 70, H - HV - 13)];
+    },
+    /* Photo pleine sur la bande, voile coloré côté texte */
+    'v-photo'(c) {
+      const W = c.W, H = c.H, xt = mxV(c, 12, 92), P = c.S.P;
+      return [F(c.zone(0, HV, W, H - HV, { fond: P, nom: 'Bande visuelle' })),
+        photoEl(c, Object.assign(c.zone(0, HV, W, H - HV, {}), { ajustement: 'remplir', masque: 'rect' })),
+        F(Object.assign(c.zone(0, HV, W, H - HV, {}), { fond: P, degrade: { type: 'lineaire', angle: c.inv ? 270 : 90, arrets: [{ p: 0, c: P, o: 0.96 }, { p: 0.48, c: P, o: 0.88 }, { p: 0.75, c: P, o: 0.15 }, { p: 1, c: P, o: 0 }] }, nom: 'Voile' })),
+        ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 5, 92, H - HV - 10, 'milieu', [
+          { graisse: 800, taille: 34, interligne: 0.95, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S), html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, h0: 13, align: c.inv ? 'right' : 'left', alignPile: c.inv ? 'right' : 'left' },
+          VR.formule(c, { taille: 15, ecart: 1.5, align: c.inv ? 'right' : 'left' }), VR.message(c, { taille: 9, align: c.inv ? 'right' : 'left' })])];
+    },
+    /* Médaillon : l'année dans un grand disque, anneau fin, message à côté */
+    'v-medaillon'(c) {
+      const W = c.W, H = c.H, d = 54, xd = mxV(c, 138, d), xt = mxV(c, 12, 116), col = c.S.or ? OR.moyen : c.S.A;
+      return [bandeV(c, 160), ciel(c, 0, HV, W, H - HV, 9, { n: 50, libres: [[xt, 4, 116, 52], [xd - 4, 0, d + 8, 63]] }), ...enteteVoeux(c),
+        c.f(xd - 3, HV + 4.5 - 3, d + 6, d + 6, { forme: 'ellipse', fond: null, bordure: col, epaisseur: 0.3, nom: 'Anneau' }),
+        F({ x: f2(xd), y: f2(HV + 4.5), l: d, h: d, forme: 'ellipse', fond: col, degrade: c.S.or ? { type: 'radial', arrets: [{ p: 0, c: OR.clair, o: 1 }, { p: 1, c: OR.moyen, o: 1 }] } : null, nom: 'Médaillon' }),
+        c.t(xd + 4, HV + 4.5 + d / 2 - 6, d - 8, 7, { graisse: 700, taille: 9, couleur: c.S.or ? 'bleu-nuit' : surAccent(c.S, false), align: 'center', valign: 'middle', majuscules: true, espacement: 0.12, html: 'Bonne année', nom: 'Mot du médaillon' }),
+        anneeEl(c, xd + 6, HV + 4.5 + d / 2 - 1, d - 12, 16, { plat: true, couleur: c.S.or ? 'bleu-nuit' : surAccent(c.S, false) }),
+        ...c.pile('t', xt, HV + 7, 116, H - HV - 14, 'milieu', [VR.formule(c, { taille: 17 }), VR.message(c), VR.signature(c, { couleur: c.S.M })])];
+    },
+    /* Diagonale : la bande est coupée en biais ; l'année est sur la partie d'accent */
+    'v-diagonale'(c) {
+      const W = c.W, H = c.H, xt = mxV(c, 12, 104), col = c.S.or ? OR.moyen : c.S.A, xp = c.inv ? -5 : 118;
+      return [bandeV(c, 170), F({ x: xp, y: HV, l: 97, h: H - HV + 5, forme: 'biais-cote', pente: 32, miroir: !c.inv, fond: col, degrade: c.S.or ? { type: 'lineaire', angle: 135, arrets: [{ p: 0, c: OR.clair, o: 1 }, { p: 1, c: OR.fonce, o: 1 }] } : null, nom: 'Pan d’accent' }),
+        ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 7, 104, H - HV - 14, 'milieu', [VR.formule(c, { taille: 17 }), VR.message(c), VR.signature(c, { couleur: c.S.M })]),
+        anneeEl(c, mxV(c, 152, 48), HV + 8, 48, H - HV - 16, { plat: true, couleur: c.S.or ? 'bleu-nuit' : surAccent(c.S, false) })];
+    },
+    /* Tout blanc : pas de bande pleine, année en dégradé de la couleur principale, filet et liseré d'accent */
+    'v-blanc'(c) {
+      const W = c.W, H = c.H, xt = mxV(c, 12, 104), xa = mxV(c, 126, 74), col = c.S.hc ? c.S.E : c.S.T === 'blanc' ? c.S.P : c.S.E;
+      return [c.f(12, HV - 1, W - 24, 0.3, { fond: 'bleu-pale', nom: 'Filet' }), F(c.zone(0, H - 3.5, W, 3.5, { fond: c.S.or ? OR.moyen : c.S.A, nom: 'Liseré' })),
+        ...enteteVoeux(c),
+        ...c.pile('t', xt, HV + 5, 104, H - HV - 14, 'milieu', [VR.formule(c, { taille: 17, couleur: col }), VR.message(c, { couleur: 'gris-texte', accent: col }), VR.signature(c, { couleur: col })]),
+        c.t(xa, HV + 5, 74, H - HV - 14, { graisse: 800, taille: 80, interligne: 0.92, couleur: col, degrade: { type: 'lineaire', angle: 160, arrets: [{ p: 0, c: col, o: 1 }, { p: 1, c: c.S.D === col ? 'bleu' : c.S.D, o: 1 }] }, align: 'center', valign: 'middle', html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true })];
+    },
+    /* Feu d'artifice : gerbes de part et d'autre, tout est centré */
+    'v-feux'(c) {
+      const W = c.W, H = c.H;
+      return [bandeV(c, 180), feux(c, 0, HV, W, H - HV, [[22, 18, 14, 22], [44, 44, 9, 16], [188, 20, 15, 22], [166, 46, 8, 14], [12, 52, 5, 12], [200, 54, 5, 12]], 4),
+        ciel(c, 0, HV, W, H - HV, 5, { n: 35, libres: [[52, 3, 106, 57]] }), ...enteteVoeux(c),
+        ...c.pile('t', 56, HV + 4, 98, H - HV - 9, 'milieu', [
+          VR.formule(c, { taille: 14, align: 'center', alignPile: 'center' }),
+          { graisse: 800, taille: 46, interligne: 0.95, couleur: tonsAnnee(c.S)[1], degrade: degradeAnnee(c.S), align: 'center', alignPile: 'center', html: anneeDe(c.p), champ: 'annee', nom: 'Année', auto: true, h0: 18, ecart: 0.5 },
+          VR.message(c, { taille: 8.5, align: 'center', alignPile: 'center', ecart: 1 })])];
+    }
+  };
+  /* Verso facultatif : vierge pour un mot manuscrit, coordonnées et liseré en pied */
+  function versoVoeux(c) {
+    const W = c.W, H = c.H, els = [F(c.zone(0, H - 3, W, 3, { fond: c.S.or ? OR.moyen : c.S.A, nom: 'Liseré' }))];
+    const co = lignesContact(c.p);
+    if (co.length) els.push(c.t(10, H - 9 - 14, 120, 14, { graisse: 500, taille: 7, interligne: 1.25, couleur: c.S.hc ? 'bleu-nuit' : c.S.E, valign: 'bottom', html: coordonnees(c.p), champ: 'contact', nom: 'Coordonnées', auto: true }));
+    const rl = G.RATIOS[(G.DISPOSITIFS[c.p.dispositif] || G.DISPOSITIFS.gip).logo] || 2, ll = Math.min(22, 10 * rl);
+    els.push(LOGO({ x: f2(W - 10 - ll), y: f2(H - 9 - ll / rl), l: f2(ll), verrou: false }));
+    return { fond: 'blanc', elements: els };
+  }
+  function carteVoeux(f, p, v, base) {
+    const c = contexte(Object.assign({ k: 1, W: f.l, H: f.h, Hp: f.h, pied: 'bande' }, base));
+    const compo = COMPOS_VOEUX[v.layout] || COMPOS_VOEUX['v-millesime'];
+    const marquer = (pg, lib, modele) => { pg.elements.forEach(e => { e.gen = true; }); pg.libelle = lib; pg.modele = modele; return pg; };
+    const res = [marquer({ fond: 'blanc', piles: c.piles, elements: compo(c) }, p.voeuxVerso ? 'Recto' : 'Carte', 'voeux')];
+    if (p.voeuxVerso) res.push(marquer(versoVoeux(contexte(Object.assign({ k: 1, W: f.l, H: f.h, Hp: f.h, pied: 'bande' }, base))), 'Verso', 'verso-voeux'));
+    return res;
+  }
+
   /* ================= Assemblage ================= */
   /* Mots clés en relief (assets/js/mots-cles.js) dans les titres et les citations : détectés en mode « auto » (par défaut),
      retirés en mode « aucun ». Un titre qui porte des mots en gras passe en Medium : les mots clés ressortent en Extra-gras. */
@@ -1693,6 +2057,7 @@
     const marquer = (pg) => { pg.elements.forEach(e => { e.gen = true; }); return pg; };
     if (f.type === 'livret') return livret(f, p, v, base, compo);
     if (f.type === 'fiche') return ficheProduit(f, p, v, base);
+    if (f.type === 'voeux') return carteVoeux(f, p, v, base);
     if (f.type === 'catalogue') return catalogueFormation(f, p, v, base, compo);
     if (f.type === 'depliant') {
       // la couverture occupe la moitié droite de l'extérieur ; les partenaires vont au dos, ou sur la couverture si demandé
@@ -1718,8 +2083,9 @@
 
   /* n variantes distinctes, tirées au sort. o.hors : inclure les jeux hors charte. o.format : format visé. */
   function proposer(n, graine, exclure, o) {
-    const r = alea(graine), tout = [], hors = !!(o && o.hors);
-    const schemas = Object.keys(SCHEMAS).filter(k => !SCHEMAS[k].libre && (hors || !SCHEMAS[k].hc));
+    const r = alea(graine), tout = [], hors = !!(o && o.hors), voeux = familleDe(o && o.format) === 'voeux';
+    // cartes de vœux : jeux bleus et or d'abord (ceux des cartes existantes), pas d'aplat orange ni clair en bande pleine
+    const schemas = Object.keys(SCHEMAS).filter(k => !SCHEMAS[k].libre && (hors || !SCHEMAS[k].hc) && (voeux ? !['orange', 'cyan'].includes(k) : !SCHEMAS[k].voeux));
     // les mises en page bâties sur un contenu (chiffres, programme, témoignage, date) ne sont proposées que s'il est fourni, et alors en premier
     const fournis = new Set((o && o.contenu) || []), dispoL = Object.entries(layoutsDe(o && o.format)).filter(([, d]) => !d.besoin || fournis.has(d.besoin)).map(([k]) => k);
     for (const layout of dispoL) for (const schema of schemas) for (const inv of [false, true]) tout.push({ layout, schema, inv });
@@ -1746,5 +2112,5 @@
     const L = PHOTOS[dispositif] || PHOTOS.defaut; return L[Math.floor(alea(graine)() * L.length)];
   }
 
-  window.GENERATEUR = { PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires, dispositionPartenaires, XBLOC, CHAMPS_FICHE, INFOS_FICHE, modulesDe, formationsDe, planCatalogue, COMPOS_FICHE };
+  window.GENERATEUR = { COMPOS_VOEUX, anneeDe, PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires, dispositionPartenaires, XBLOC, CHAMPS_FICHE, INFOS_FICHE, modulesDe, formationsDe, planCatalogue, COMPOS_FICHE };
 })();
