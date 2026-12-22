@@ -1668,7 +1668,7 @@
       x.g = ok; r = poser(1);
     }
     let y = z.ancre === 'bas' ? z.y + z.h - r.tot : z.ancre === 'milieu' ? z.y + Math.max(0, (z.h - r.tot) / 2) : z.y;
-    if (z.ancre === 'haut' && libre && z.h - r.tot > z.h * 0.4) y = z.y + (z.h - r.tot) * 0.3;   // contenu court dans une grande zone : descendu vers le centre optique
+    if (z.ancre === 'haut' && !z.fixe && libre && z.h - r.tot > z.h * 0.4) y = z.y + (z.h - r.tot) * 0.3;   // contenu court dans une grande zone : descendu vers le centre optique
     for (const [i, x] of actifs.entries()) {
       const e = x.e; if (i) y += e.ecart || 0;
       e.y = r2(y); e.h = r2(x.h); e.l = r2(x.l); if (e.type === 'texte') e.taille = x.t;
@@ -1736,7 +1736,7 @@
       if (!L.reel) continue;               // encore les exemples : rien à retenir
       // modules d'une fiche : les contenus, un par ligne sur le visuel, sont séparés par des points-virgules
       const P = GEN.LISTES[L.nom].parts, sep = L.nom === 'modules' ? ' ; ' : ' ', un = (h, j) => String(h || '').replace(/<br\s*\/?>/gi, j ? sep : ' ').replace(/\|/g, '/').replace(/^( ; )+|( ; )+$/g, '').trim(), anciennes = GEN.lignesHtml(lire(k)), lignes = [];
-      for (let i = 0; i < L.rangs.length; i++) { const r = L.rangs[i]; if (!r) { if (anciennes[i]) lignes.push(anciennes[i]); continue; } const a = un(r[P[0]], 0), b = un(r[P[1]], 1); if (a || b) lignes.push(a + ' | ' + b); }
+      for (let i = 0; i < L.rangs.length; i++) { const r = L.rangs[i]; if (!r) { if (anciennes[i]) lignes.push(anciennes[i]); continue; } const a = un(r[P[0]], 0) + (r.d && L.nom === 'modules' ? ' (' + texteBrut(r.d).replace(/\s+/g, ' ').trim() + ')' : ''), b = un(r[P[1]], 1); if (a || b) lignes.push(a + ' | ' + b); }
       ecrire(k, lignes.concat(anciennes.slice(L.rangs.length)).join('<br>'));   // les lignes que la mise en page n'affiche pas sont gardées
     }
     // champs des formations d'un catalogue (« fo3.titre ») : rangés dans p.formations
@@ -4126,5 +4126,5 @@
     try { const P = await chargerProjet(c.projet); if (P && P.supports.length) ouvrirSupport(P, P.supports.find(s => s.id === c.support) || P.supports[0], true); } catch (e) { pannesBase(e); }
   })();
   toutRendre();
-  window.__atelier = { ajouterPartenaire, appliquerPartenaires, partenairesDe, supprimerSelection, etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
+  window.__atelier = { rendrePage, ajouterPartenaire, appliquerPartenaires, partenairesDe, supprimerSelection, etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
 })();
