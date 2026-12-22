@@ -216,6 +216,22 @@ ni alerte au service.
     largeur des logos plafonnée (7X secondaires, 16X principal).
   - Ajustement des textes : les retraits et écarts des listes suivent la
     taille essayée (corrige des listes à puces qui débordaient d'un cadre).
+- Créateur de supports, pages et style (22 décembre 2026) :
+  - Barre sous la dernière page (`barreAjoutPage`, app.js) : verso ou pages
+    supplémentaires pour `flyer-A5`, `flyer-DL`, `affiche-A4`,
+    `affichette-A4-paysage` (8 pages au plus), `fiche-A4` (12), `carton-DL`
+    (2), `ecran-16-9` (40) ; verso de la carte de vœux ; livret par
+    4 pages, jusqu'à 32 ; une formation de plus pour un catalogue. Limites
+    dans `PAGES_MAX` (generateur.js).
+  - Pages ajoutées : `params.pagesPlus = [{ id, modele, contenu }]`, rendues
+    après les pages propres au format (`pagesAjoutees`), modèles des livrets
+    (`PL`) ou leur version paysage (`PLP`). Champs préfixés `pp0.` : leur
+    contenu est indépendant de la couverture. `pg.cle` relie une page à sa
+    version précédente quand on recompose (`reporterPages`).
+  - Bouton « Style » (`fenetreStyle`) : mise en page, couleurs et dégradé du
+    support affiché, seul ou dans un projet, avec aperçus du contenu réel.
+    Un modèle à mise en page fixe est converti : seuls titre, sous-titre,
+    texte principal, photo et coordonnées sont repris.
 - Sélection multiple : Ctrl/⌘/Maj + clic (aussi dans les calques), cadre de
   sélection sur la page, ⌘A ; déplacer à la souris ou aux flèches, aligner,
   répartir, dupliquer (⌘D), supprimer, grouper / dégrouper (⌘G / ⌘⇧G ; champ

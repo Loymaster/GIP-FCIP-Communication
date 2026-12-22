@@ -30,8 +30,8 @@
     'flyer-DL': { nom: 'Flyer DL recto-verso (10 × 21 cm)', court: 'Flyer DL', detail: '100 × 210 mm · recto verso', groupe: 'Imprimés', l: 100, h: 210, k: 0.88, type: 'rv', pages: 2, pli: null, libellesPages: ['Recto', 'Verso'] },
     'depliant-A5': { nom: 'Dépliant A5 (A4 plié en deux)', court: 'Dépliant A5', detail: 'A4 plié en deux · 4 pages', groupe: 'Imprimés', l: 297, h: 210, k: 1, type: 'depliant', pages: 2, pli: 148.5,
       libellesPages: ['Extérieur : dos à gauche, couverture à droite', 'Intérieur : pages 2 et 3'] },
-    'livret-A5': { nom: 'Livret A5 (4 à 16 pages)', court: 'Livret A5', detail: '148 × 210 mm · 4, 8, 12 ou 16 pages', groupe: 'Imprimés', l: 148, h: 210, k: 1, type: 'livret', pages: 8, pli: null, libellesPages: ['Couverture'] },
-    'livret-A4': { nom: 'Livret A4 (4 à 16 pages)', court: 'Livret A4', detail: '210 × 297 mm · 4, 8, 12 ou 16 pages', groupe: 'Imprimés', l: 210, h: 297, k: 1.414, type: 'livret', pages: 8, pli: null, libellesPages: ['Couverture'] },
+    'livret-A5': { nom: 'Livret A5 (4 à 32 pages)', court: 'Livret A5', detail: '148 × 210 mm · 4 à 32 pages', groupe: 'Imprimés', l: 148, h: 210, k: 1, type: 'livret', pages: 8, pli: null, libellesPages: ['Couverture'] },
+    'livret-A4': { nom: 'Livret A4 (4 à 32 pages)', court: 'Livret A4', detail: '210 × 297 mm · 4 à 32 pages', groupe: 'Imprimés', l: 210, h: 297, k: 1.414, type: 'livret', pages: 8, pli: null, libellesPages: ['Couverture'] },
     'affichette-A4-paysage': { nom: 'Affichette A4 paysage', court: 'A4 paysage', detail: '297 × 210 mm · une page', groupe: 'Imprimés', l: 297, h: 210, k: 1.5, type: 'simple', pages: 1, pli: null, libellesPages: ['Affichette'] },
     'carton-DL': { nom: 'Carton d’invitation (21 × 10 cm)', court: 'Carton d’invitation', detail: '210 × 100 mm · une page', groupe: 'Imprimés', l: 210, h: 100, k: 0.95, type: 'simple', pages: 1, pli: null, libellesPages: ['Carton'] },
     // d'après les cartes de vœux du GIP FCIP 2023 à 2026 : 210 × 100 mm, en-tête blanc de 37 mm et bande visuelle à fond perdu

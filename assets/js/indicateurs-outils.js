@@ -52,6 +52,8 @@ const EV = {
   support_cree:         { l: "Supports créés", cle: true },
   support_ajoute:       { l: "Supports ajoutés à un projet", cle: true },
   format_change:        { l: "Déclinaisons dans un autre format" },
+  page_ajoutee:         { l: "Pages ajoutées à un support" },
+  style_change:         { l: "Changements de style" },
   image_copiee:         { l: "Cartes copiées dans le presse-papiers", cle: true },
   vue:                  { l: "Changements d'affichage" },
   filtre_service:       { l: "Filtres par service" },

@@ -433,14 +433,18 @@
     const vrai = $('#plan'), plan = document.createDocumentFragment();
     const f = fmt(), b = etat.doc.fondsPerdus, z = etat.zoom;
     etat.doc.pages.forEach((pg, i) => {
-      plan.append(el('div', { class: 'etiquette-page' }, `Page ${i + 1} · ${pg.libelle || f.libellesPages[i] || ''}`));
+      plan.append(el('div', { class: 'etiquette-page' }, el('span', {}, `Page ${i + 1} · ${pg.libelle || f.libellesPages[i] || ''}`), outilsPage(pg, i)));
       const page = rendrePage(pg, { interactif: true, reperes: true });
       page.style.transform = `scale(${z})`;
       page.dataset.page = i;
       const feuille = el('div', { class: 'feuille-ecran', style: { width: (f.l + 2 * b) * PX * z + 'px', height: (f.h + 2 * b) * PX * z + 'px' } }, page);
       plan.append(feuille);
     });
+    const ajout = barreAjoutPage(); if (ajout) plan.append(ajout);
+    // le bouton utilisé au clavier garde le focus après le nouvel affichage
+    const actif = vrai.contains(document.activeElement) ? document.activeElement.dataset.cle : null;
     vrai.replaceChildren(plan);
+    if (actif) { const n = [...vrai.querySelectorAll('[data-cle]')].find(x => x.dataset.cle === actif && !x.disabled); if (n) n.focus({ preventScroll: true }); }
     if (zone.scrollTop !== haut) zone.scrollTop = haut;
     if (zone.scrollLeft !== gauche) zone.scrollLeft = gauche;
     $('#niveau-zoom').textContent = Math.round(z * 100) + ' %';
@@ -1517,7 +1521,7 @@
     if (d.generation && tf === 'fiche') p.append(...panneauFiche(d));
     if (d.generation && tf === 'voeux') p.append(champCase('Verso pour un mot manuscrit (coordonnées en pied)', !!d.params.voeuxVerso, (on) => { memoriser(); recomposer({ voeuxVerso: on }); toutRendre(); }));
     // champs « structurels » : listes (chiffres, programme) et date découpée ; leur saisie recompose la page
-    const structurel = (ch) => !!d.generation && d.pages.some(pg => pg.elements.some(e => e.gen && (e.liste === ch || e.derive === ch)));
+    const structurel = (ch) => !!d.generation && d.pages.some(pg => pg.elements.some(e => e.gen && !e.pref && (e.liste === ch || e.derive === ch)));
     const champs = Object.keys(CHAMPS).filter(ch => !exclus.has(ch) && (elementsDuChamp(ch).some(e => e.type === 'texte') || structurel(ch) || (ch === 'contact' && piedPossible(d))));
     const actuel = d.generation ? recolter(d) : (d.params || {});
     for (const ch of champs) {
@@ -1566,8 +1570,8 @@
     if (d.generation && G.FORMATS[d.format].type === 'livret') {
       const plan = GEN.planLivret(d.params);
       p.append(el('h2', { style: { marginTop: '14px' } }, 'Pages du livret'),
-        champSelect('Nombre de pages', { 4: '4 pages', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(GEN.pagesLivret(d.params)), (v) => { memoriser(); recomposer({ livretPages: +v, livretPlan: null }); toutRendre(); }),
-        el('div', { class: 'plan-livret' }, plan.map((t, i) => champSelect('Page ' + (i + 2), GEN.PAGES_LIVRET, t, (v) => { memoriser(); const pl = GEN.planLivret(d.params); pl[i] = v; recomposer({ livretPlan: pl }); etat.page = i + 1; toutRendre(); }))));
+        champSelect('Nombre de pages', choixPagesLivret(), String(GEN.pagesLivret(d.params)), (v) => { memoriser(); recomposer({ livretPages: +v, livretPlan: null }); toutRendre(); }),
+        el('div', { class: 'plan-livret' }, plan.map((t, i) => champSelect('Page ' + (i + 2), GEN.PAGES_LIVRET, t, (v) => changerModelePage(i + 1, v)))));
     }
 
     /* ----- Style ----- */
@@ -1581,6 +1585,7 @@
       const voeux = G.FORMATS[d.format].type === 'voeux', charte = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => !o.hc && (voeux || !o.voeux))), dehors = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => o.hc && !o.libre));
       const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
       p.append(
+        el('button', { class: 'btn large', onclick: fenetreStyle }, '🎨 Voir tous les styles en aperçu…'),
         el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
         puces(G.FORMATS[d.format].type === 'catalogue' ? 'Mise en page de la couverture' : 'Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
         ...(G.FORMATS[d.format].type === 'catalogue' ? [puces('Mise en page des fiches', Object.fromEntries(Object.keys(GEN.COMPOS_FICHE).map(k => [k, GEN.LAYOUTS[k]])), v.fiche || 'f-bandeau', (k) => regenerer(Object.assign({}, v, { fiche: k })))] : []),
@@ -1598,7 +1603,7 @@
         G.FORMATS[d.format].type === 'catalogue' ? null : champSelect('Décliner dans un autre format', Object.assign({ '': 'Choisir un format…' }, Object.fromEntries(Object.entries(G.FORMATS).filter(([k, f]) => k !== d.format && f.type !== 'catalogue' && f.type !== 'voeux').map(([k, f]) => [k, f.nom]))), '', (nf) => { if (nf) decliner(nf); }),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     } else {
-      p.append(el('button', { class: 'btn plein large', onclick: () => assistant() }, '✨ Créer pas à pas'),
+      p.append(el('button', { class: 'btn plein large', onclick: fenetreStyle }, '🎨 Changer de style…'), el('button', { class: 'btn large', onclick: () => assistant() }, '✨ Créer pas à pas'),
         el('details', { class: 'note', style: { marginTop: '8px' } }, el('summary', {}, 'Logo et bloc-marque'), el('div', { style: { marginTop: '6px' } }, ...identite.filter(Boolean))));
     }
   }
@@ -1713,10 +1718,12 @@
   }
   /* Relit le contenu actuel du visuel (textes, photo, QR) pour le reporter dans une autre mise en page */
   function recolter(doc) {
-    const p = Object.assign({}, doc.params), vus = new Set(), listes = {}, dd = {};
+    const p = Object.assign({}, doc.params), vus = new Set(), listes = {}, dd = {}, lignesPage = {};
     doc.pages.forEach((pg, ip) => { for (const e of pg.elements) {
       // listes (chiffres clés, programme) : relues ligne par ligne, sur la première page qui les affiche
-      if (e.gen && e.type === 'texte' && e.liste) { const cle = (e.fo !== undefined && e.fo !== null ? 'fo' + e.fo + '.' : '') + e.liste, L = listes[cle] = listes[cle] || { ip, rangs: [], nom: e.liste }; if (L.ip === ip) { (L.rangs[e.rang] = L.rangs[e.rang] || {})[e.part] = e.html || ''; if (!e.exemple) L.reel = true; } continue; }
+      if (e.gen && e.type === 'texte' && e.liste) { const cle = (e.fo !== undefined && e.fo !== null ? 'fo' + e.fo + '.' : e.pref || '') + e.liste, L = listes[cle] = listes[cle] || { ip, rangs: [], nom: e.liste }; if (L.ip === ip) { (L.rangs[e.rang] = L.rangs[e.rang] || {})[e.part] = e.html || ''; if (!e.exemple) L.reel = true; } continue; }
+      // étapes et questions d'une page (livret, page ajoutée) : la liste est relue dès qu'une de ses lignes a été modifiée sur le visuel
+      if (e.gen && e.type === 'texte' && e.ligne) { const L = lignesPage[e.ligne.k] = lignesPage[e.ligne.k] || { rangs: [] }, r = L.rangs[e.ligne.rang] = L.rangs[e.ligne.rang] || []; r[e.ligne.part || 0] = e.html || ''; if (e.modifie) L.reel = true; continue; }
       // date découpée : un morceau corrigé sur le visuel met à jour le champ date
       if (e.gen && e.type === 'texte' && e.derive) { if (e.derive === 'date' && e.modifie && dd[e.part] === undefined) dd[e.part] = texteBrut(e.html).replace(/\s+/g, ' ').trim(); continue; }
       const ch = e.champ; if (!ch || vus.has(ch)) continue; vus.add(ch);
@@ -1724,14 +1731,14 @@
       else if (e.type === 'qr') p.qr = e.texte;
       else if (e.type === 'image') {
         const x = Object.assign({ photo: e.photo || null, src: e.src || null, nw: e.nw, nh: e.nh, detouree: imageDetouree(e) }, aFondu(e) ? { fondu: e.fondu } : {}), m = /^photo(\d)$/.exec(ch);
-        if (/^(fo|lp)\d+\./.test(ch)) p[ch] = x;
+        if (/^(fo|lp|pp)\d+\./.test(ch)) p[ch] = x;
         else if (m) { p.photos = (p.photos || []).slice(); p.photos[+m[1] - 2] = x; } else p.photo = x;
       }
     } });
-    // champs préfixés : « fo3.titre » (formation 3 d'un catalogue), « lp2.texte » (page intérieure 2 d'un livret)
-    const tab = { fo: (p.formations || []).map(F => Object.assign({}, F)), lp: (p.livretContenus || []).map(x => Object.assign({}, x || {})) }, PREF_CH = /^(fo|lp)(\d+)\.(.+)$/;
+    // champs préfixés : « fo3.titre » (formation 3 d'un catalogue), « lp2.texte » (page intérieure 2 d'un livret), « pp0.texte » (première page ajoutée)
+    const tab = { fo: (p.formations || []).map(F => Object.assign({}, F)), lp: (p.livretContenus || []).map(x => Object.assign({}, x || {})), pp: (p.pagesPlus || []).map(x => Object.assign({}, x.contenu)) }, PREF_CH = /^(fo|lp|pp)(\d+)\.(.+)$/;
     const lire = (k) => { const m = PREF_CH.exec(k); return m ? (tab[m[1]][+m[2]] || {})[m[3]] : p[k]; };
-    const ecrire = (k, v) => { const m = PREF_CH.exec(k); if (!m) { p[k] = v; return; } if (m[1] === 'fo' && !tab.fo[+m[2]]) return; (tab[m[1]][+m[2]] = tab[m[1]][+m[2]] || {})[m[3]] = v; };
+    const ecrire = (k, v) => { const m = PREF_CH.exec(k); if (!m) { p[k] = v; return; } if (m[1] !== 'lp' && !tab[m[1]][+m[2]]) return; (tab[m[1]][+m[2]] = tab[m[1]][+m[2]] || {})[m[3]] = v; };
     for (const [k, L] of Object.entries(listes)) {
       if (!L.reel) continue;               // encore les exemples : rien à retenir
       // modules d'une fiche : les contenus, un par ligne sur le visuel, sont séparés par des points-virgules
@@ -1739,10 +1746,17 @@
       for (let i = 0; i < L.rangs.length; i++) { const r = L.rangs[i]; if (!r) { if (anciennes[i]) lignes.push(anciennes[i]); continue; } const a = un(r[P[0]], 0), b = un(r[P[1]], 1); if (a || b) lignes.push(a + ' | ' + b); }
       ecrire(k, lignes.concat(anciennes.slice(L.rangs.length)).join('<br>'));   // les lignes que la mise en page n'affiche pas sont gardées
     }
+    for (const [k, L] of Object.entries(lignesPage)) {
+      if (!L.reel) continue;
+      const anciennes = GEN.lignesHtml(lire(k)), net = (h) => String(h || '').replace(/<br\s*\/?>/gi, ' ').replace(/\|/g, '/').trim();
+      const lignes = Array.from(L.rangs, r => { let [a, b] = r || []; if (b === undefined) { const m = /^([\s\S]*?)<br\s*\/?>([\s\S]*)$/i.exec(a || ''); [a, b] = m ? [m[1], m[2]] : [a, '']; a = String(a || '').replace(/<\/?(b|strong)>/gi, ''); } return net(a) + (net(b) ? ' | ' + net(b) : ''); }).filter(Boolean);
+      ecrire(k, lignes.concat(anciennes.slice(L.rangs.length)).join('<br>'));
+    }
     // champs des formations d'un catalogue (« fo3.titre ») : rangés dans p.formations
     for (const k of Object.keys(p)) { if (!PREF_CH.test(k)) continue; ecrire(k, p[k]); delete p[k]; }
     if (p.formations) p.formations = tab.fo;
     if (tab.lp.length) p.livretContenus = Array.from(tab.lp, x => x || {});
+    if (p.pagesPlus) p.pagesPlus = p.pagesPlus.map((x, i) => Object.assign({}, x, { contenu: tab.pp[i] }));
     if (Object.keys(dd).length) {
       const d0 = GEN.dateDecoupee(p.date) || { sem: '', jour: '', mois: '', an: '', reste: '' };
       if (dd.mois !== undefined) { d0.mois = dd.mois; d0.an = ''; }
@@ -1766,7 +1780,8 @@
     if (!dispo[v.layout]) v.layout = Object.keys(dispo)[0];
     const manuels = d.pages.some(pg => pg.elements.some(e => !e.gen));
     etat.doc = docGenere(nf, p, v, d.images); if (window.gipMesure) window.gipMesure('format_change', nf); etat.page = 0; etat.selection = null; ajusterZoom(); toutRendre();
-    toast(`Visuel décliné en « ${G.FORMATS[nf].court || G.FORMATS[nf].nom} ».` + (manuels ? ' Les éléments ajoutés à la main n’ont pas été repris : « Annuler » pour revenir en arrière.' : ''));
+    const perdues = (p.pagesPlus || []).length && !GEN.pagesMax(nf);
+    toast(`Visuel décliné en « ${G.FORMATS[nf].court || G.FORMATS[nf].nom} ».` + (perdues ? ' Les pages ajoutées n’existent pas dans ce format.' : '') + (manuels ? ' Les éléments ajoutés à la main n’ont pas été repris : « Annuler » pour revenir en arrière.' : ''));
   }
   function pictoFormat(f) {
     const k = 50 / Math.max(f.l, f.h), w = Math.max(14, Math.round(f.l * k)), h = Math.max(14, Math.round(f.h * k));
@@ -1774,10 +1789,20 @@
   }
   /* Textes sans champ (rubriques, textes d'exemple des pages de livret, du verso, du dépliant) réécrits sur le visuel :
      repris dans la nouvelle composition, page par page, tant que le modèle de la page est le même. */
+  /* Page d'avant qui correspond à une nouvelle page : par sa clé (pages ajoutées), sinon par son rang parmi les pages propres au format */
+  function pageAvant(anciennes, nouvelles, i) {
+    const pg = nouvelles[i]; if (pg.cle) return anciennes.find(a => a && a.cle === pg.cle) || null;
+    return anciennes.filter(a => !a || !a.cle)[nouvelles.slice(0, i).filter(x => !x.cle).length] || null;
+  }
+  /* Reporte sur les nouvelles pages ce que la composition ne connaît pas : textes réécrits et éléments ajoutés à la main */
+  function reporterPages(anciennes, nouvelles) {
+    reporterTextes(anciennes, nouvelles);
+    nouvelles.forEach((pg, i) => { const a = pageAvant(anciennes, nouvelles, i); if (a) pg.elements.push(...a.elements.filter(e => !e.gen)); });
+  }
   function reporterTextes(anciennes, nouvelles) {
     const libre = (e) => e.gen && e.type === 'texte' && !e.champ && !e.liste && !e.derive;
     nouvelles.forEach((pg, i) => {
-      const a = anciennes[i]; if (!a || a.modele !== pg.modele) return;
+      const a = pageAvant(anciennes, nouvelles, i); if (!a || a.modele !== pg.modele) return;
       for (const e of pg.elements) { if (!libre(e)) continue; const o = a.elements.find(x => libre(x) && x.modifie && x.nom === e.nom); if (o) { e.html = o.html; e.modifie = true; delete e.exemple; } }
     });
   }
@@ -1785,9 +1810,7 @@
     const d = etat.doc; if (!d.generation) return;
     memoriser();
     const p = recolter(d), nouvelles = GEN.pages(d.format, p, v);
-    reporterTextes(d.pages, nouvelles);
-    // les éléments ajoutés à la main sont conservés, page par page
-    d.pages.forEach((pg, i) => { if (nouvelles[i]) nouvelles[i].elements.push(...pg.elements.filter(e => !e.gen)); });
+    reporterPages(d.pages, nouvelles);
     d.pages = nouvelles; d.params = p; d.generation = Object.assign({}, v); d.sigPied = GEN.signaturePied(p); etat.selection = null;
     ajusterTextes(d); toutRendre();
   }
@@ -1796,8 +1819,7 @@
   function recomposer(surcharge) {
     const d = etat.doc; if (!d || !d.generation) return;
     const p = Object.assign(recolter(d), surcharge || {}), nouvelles = GEN.pages(d.format, p, d.generation);
-    reporterTextes(d.pages, nouvelles);
-    d.pages.forEach((pg, i) => { if (nouvelles[i]) nouvelles[i].elements.push(...pg.elements.filter(e => !e.gen)); });
+    reporterPages(d.pages, nouvelles);
     etat.page = Math.min(etat.page, nouvelles.length - 1);
     d.pages = nouvelles; d.params = Object.assign(d.params || {}, p); d.sigPied = GEN.signaturePied(p); etat.selection = null;   // même objet : les panneaux ouverts restent branchés dessus
     ajusterTextes(d); rendrePlan();
@@ -1810,6 +1832,259 @@
   }
   /* Le visuel porte-t-il des coordonnées en pied ? (ni les bannières ni la mise en page « Portrait ») */
   const piedPossible = (d) => !!d.generation && G.FORMATS[d.format].type !== 'voeux' && (G.FORMATS[d.format].type !== 'simple' || (GEN.familleDe(d.format) !== 'banniere' && d.generation.layout !== 'portrait'));
+
+  /* ================= Pages : ajouter, déplacer, dupliquer, retirer =================
+     Sous la dernière page, une barre propose ce que le format permet : verso, pages supplémentaires, quatre pages de plus
+     (livret), formation de plus (catalogue). Chaque page ajoutée ou intérieure porte ses réglages dans son étiquette. */
+  const choixPagesLivret = () => Object.fromEntries(Array.from({ length: GEN.LIVRET_MAX / 4 }, (x, i) => [(i + 1) * 4, (i + 1) * 4 + ' pages' + (i ? '' : ' (une feuille pliée)')]));
+  const typeDoc = () => G.FORMATS[etat.doc.format].type;
+  const voirPage = (i) => { const n = document.querySelectorAll('#plan .feuille-ecran')[i]; if (n) (n.previousElementSibling || n).scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const clonePropre = (e) => Object.assign(JSON.parse(JSON.stringify(e)), { id: 'e' + Math.random().toString(36).slice(2, 11) });
+  /* fn(p, anciennes) modifie le contenu et, si l'ordre des pages change, le tableau des pages d'avant. Rend les nouvelles pages. */
+  function modifierPages(fn, page) {
+    terminerEdition(); const d = etat.doc; memoriser();
+    const p = recolter(d), anciennes = d.pages.slice(); fn(p, anciennes);
+    const nouvelles = GEN.pages(d.format, p, d.generation); reporterPages(anciennes, nouvelles);
+    d.pages = nouvelles; d.params = Object.assign(d.params || {}, p); d.sigPied = GEN.signaturePied(p); etat.selection = null; etat.multi = [];
+    etat.page = Math.max(0, Math.min(page ?? etat.page, nouvelles.length - 1));
+    ajusterTextes(d); toutRendre(); voirPage(etat.page);
+  }
+  /* Contenu de départ d'une page ajoutée : ce que la fiche du support contient déjà et que ce modèle sait afficher */
+  function contenuDepart(modele, p) {
+    const cles = { chiffres: ['chiffres'], programme: ['programme', 'date', 'lieu'], temoignage: ['citation', 'auteur'], etapes: ['etapes'] }[modele] || [];
+    return Object.fromEntries(cles.filter(k => texteBrut(p[k] || '').trim()).map(k => [k, p[k]]));
+  }
+  const pageNeuve = (modele, p) => ({ id: Math.random().toString(36).slice(2, 9), modele, contenu: contenuDepart(modele, p) });
+  function ajouterPage(modele) {
+    const d = etat.doc;
+    if (window.gipMesure) window.gipMesure('page_ajoutee', d.format + ' · ' + modele);
+    if (!d.generation) {   // gabarit à mise en page fixe : la page devient une suite d'éléments libres
+      memoriser(); const p = Object.assign({}, d.params, { dispositif: d.dispositif, blocMarque: d.blocMarque }), n = d.pages.length + 1;
+      const pg = GEN.pageAjoutee(d.format, p, { schema: 'bleu', degrade: 'doux' }, pageNeuve(modele, p), d.pages.filter(x => x.plus !== undefined).length, n, n, 1);
+      const seule = Object.assign({}, d, { pages: [pg] }); ajusterTextes(seule);
+      for (const e of pg.elements) { delete e.gen; delete e.champ; delete e.liste; delete e.ligne; delete e.derive; delete e.pref; }
+      d.pages.push(pg); etat.page = n - 1; etat.selection = null; toutRendre(); voirPage(n - 1); return;
+    }
+    modifierPages((p) => { p.pagesPlus = (p.pagesPlus || []).concat(pageNeuve(modele, p)); }, d.pages.length);
+  }
+  /* Quatre pages de plus dans un livret : avant le dos, sans toucher aux pages déjà composées */
+  function ajouterPagesLivret(modele) {
+    const n = GEN.pagesLivret(etat.doc.params), suite = [modele, 'texte', 'texte-photo', 'points'];
+    if (window.gipMesure) window.gipMesure('page_ajoutee', etat.doc.format + ' · ' + modele);
+    modifierPages((p, anc) => { p.livretPlan = GEN.planLivret(p).concat(suite); p.livretPages = n + 4; anc.splice(anc.length - 1, 0, null, null, null, null); }, n - 1);
+    toast(`Livret de ${n + 4} pages : quatre pages ajoutées avant le dos. Leur modèle se change au-dessus de chaque page.`);
+  }
+  function retirerPagesLivret() {
+    const n = GEN.pagesLivret(etat.doc.params); if (n <= 4) return;
+    modifierPages((p, anc) => { p.livretPlan = GEN.planLivret(p).slice(0, n - 6); p.livretContenus = (p.livretContenus || []).slice(0, n - 6); p.livretPages = n - 4; anc.splice(anc.length - 5, 4); }, n - 6);
+    toast(`Livret de ${n - 4} pages : les quatre dernières pages intérieures sont retirées. « Annuler » pour les retrouver.`);
+  }
+  function changerModelePage(ip, modele) {
+    const pg = etat.doc.pages[ip];
+    modifierPages((p) => {
+      if (pg.cle) { const x = p.pagesPlus[pg.plus]; p.pagesPlus[pg.plus] = Object.assign({}, x, { modele, contenu: Object.assign(contenuDepart(modele, p), x.contenu) }); }
+      else { const pl = GEN.planLivret(p); pl[ip - 1] = modele; p.livretPlan = pl; }
+    }, ip);
+  }
+  function deplacerPage(ip, sens) {
+    const d = etat.doc, pg = d.pages[ip], jp = ip + sens;
+    if (!d.generation) { memoriser(); [d.pages[ip], d.pages[jp]] = [d.pages[jp], d.pages[ip]]; etat.page = jp; toutRendre(); voirPage(jp); return; }
+    modifierPages((p, anc) => {
+      if (pg.cle) { const L = p.pagesPlus, a = pg.plus, b = d.pages[jp].plus; [L[a], L[b]] = [L[b], L[a]]; return; }
+      const pl = GEN.planLivret(p), C = Array.from({ length: pl.length }, (x, i) => (p.livretContenus || [])[i] || {}), a = ip - 1, b = jp - 1;
+      [pl[a], pl[b]] = [pl[b], pl[a]]; [C[a], C[b]] = [C[b], C[a]]; [anc[ip], anc[jp]] = [anc[jp], anc[ip]]; p.livretPlan = pl; p.livretContenus = C;
+    }, jp);
+  }
+  function dupliquerPage(ip) {
+    const d = etat.doc, pg = d.pages[ip];
+    if (!d.generation) { memoriser(); const c = JSON.parse(JSON.stringify(pg)); c.elements = c.elements.map(clonePropre); d.pages.splice(ip + 1, 0, c); etat.page = ip + 1; toutRendre(); voirPage(ip + 1); return; }
+    modifierPages((p, anc) => {
+      const x = JSON.parse(JSON.stringify(p.pagesPlus[pg.plus])); x.id = Math.random().toString(36).slice(2, 9); p.pagesPlus.splice(pg.plus + 1, 0, x);
+      const c = JSON.parse(JSON.stringify(pg)); c.cle = 'pp:' + x.id; c.elements = c.elements.map(clonePropre); anc.push(c);   // éléments ajoutés à la main : copiés aussi
+    }, ip + 1);
+  }
+  function retirerPage(ip) {
+    const d = etat.doc, pg = d.pages[ip];
+    if (!d.generation) { memoriser(); d.pages.splice(ip, 1); etat.page = Math.min(ip, d.pages.length - 1); etat.selection = null; toutRendre(); }
+    else modifierPages((p) => {
+      if (pg.cle) p.pagesPlus.splice(pg.plus, 1);
+      else if (pg.modele === 'verso-fiche') p.ficheRV = false; else if (pg.modele === 'verso-voeux') p.voeuxVerso = false;
+    }, ip - 1);
+    toast('Page retirée. « Annuler » pour la retrouver.');
+  }
+  /* Réglages d'une page, à droite de son étiquette */
+  function outilsPage(pg, i) {
+    const d = etat.doc, gen = !!d.generation, livret = gen && typeDoc() === 'livret' && i > 0 && i < d.pages.length - 1, plus = pg.plus !== undefined, verso = gen && /^verso-(fiche|voeux)$/.test(pg.modele || '');
+    if (!livret && !plus && !verso) return null;
+    const memeType = (j) => { const x = d.pages[j]; return !!x && (livret ? j > 0 && j < d.pages.length - 1 : x.plus !== undefined); };
+    const id = pg.cle || 'p' + i, b = (nom, signe, action, inactif) => el('button', { class: 'mini', title: nom, 'aria-label': `${nom} (page ${i + 1})`, 'data-cle': id + ':' + nom, disabled: inactif || null, onclick: action }, signe);
+    const choix = !gen || verso ? null : el('select', { 'aria-label': 'Modèle de la page ' + (i + 1), title: 'Modèle de la page', 'data-cle': id + ':modele', onchange: (ev) => changerModelePage(i, ev.target.value) },
+      Object.entries(livret ? GEN.PAGES_LIVRET : GEN.PAGES_AJOUT).map(([k, n]) => el('option', { value: k, selected: k === pg.modele || null }, n)));
+    const textes = gen && !verso && champsPage(pg.modele, plus).length ? el('button', { class: 'mini large', title: 'Écrire les textes de cette page dans une fenêtre', 'aria-label': 'Textes de la page ' + (i + 1), 'data-cle': id + ':textes', onclick: () => fenetreTextesPage(i) }, '✎ Textes') : null;
+    return el('span', { class: 'outils-page' }, choix, textes,
+      verso ? null : b('Monter', '↑', () => deplacerPage(i, -1), !memeType(i - 1)), verso ? null : b('Descendre', '↓', () => deplacerPage(i, 1), !memeType(i + 1)),
+      plus ? b('Dupliquer', '⧉', () => dupliquerPage(i), d.pages.length >= GEN.pagesMax(d.format)) : null,
+      plus || verso ? b(verso ? 'Retirer le verso' : 'Retirer la page', '✕', () => retirerPage(i)) : null);
+  }
+  /* Verso propre au format, quand il existe et n'est pas encore là : [libellé, détail, action] */
+  function versoPropre() {
+    const d = etat.doc, t = typeDoc(); if (!d.generation) return null;
+    if (t === 'fiche' && !d.params.ficheRV) return ['Verso de la fiche', 'Programme détaillé, modalités et inscription', () => modifierPages(p => { p.ficheRV = true; }, 1)];
+    if (t === 'voeux' && !d.params.voeuxVerso) return ['Verso', 'Vierge pour un mot manuscrit, coordonnées en pied', () => modifierPages(p => { p.voeuxVerso = true; }, 1)];
+    return null;
+  }
+  function barreAjoutPage() {
+    const d = etat.doc, f = fmt(), t = f.type, n = d.pages.length, max = GEN.pagesMax(d.format), v = versoPropre();
+    const bouton = (lib, action, o) => el('button', Object.assign({ class: 'btn-ajout-page', 'data-cle': 'ajout-page', onclick: action }, o), lib), note = (x) => el('small', { class: 'note' }, x);
+    const boite = (...x) => el('div', { class: 'ajout-page', role: 'group', 'aria-label': 'Ajouter des pages' }, x);
+    if (t === 'livret' && d.generation) {
+      const plein = n >= GEN.LIVRET_MAX;
+      return boite(bouton('＋ Ajouter 4 pages', () => choisirModelePage(ajouterPagesLivret, 'Quatre pages de plus : quelle première page ?', 'Les trois suivantes sont des pages de texte et de points clés, à changer ensuite.'), plein ? { disabled: true } : {}),
+        n > 4 ? el('button', { class: 'btn', 'data-cle': 'retrait-pages', onclick: retirerPagesLivret }, '− Retirer les 4 dernières') : null,
+        note(plein ? `${GEN.LIVRET_MAX} pages au plus.` : 'Un livret agrafé compte toujours un multiple de 4 pages. Les nouvelles pages se placent avant le dos.'));
+    }
+    if (t === 'catalogue' && d.generation) return boite(bouton('＋ Ajouter une formation', ajouterFormation), note('Une page par formation. Le sommaire et les numéros de page suivent automatiquement.'));
+    if (t === 'depliant') return boite(note('Un dépliant A4 plié en deux compte toujours 4 pages : dos et couverture, puis les deux pages intérieures.'), d.generation ? el('button', { class: 'btn', 'data-cle': 'en-livret', onclick: () => decliner('livret-A5') }, 'En faire un livret A5 de 8 pages') : null);
+    if (t === 'voeux') return v ? boite(bouton('＋ Ajouter un verso', v[2]), note(v[1] + '.')) : null;
+    if (!max) return null;
+    if (n >= max) return max > 2 ? boite(note(`${max} pages au plus dans ce format.` + (f.fp === 0 ? '' : ' Au-delà, choisissez un livret.'))) : null;
+    return boite(bouton(n === 1 && f.fp !== 0 ? '＋ Ajouter un verso' : '＋ Ajouter une page', () => choisirModelePage(ajouterPage)),
+      n > 1 && n % 2 && f.fp !== 0 ? note(`${n} pages : à l’impression recto verso, le dernier verso restera blanc.`) : null);
+  }
+  function ajouterFormation() {
+    let i = 0; modifierPages((p, anc) => { const L = p.formations = p.formations || []; i = L.length; L.push({ domaine: (L[L.length - 1] || {}).domaine || '' }); if (i) anc.splice(2 + i, 0, null); }, 2 + etat.doc.pages.filter(x => x.modele === 'fiche-catalogue').length);
+    etat.page = 2 + i; toutRendre(); voirPage(2 + i); fenetreFormation(i);
+  }
+  /* Choix du modèle : un aperçu par modèle, aux couleurs du support */
+  function choisirModelePage(cb, titre, detail) {
+    terminerEdition(); const d = etat.doc, f = fmt(), livret = typeDoc() === 'livret', n = d.pages.length, vg = versoPropre(), L = f.l > f.h ? 200 : f.l / f.h < 0.55 ? 110 : 140;
+    const p = d.generation ? recolter(d) : Object.assign({}, d.params, { dispositif: d.dispositif }), v = d.generation || { schema: 'bleu', degrade: 'doux' };
+    const choisir = (fn) => { fen.close(); fn(); };
+    const cartes = Object.entries(livret ? GEN.PAGES_LIVRET : GEN.PAGES_AJOUT).map(([k, nom]) => {
+      const vue = el('span', { class: 'vue-modele', 'aria-hidden': 'true', style: { width: L + 'px', height: Math.round(L * f.h / f.l) + 'px' } });
+      return { b: el('button', { class: 'carte carte-modele', 'data-modele': k, onclick: () => choisir(() => cb(k)) }, vue, el('b', {}, nom)), k, vue };
+    });
+    ouvrirFenetre(titre || (n === 1 && f.fp !== 0 ? 'Ajouter un verso' : 'Ajouter une page'), el('div', {},
+      el('p', { class: 'note' }, detail || 'Choisissez un modèle. La page prend les couleurs du support ; ses textes, sa photo et son modèle se changent ensuite.'),
+      vg ? el('button', { class: 'btn plein large', onclick: () => choisir(vg[2]) }, `${vg[0]} : ${vg[1].charAt(0).toLowerCase() + vg[1].slice(1)}`) : null,
+      el('div', { class: 'grille-modeles' }, cartes.map(x => x.b))));
+    fen.classList.add('grand');
+    // aperçus dessinés l'un après l'autre : la fenêtre s'ouvre tout de suite
+    enSerie(cartes, (x) => {
+      const pg = pageApercu(d, p, v, x.k, livret, n), doc = Object.assign({}, d, { pages: [pg] });
+      ajusterTextes(doc); x.vue.replaceChildren(miniature(doc, 0, L));
+    }, () => fen.open && cartes[0].b.isConnected);
+  }
+  function pageApercu(d, p, v, modele, livret, n) {
+    if (!livret) return GEN.pageAjoutee(d.format, p, v, pageNeuve(modele, p), 0, n + 1, Math.max(3, n + 1), 1);
+    return GEN.pages(d.format, Object.assign({}, p, { livretPages: 4, livretPlan: [modele, 'texte'], livretContenus: [] }), v)[1];
+  }
+  /* Traite une liste par petits lots, sans figer la page ; s'arrête dès que continuer() est faux */
+  function enSerie(L, fn, continuer) {
+    let i = 0; const suite = () => { const t = performance.now(); while (i < L.length && performance.now() - t < 40) { if (!continuer()) return; try { fn(L[i]); } catch (e) { console.error(e); } i++; } if (i < L.length) setTimeout(suite, 0); };
+    setTimeout(suite, 0);
+  }
+  /* Champs d'une page : ceux du modèle, plus, pour une page ajoutée, les contenus qui viennent ailleurs du support */
+  function champsPage(modele, plus) {
+    const L = (CHAMPS_PAGE_LIVRET[modele] || []).slice(); if (!plus) return L;
+    if (modele === 'edito') L.unshift(['accroche', 'Accroche manuscrite (facultatif)', false, '']);
+    if (modele === 'chiffres') L.push(['chiffres', 'Chiffres clés : un par ligne, « valeur | libellé »', true, '93 % | de satisfaction']);
+    if (modele === 'programme') L.push(['programme', 'Programme : une étape par ligne, « heure | intitulé »', true, '9 h 30 | Accueil'], ['date', 'Date', false, 'jeudi 12 mars 2026 · 14 h'], ['lieu', 'Lieu', false, 'Lycée, salle, ville']);
+    if (modele === 'temoignage') L.push(['citation', 'Témoignage', true, 'Une ou deux phrases, à la première personne.'], ['auteur', 'Auteur du témoignage', true, 'Prénom Nom, fonction']);
+    return L;
+  }
+  function fenetreTextesPage(ip) {
+    terminerEdition(); const d = etat.doc, pg = d.pages[ip], plus = pg.plus !== undefined, i = plus ? pg.plus : ip - 1; let memo = false, t = 0; const saisi = {};
+    const p0 = recolter(d), C0 = (plus ? p0.pagesPlus[i].contenu : (p0.livretContenus || [])[i]) || {};
+    const appliquer = () => { clearTimeout(t); t = 0; if (!Object.keys(saisi).length) return;
+      const p = recolter(d); if (plus) p.pagesPlus[i] = Object.assign({}, p.pagesPlus[i], { contenu: Object.assign({}, p.pagesPlus[i].contenu, saisi) }); else { p.livretContenus = Array.from({ length: Math.max(i + 1, (p.livretContenus || []).length) }, (x, j) => (p.livretContenus || [])[j] || {}); p.livretContenus[i] = Object.assign({}, p.livretContenus[i], saisi); }
+      for (const k of Object.keys(saisi)) delete saisi[k];
+      recomposer(plus ? { pagesPlus: p.pagesPlus } : { livretContenus: p.livretContenus }); etat.page = ip; sauverLocal(); };
+    const enHtml = (k, v) => { const h = versHtml(v); if (k !== 'signature') return h; const [a, ...r] = h.split('<br>'); return a + (r.length ? '<br><span data-g="400">' + r.join('<br>') + '</span>' : ''); };
+    const defs = champsPage(pg.modele, plus), note = !plus && NOTE_PAGE_LIVRET[pg.modele];
+    ouvrirFenetre(`Textes de la page ${ip + 1} · ${(plus ? GEN.PAGES_AJOUT : GEN.PAGES_LIVRET)[pg.modele]}`, el('div', {},
+      el('p', { class: 'note' }, 'La page se met à jour pendant la saisie. Un champ laissé vide garde son texte d’exemple. *mot* met en gras, _mot_ en italique.' + (note ? ' ' + note.replace('plus bas', 'du support') : '')),
+      defs.map(([k, lib, multi, ex]) => {
+        const c = el(multi ? 'textarea' : 'input', Object.assign({ placeholder: ex }, multi ? { rows: k === 'texte' || k === 'etapes' || k === 'faq' ? 6 : 4 } : { type: 'text' })); c.value = texteBrut(C0[k] || '');
+        c.addEventListener('input', () => { if (!memo) { memoriser(); memo = true; } saisi[k] = c.value.trim() ? enHtml(k, c.value) : ''; clearTimeout(t); t = setTimeout(appliquer, 350); });
+        return el('label', { class: 'champ' }, el('span', {}, lib), c);
+      }),
+      el('div', { class: 'pied-assistant' }, el('span'), el('button', { class: 'btn plein', onclick: () => fen.close() }, 'Terminé'))));
+    fen.addEventListener('close', () => { appliquer(); toutRendre(); }, { once: true });
+  }
+
+  /* ================= Style : changer la mise en page et les couleurs du support affiché =================
+     Même principe que le tableau d'un projet, pour un support unique : toutes les mises en page du format sont dessinées
+     avec le contenu réel, dans les couleurs choisies. Rien ne change sur le support avant « Appliquer ». */
+  /* Contenu d'un support à mise en page fixe : champs reconnus, sinon les textes les plus grands et le plus long */
+  function contenuFixe(d) {
+    const disp = G.DISPOSITIFS[d.dispositif] || G.DISPOSITIFS.gip, P = d.params || {}, p = { dispositif: d.dispositif || 'gip', blocMarque: d.blocMarque, contact: P.contact || disp.contact, site: P.site || disp.site, qr: P.qr ?? disp.qr };
+    for (const k of ['partenaires', 'partenairesMention', 'partenairesAlign', 'partenairesPage']) if (P[k]) p[k] = P[k];
+    const T = d.pages.flatMap((pg, ip) => pg.elements.filter(e => e.type === 'texte' && !e.cache && texteBrut(e.html).trim().length > 1).map(e => ({ e, ip, t: texteBrut(e.html).trim() })));
+    avecDoc(d, () => { for (const x of T) { const k = champDe(x.e); if (k && k !== 'contact' && !p[k]) { p[k] = sansEnveloppe(x.e); x.pris = true; } } });
+    const libres = T.filter(x => !x.pris), plat = (x) => echapper(x.t.replace(/\s+/g, ' ')), grands = libres.filter(x => x.t.length <= 60 && /\p{L}{3}/u.test(x.t)).sort((a, b) => b.e.taille - a.e.taille);
+    if (!p.titre && grands[0]) { p.titre = plat(grands[0]); grands.shift(); }
+    if (!p.sousTitre && grands[0]) p.sousTitre = plat(grands[0]);
+    if (!p.texte) { const long = libres.filter(x => x.t.length > 60).sort((a, b) => b.t.length - a.t.length)[0]; if (long) p.texte = versHtml(long.t); }
+    const im = d.pages.flatMap(pg => pg.elements).filter(e => e.type === 'image' && !e.texture && !e.cache && (e.src || (e.photo && photo(e.photo)))).sort((a, b) => b.l * b.h - a.l * a.h)[0];
+    p.photo = im ? { photo: im.photo || null, src: im.src || null, nw: im.nw, nh: im.nh, detouree: imageDetouree(im) } : { photo: GEN.photoParDefaut(p.dispositif, 1), detouree: true };
+    return p;
+  }
+  function fenetreStyle() {
+    terminerEdition(); const d = etat.doc, fixe = !d.generation, f = fmt(), p = fixe ? contenuFixe(d) : recolter(d), dispo = GEN.layoutsDe(d.format), contenu = contenuDe(p), cat = f.type === 'catalogue';
+    let v = Object.assign({ layout: Object.keys(dispo)[0], schema: 'bleu', degrade: 'doux', inv: false }, d.generation || {}), tour = 0;
+    if (!dispo[v.layout]) v.layout = Object.keys(dispo)[0];
+    const depart = JSON.stringify(v), r = f.l / f.h, grand = r > 2 ? 360 : r > 1 ? 320 : r < 0.55 ? 170 : 250, petit = r > 2 ? 210 : r > 1 ? 170 : r < 0.55 ? 84 : 118;
+    // première page seulement : c'est elle qui porte la mise en page, et l'aperçu d'un livret de 32 pages reste immédiat
+    const vignette = (w, largeur, rang) => { const L = GEN.pages(d.format, p, w), pg = L[rang || 0]; if (!pg) return null; const doc = { version: 2, gabarit: 'genere', format: d.format, dispositif: p.dispositif || d.dispositif, blocMarque: d.blocMarque, fondsPerdus: f.fp ?? 5, params: p, generation: w, images: d.images || [], pages: [pg] }; ajusterTextes(doc); return miniature(doc, 0, largeur); };
+    const apercu = el('div', { class: 'apercu-style', 'aria-live': 'polite' }), reglages = el('div', {}), grille = el('div', {}), bouton = el('button', { class: 'btn plein', onclick: appliquer }, 'Appliquer ce style');
+    function appliquer() {
+      fen.close();
+      if (fixe) {
+        memoriser(); etat.doc = docGenere(d.format, p, v, d.images); etat.doc.blocMarque = d.blocMarque; etat.page = 0; etat.selection = null; ajusterZoom(); toutRendre();
+        toast('Support recomposé dans une mise en page modifiable. Relisez les textes repris ; « Annuler » pour revenir au support d’origine.', 7000);
+      } else { regenerer(v); toast('Style appliqué : ' + nomVariante(v) + '. « Annuler » pour revenir au précédent.'); }
+      if (window.gipMesure) window.gipMesure('style_change', d.format + ' · ' + v.layout + ' · ' + v.schema);
+    }
+    const choisir = (w, couleurs) => { v = Object.assign({}, v, w); dessiner(couleurs); };
+    const puces = (titre, options, courant, cb, duo) => el('div', { class: 'champ' }, el('span', { class: 'note' }, titre), el('div', { class: 'puces', role: 'group', 'aria-label': titre }, Object.entries(options).map(([k, o]) =>
+      el('button', { class: 'puce' + (k === courant ? ' actif' : ''), 'aria-pressed': String(k === courant), 'data-cle': titre + k, title: o.description || '', onclick: () => cb(k) }, duo ? el('i', { class: 'duo', style: { background: hex(o.A), borderColor: hex(o.P) } }) : null, o.nom))));
+    function dessiner(couleurs) {
+      const S = GEN.schemaDe(v), hors = horsCharte() || !!S.hc, voeux = f.type === 'voeux', focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.cle : null;
+      const jeux = Object.fromEntries(Object.entries(GEN.SCHEMAS).filter(([, o]) => !o.libre && (!o.hc || hors) && (voeux || !o.voeux)));
+      const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
+      apercu.replaceChildren(vignette(v, grand), el('b', {}, nomVariante(v)), ...(!fixe && d.pages.length > 1 && !cat && f.type !== 'livret' ? [vignette(v, Math.round(grand * 0.6), 1)] : []));
+      reglages.replaceChildren(
+        puces('Couleurs', jeux, v.schema, (k) => choisir({ schema: k }, true), true),
+        el('div', { class: 'ligne-boutons' },
+          hors ? el('label', { class: 'champ ligne-couleur' }, el('span', { class: 'note' }, 'Couleur libre (hors charte)'), el('input', { type: 'color', value: v.schema === 'libre' && v.base ? v.base : '#0F6B5C', onchange: (ev) => choisir({ schema: 'libre', base: ev.target.value.toUpperCase() }, true) })) : null,
+          champCase('Proposer aussi des couleurs hors charte', hors, (on) => { definirHorsCharte(on); choisir(!on && S.hc ? { schema: 'bleu' } : {}, !on && S.hc); })),
+        puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => choisir({ degrade: k }, true)),
+        ...(cat ? [puces('Mise en page des fiches', Object.fromEntries(Object.keys(GEN.COMPOS_FICHE).map(k => [k, GEN.LAYOUTS[k]])), v.fiche || 'f-bandeau', (k) => choisir({ fiche: k }))] : []),
+        el('div', { class: 'ligne-boutons' },
+          el('button', { class: 'btn', 'data-cle': 'inverser', onclick: () => choisir({ inv: !v.inv }, true) }, '⇄ Inverser photo et texte'),
+          el('button', { class: 'btn', 'data-cle': 'hasard', onclick: () => choisir(GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu })[0], true) }, '🎲 Autre proposition')));
+      if (couleurs || !grille.childElementCount) dessinerGrille(); else marquer();
+      bouton.disabled = !fixe && JSON.stringify(v) === depart;
+      if (focus) { const n = [...reglages.querySelectorAll('[data-cle]')].find(x => x.dataset.cle === focus); if (n) n.focus({ preventScroll: true }); }
+    }
+    const marquer = () => grille.querySelectorAll('[data-layout]').forEach(b => { const on = b.dataset.layout === v.layout; b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on)); });
+    function dessinerGrille() {
+      const T = ++tour, nomsBesoin = { chiffres: 'des chiffres clés', programme: 'un programme', citation: 'un témoignage', date: 'une date', question: 'un titre en forme de question', vraifaux: 'un sous-titre commençant par « Vrai » ou « Faux »', etapes: 'des étapes ou des lignes courtes' };
+      const cartes = Object.entries(dispo).map(([k, o]) => { const vue = el('span', { class: 'vue-modele', 'aria-hidden': 'true', style: { width: petit + 'px', height: Math.round(petit * (f.type === 'depliant' ? f.h / f.l : f.h / f.l)) + 'px' } }), manque = o.besoin && !contenu.includes(o.besoin);
+        return { k, vue, manque, b: el('button', { class: 'carte carte-modele', 'data-layout': k, title: o.description, onclick: () => choisir({ layout: k }) }, vue, el('b', {}, o.nom), manque ? el('small', {}, 'Demande ' + (nomsBesoin[o.besoin] || 'un contenu en plus')) : null) }; });
+      const prets = cartes.filter(x => !x.manque), autres = cartes.filter(x => x.manque);
+      grille.replaceChildren(...[el('h4', {}, cat || f.type === 'livret' ? 'Mise en page de la couverture' : 'Mise en page'), el('div', { class: 'grille-modeles' }, prets.map(x => x.b)),
+        autres.length ? el('details', { open: autres.some(x => x.k === v.layout) || null }, el('summary', {}, `${autres.length} mises en page de plus, avec un contenu à fournir`), el('div', { class: 'grille-modeles' }, autres.map(x => x.b))) : null].filter(Boolean));
+      marquer(); enSerie([...prets, ...autres], (x) => { const m = vignette(Object.assign({}, v, { layout: x.k }), petit); if (m) x.vue.replaceChildren(m); }, () => T === tour && fen.open && grille.isConnected);
+    }
+    const deplaces = !fixe && d.pages.some(pg => pg.elements.some(e => e.gen && e.touche));
+    ouvrirFenetre('Changer de style · ' + (f.court || f.nom), el('div', { class: 'fenetre-style' },
+      fixe ? el('p', { class: 'note avert-hc' }, 'Ce support vient d’un modèle à mise en page fixe. Pour changer de style, son titre, son sous-titre, son texte principal, sa photo et ses coordonnées sont repris dans une nouvelle mise en page ; le reste du contenu n’est pas repris.') : null,
+      deplaces ? el('p', { class: 'note avert-hc' }, 'Des éléments de la mise en page ont été déplacés à la main : ils reprendront la place prévue par le nouveau style. Vos textes et les éléments que vous avez ajoutés sont gardés.') : null,
+      el('div', { class: 'colonnes-style' }, el('div', { class: 'gauche-style' }, bouton, apercu), el('div', {}, reglages, grille))));
+    fen.classList.add('grand'); dessiner(true);
+  }
 
   /* ----- Logos partenaires : liste, ordre, niveau, mention ----- */
   const MENTIONS = ['', 'Avec le soutien de', 'En partenariat avec', 'Nos partenaires', 'Financé par', 'Cofinancé par'];
@@ -2268,7 +2543,7 @@
       const p = ajouterImageProjet(info), pg = etat.doc.pages[ip];
       // sur une photo existante, ou en mode simple quand la page a une photo principale : remplacement
       let rempl = i === 0 && cible && cible.type === 'image' ? cible : null;
-      if (!rempl && i === 0 && etat.mode === 'simple') rempl = pg.elements.find(e => e.type === 'image' && e.champ === 'photo') || null;
+      if (!rempl && i === 0 && etat.mode === 'simple') rempl = pg.elements.find(e => e.type === 'image' && /^(pp\d+\.)?photo$/.test(e.champ || '')) || null;
       if (rempl) { remplacerPhoto(rempl, p); etat.selection = rempl.id; etat.page = ip; }
       else poserImage(p, ip, x + i * 6, y + i * 6);
     }
@@ -2740,7 +3015,7 @@
         return el('div', {},
           groupe('Couverture', message({ sansTexte: true, sobre: true }), champ('public', 'Publics visés', 'Affichés en pastille sur la couverture.', false, 45)),
           groupe('Pages intérieures',
-            champSelect('Nombre de pages du livret', { 4: '4 pages (une feuille pliée)', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(w.livretPages), (v) => { w.livretPages = +v; w.livretPlan = null; w.docs = null; rendre(); }),
+            champSelect('Nombre de pages du livret', choixPagesLivret(), String(w.livretPages), (v) => { w.livretPages = +v; w.livretPlan = null; w.docs = null; rendre(); }),
             el('p', { class: 'note' }, `Page 1 : couverture ; page ${w.livretPages} : dos avec les coordonnées. Pour chaque page intérieure, choisissez son modèle et écrivez ses textes. Une page laissée vide garde ses textes d’exemple, à remplacer ensuite sur la page.`),
             plan.map((m, i) => {
               const C = w.livretContenus[i] = w.livretContenus[i] || {}, defs = CHAMPS_PAGE_LIVRET[m] || [];
@@ -2946,6 +3221,8 @@
         '« Supports » (projet ouvert) : tous les documents du projet, pour passer de l’un à l’autre, en ajouter, changer leur mise en page ou leurs couleurs, exporter le lot.',
         'Les projets restent dans ce navigateur, sur cet ordinateur : ils disparaissent si les données de navigation sont effacées. 💾 enregistre une copie dans un fichier, 📂 la rouvre ; « Exporter » dans « Projets » fait de même pour un projet.',
         'Mises en page fixes (vos supports reproduits) : pour obtenir des propositions de mises en page et de couleurs, passez par « Créer pas à pas ».',
+        'Ajouter des pages : bouton sous la dernière page. Verso ou pages supplémentaires pour les flyers, l’affiche A4, l’affichette A4, le carton (verso), la fiche produit et l’écran 16:9 ; quatre pages de plus pour un livret ; une formation de plus pour un catalogue. Au-dessus de chaque page ajoutée : modèle, textes, ordre, copie, retrait.',
+        'Changer de style : bouton « Style » en haut, pour le support affiché, qu’il soit seul ou dans un projet. Toutes les mises en page sont montrées avec votre contenu ; rien ne change avant « Appliquer ce style ».',
         'Livrets : page 1 = couverture, dernière page = dos avec les coordonnées. Le PDF sort page à page dans l’ordre de lecture ; l’imprimeur fait l’imposition.'),
       S('Créer pas à pas',
         'Premier choix : « Un support unique » ou « Un projet (plusieurs supports) ». Le projet part d’une seule fiche (message, dates, images, contact) et produit plusieurs supports aux mêmes couleurs.',
@@ -3302,8 +3579,9 @@
     if (!contrastes) ajout('ok', 'Contrastes de lecture suffisants (mesurés sur le fond réel).');
     if (!petites) ajout('ok', `Tailles de texte ≥ ${REGLES.tailleTexteMin} pt.`);
     if (!deborde) ajout('ok', 'Aucun texte ne dépasse de son cadre.');
+    if (GEN.pagesMax(d.format) && fmt().fp !== 0 && d.pages.length > 1 && d.pages.length % 2) ajout('info', `${d.pages.length} pages : à l’impression recto verso, le dernier verso restera blanc.`);
     if (d.generation) for (const [k, nomL] of [['chiffres', 'Chiffres clés'], ['programme', 'Programme']]) {   // listes plus longues que ce que la mise en page affiche
-      const vus = d.pages.flatMap(pg => pg.elements.filter(e => e.gen && e.liste === k && !e.cache)), total = GEN.lignesHtml((d.params || {})[k]).length;
+      const vus = d.pages.flatMap(pg => pg.elements.filter(e => e.gen && !e.pref && e.liste === k && !e.cache)), total = GEN.lignesHtml((d.params || {})[k]).length;
       const montre = vus.length ? Math.max(...vus.map(e => e.rang)) + 1 : 0, reste = total - montre;
       if (montre && reste > 0) ajout('info', `${nomL} : ${reste} ligne${reste > 1 ? 's' : ''} de la liste non affichée${reste > 1 ? 's' : ''}. Cette mise en page en montre ${montre} au plus dans ce format ; les autres restent enregistrées.`, vus[0].id, d.pages.findIndex(pg => pg.elements.includes(vus[0])));
     }
@@ -3777,8 +4055,7 @@
     const d = s.doc; if (!d.generation) return false;
     avecDoc(d, () => {
       const p = Object.assign(recolter(d), surcharge || {}), vv = Object.assign({}, v || d.generation), nouvelles = GEN.pages(d.format, p, vv);
-      reporterTextes(d.pages, nouvelles);
-      d.pages.forEach((pg, i) => { if (nouvelles[i]) nouvelles[i].elements.push(...pg.elements.filter(e => !e.gen)); });
+      reporterPages(d.pages, nouvelles);
       d.pages = nouvelles; d.params = Object.assign(d.params || {}, p); d.generation = vv; d.dispositif = p.dispositif || d.dispositif; d.blocMarque = p.blocMarque || d.blocMarque; d.sigPied = GEN.signaturePied(p);
       ajusterTextes(d);
     });
@@ -4043,7 +4320,7 @@
           el('p', { class: 'note' }, P0 ? 'Les supports déjà créés sont mis à jour avec les informations modifiées. Cochez un format pour en ajouter un (y compris un second exemplaire d’un format déjà présent). Pour retirer un support, utilisez le tableau du projet.'
             : `Cochez autant de supports que vous voulez : ${ui.formats.size} choisi${ui.formats.size > 1 ? 's' : ''}. Les supports « conseillés » sont ceux qui vont le plus souvent avec l’objectif « ${(OBJECTIFS[w.objectif] || OBJECTIFS.autre).nom.toLowerCase()} ». Vous pourrez en ajouter ou en retirer plus tard.`),
           Object.entries(groupes).flatMap(([g, L]) => [el('h5', { class: 'groupe-formats' }, g), el('div', { class: 'cartes formats cochables' }, L.map(carte))]),
-          [...ui.formats].some(k => G.FORMATS[k].type === 'livret') ? el('div', { class: 'choix-livret' }, champSelect('Nombre de pages du livret', { 4: '4 pages (une feuille pliée)', 8: '8 pages', 12: '12 pages', 16: '16 pages' }, String(w.livretPages), (v) => { w.livretPages = +v; ui.lot = null; }),
+          [...ui.formats].some(k => G.FORMATS[k].type === 'livret') ? el('div', { class: 'choix-livret' }, champSelect('Nombre de pages du livret', choixPagesLivret(), String(w.livretPages), (v) => { w.livretPages = +v; ui.lot = null; }),
             el('p', { class: 'note' }, 'Le plan du livret est bâti d’après la fiche : pages de chiffres, de programme ou de témoignage seulement si vous les avez fournis.')) : null,
           manque.length ? el('p', { class: 'note' }, `Pour ouvrir davantage de mises en page, la fiche peut encore recevoir ${manque.join(', ')} (étape « Dates et preuves »).`) : null);
       }
@@ -4094,6 +4371,7 @@
   $('#b-aide').onclick = fenetreAide;
   $('#b-supports').onclick = () => fenetreTableau();
   $('#b-guide').onclick = assistant;
+  $('#b-style').onclick = () => fenetreStyle();
   $('#b-projets').onclick = () => fenetreProjets();
   $('#b-banque').onclick = fenetreBanque;
   document.querySelectorAll('#bascule-mode button').forEach(b => { b.onclick = () => changerMode(b.dataset.mode); });
@@ -4126,5 +4404,5 @@
     try { const P = await chargerProjet(c.projet); if (P && P.supports.length) ouvrirSupport(P, P.supports.find(s => s.id === c.support) || P.supports[0], true); } catch (e) { pannesBase(e); }
   })();
   toutRendre();
-  window.__atelier = { ajouterPartenaire, appliquerPartenaires, partenairesDe, supprimerSelection, etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
+  window.__atelier = { ajouterPage, ajouterPagesLivret, retirerPagesLivret, changerModelePage, deplacerPage, dupliquerPage, retirerPage, fenetreStyle, contenuFixe, ajouterPartenaire, appliquerPartenaires, partenairesDe, supprimerSelection, etat, decliner, recomposer, verifierPied, detourer, rognerVide, basculerRecadrage, FORMES_ROGNAGE, exporterPdf, ajusterTextes, exporterPng, pageExport, rendreControles, controler, docGenere, regenerer, assistant, changerMode, toutRendre, GEN, bilan: () => dernierBilan, fonds: () => fonds, corrigerBloc, BLOC_RF, charger: (doc) => { etat.doc = doc; etat.page = 0; etat.selection = null; toutRendre(); }, recolter, rendreProjet, terminerEdition, nettoyerHtml, pret, BD, banque: () => BANQUE, catalogue, versBanque, fenetreBanque, fenetreProjets, fenetreTableau, assistantProjet, candidatsDe, repartir, paramsSupport, docSupport, emballer, deballer, appliquerFiche, ajouterSupport, changerMiseEnPage, ouvrirSupport, sortirProjet, exporterLot, archiveZip, importerProjet, indexProjets, viderAttente, ficheVide, OBJECTIFS, PREF };
 })();
