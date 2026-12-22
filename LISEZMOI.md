@@ -31,7 +31,7 @@ outils/index.html              entrée utilisateur
 outils/demande/index.html      formulaire « Demande de création de support »
 outils/mailing/index.html      Mailing (fichier autonome ; polices du site)
 outils/reseaux/                Créateur de visuels réseaux sociaux (composant dc, React 18.3.1 embarqué dans vendor/)
-outils/supports/               Créateur de supports de communication (app.js, gabarits.js, generateur.js…)
+outils/supports/               Créateur de supports de communication (app.js, gabarits.js, generateur.js, fiches.js…)
 outils/carte/                  Générateur de carte académique (index.html, app.js, donnees.js : contours et villes, apercu.svg)
 admin/index.html               connexion
 admin/tableau-de-bord.html     calendrier des demandes
@@ -232,6 +232,29 @@ ni alerte au service.
     support affiché, seul ou dans un projet, avec aperçus du contenu réel.
     Un modèle à mise en page fixe est converti : seuls titre, sous-titre,
     texte principal, photo et coordonnées sont repris.
+- Créateur de supports, fiches produits (22 décembre 2026) :
+  - `fiches.js`, chargé avant `generateur.js` : rubriques, habillages, 12
+    mises en page de plus (`f-officielle`, `f-dynamique`, `f-crochets`,
+    `f-bandes`, `f-parcours`, `f-tableau`, `f-tuiles`, `f-magazine`,
+    `f-resultats`, `f-certifiante`, `f-temoin`, `f-sessions`), soit 16, aussi
+    proposées pour les pages d'un catalogue. Les quatre dernières demandent un
+    contenu (`besoin`) ; sans lui, le catalogue prend `f-bandeau`.
+  - `params.fichePages` : 1, 2 ou 4 pages (A3 plié en deux). `ficheRV` reste
+    écrit et lu pour les fiches déjà enregistrées.
+  - `generation.habillage` : forme des titres de rubrique et des cartes
+    (`pastilles`, `soulignes`, `crochets`, `barres`, `filets`, `pictos`) ;
+    absent, celui de la mise en page.
+  - `params.ficheType` (`TYPES`) : étiquette, titres de rubriques et mises en
+    page conseillées. Champs ajoutés : typeAction, effectif, delais,
+    intervenants, moyens, suivi, certification, poursuites, chiffres, atouts,
+    sessions, citation, auteur, cgv, mentions, maj.
+  - Page chargée : `composer` (generateur.js) recommence en plus serré, six
+    niveaux (`c.dense`), jamais sous 7 pt. Ce qui ne tient pas reste
+    enregistré et figure dans les contrôles, avec le passage à 2 ou 4 pages.
+  - Jauge Qualiopi : champs remplis parmi ceux de l'indicateur 1 (`ATTENDUS`).
+    Elle ne juge pas le contenu.
+  - Sources : fiche officielle du CAFOC (mars 2024), fiche ANFH v4 (mars
+    2025), pages types du catalogue GRETA (juin 2026).
 - Sélection multiple : Ctrl/⌘/Maj + clic (aussi dans les calques), cadre de
   sélection sur la page, ⌘A ; déplacer à la souris ou aux flèches, aligner,
   répartir, dupliquer (⌘D), supprimer, grouper / dégrouper (⌘G / ⌘⇧G ; champ

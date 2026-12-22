@@ -1397,8 +1397,10 @@
   /* Libellés propres à la carte de vœux (mêmes champs, autre rôle) */
   const CHAMPS_VOEUX = { titre: 'Formule (Meilleurs vœux, Bonne année…)', texte: 'Message de vœux', sousTitre: 'Signature ou phrase de fin', citation: 'Citation', auteur: 'Auteur de la citation', accroche: 'Accroche manuscrite' };
   /* Contenus qui ouvrent des mises en page dédiées (chiffres clés, programme, témoignage, date) */
+  /* Mises en page conseillées pour le type de fiche choisi */
+  const layoutsDuType = (d) => (G.FORMATS[d.format].type === 'fiche' ? (GEN.FICHE.TYPES[(d.params || {}).ficheType] || {}).layouts : null);
   const contenuDe = (p) => {
-    const r = ['chiffres', 'programme', 'citation', 'date'].filter(k => texteBrut((p && p[k]) || '').trim()), tb = (k) => texteBrut((p && p[k]) || '').trim();
+    const r = ['chiffres', 'programme', 'citation', 'date', 'certification', 'sessions'].filter(k => texteBrut((p && p[k]) || '').trim()), tb = (k) => texteBrut((p && p[k]) || '').trim();
     // contenus reconnus pour les mises en page reprises des visuels réseaux
     if (/\?\s*$/.test(tb('titre'))) r.push('question');
     if (/^(vrai|faux)\b/i.test(tb('sousTitre'))) r.push('vraifaux');
@@ -1419,48 +1421,98 @@
       ['texte', 'Présentation', true, 'Deux ou trois phrases : à qui s’adresse la formation, ce qu’elle apporte.', 320],
       ['objectifs', 'Objectifs : un par ligne, avec un verbe d’action', true, 'Identifier ses compétences et ses atouts\nDéfinir un plan d’action réaliste'],
       ['domaine', 'Domaine (rubrique du catalogue)', false, 'Accompagnement, Numérique, Langues…', 40],
-      ['reference', 'Référence : code, RNCP, CPF (facultatif)', false, 'RNCP 12345 · Code CPF 000', 60]]],
+      ['typeAction', 'Étiquette au-dessus du titre (facultatif)', false, 'Formation certifiante, Journée d’information…', 45]]],
     ['Informations clés', [
       ['duree', 'Durée', false, '35 heures en collectif + 3 heures d’entretien', 60],
       ['date', 'Dates ou calendrier', false, 'Du 12 mars au 9 avril 2026, les jeudis', 70],
       ['public', 'Public visé', false, 'Salariés souhaitant évoluer ou se reconvertir', 80],
       ['prerequis', 'Prérequis', false, 'Aucun prérequis', 80],
       ['lieu', 'Lieu', false, 'Reims, ou à distance', 60],
-      ['modalite', 'Modalités : présentiel, distanciel, effectif', false, 'Présentiel · groupe de 8 à 12 personnes', 80],
+      ['modalite', 'Modalités : présentiel, distanciel, hybride', false, 'Présentiel, une journée par semaine', 80],
+      ['effectif', 'Nombre de participants', false, '8 à 12 personnes', 40],
+      ['delais', 'Délai d’accès', false, 'Inscription possible jusqu’à 15 jours avant le début', 80],
+      ['intervenants', 'Intervenants', false, 'Formateurs du CAFOC, professionnels du secteur', 80],
       ['tarif', 'Tarif et prise en charge', false, '1 200 € · éligible au CPF', 60],
       ['validation', 'Validation : diplôme, certificat, attestation', false, 'Attestation de fin de formation', 80],
       ['accessibilite', 'Accessibilité et handicap', true, 'Un référent handicap pour toute question et toute adaptation', 140]]],
     ['Programme', [
       ['modules', 'Programme : un module par ligne', true, 'Semaine 1 · jour 1 | Comprendre les enjeux ; Identifier ses motivations\nSemaine 1 · jour 2 | Faire le bilan de son parcours ; Repérer ses compétences'],
       ['methodes', 'Méthodes pédagogiques', true, 'Apports théoriques, ateliers, mises en situation', 200],
+      ['moyens', 'Moyens pédagogiques', true, 'Plateau technique, plateforme en ligne, supports remis', 200],
+      ['suivi', 'Accompagnement et suivi', true, 'Entretien de positionnement, bilans intermédiaires', 200],
       ['evaluation', 'Évaluation', true, 'Évaluation des acquis en fin de formation', 160]]],
+    ['Certification, débouchés et résultats', [
+      ['certification', 'Certification : libellé exact, code, certificateur, date d’enregistrement', true, 'Libellé exact, code RNCP ou RS, niveau, certificateur, date d’enregistrement', 260],
+      ['poursuites', 'Suites de parcours et débouchés : un par ligne', true, 'Métiers visés\nFormations possibles ensuite'],
+      ['chiffres', 'Indicateurs de résultats : un par ligne, avec l’année', true, '00 % | d’obtention en 2026\n00 % | de satisfaction en 2026']]],
+    ['Mise en valeur', [
+      ['atouts', 'Points forts : un par ligne (4 au plus)', true, 'Petits groupes | 12 personnes au plus\nSur mesure | Un parcours adapté à vos acquis'],
+      ['sessions', 'Prochaines sessions : une par ligne', true, '12 mars 2026 | Reims\n17 septembre 2026 | Troyes'],
+      ['citation', 'Témoignage', true, 'Une ou deux phrases, à la première personne, avec l’accord de la personne.', 220],
+      ['auteur', 'Auteur du témoignage', false, 'Prénom Nom, fonction', 60]]],
     ['Inscription', [
       ['inscription', 'Comment s’inscrire ?', true, 'Contactez-nous pour connaître les prochaines sessions.', 200],
-      ['financement', 'Financement (facultatif)', true, 'CPF, plan de développement des compétences, Transitions Pro…', 200]]]
+      ['financement', 'Financement (facultatif)', true, 'CPF, plan de développement des compétences, Transitions Pro…', 200],
+      ['cgv', 'Conditions générales de vente (facultatif)', true, 'Annulation, report, règlement, ou l’adresse de la page qui les présente', 300]]],
+    ['Références et mentions', [
+      ['reference', 'Référence : code interne, RNCP, CPF', false, 'Réf. CAF-000 · Code CPF 000', 60],
+      ['maj', 'Version et date de mise à jour', false, 'Mise à jour : mars 2026', 40],
+      ['mentions', 'Mentions légales de l’organisme', false, 'SIRET … · Déclaration d’activité n° … Cet enregistrement ne vaut pas agrément de l’État.', 170]]]
   ];
+  const AIDE_CHAMPS = { atouts: 'L’intitulé, une barre « | », puis une précision courte.', sessions: 'La date, une barre « | », puis le lieu ou l’horaire.', chiffres: 'La valeur, une barre « | », puis ce qu’elle mesure et l’année.' };
+  const nbLignesDe = (h) => GEN.lignesHtml(h || '').filter(x => texteBrut(x).trim()).length;
+  /* Nombre de pages conseillé : recto verso dès que le programme ou les rubriques longues ne tiennent plus au recto */
+  const pagesConseillees = (F) => (nbLignesDe(F.modules) > 4 || ['methodes', 'moyens', 'suivi', 'evaluation', 'certification', 'poursuites', 'chiffres', 'sessions', 'atouts', 'cgv'].filter(k => texteBrut(F[k] || '').trim()).length > 3 ? 2 : 1);
+  const PAGES_FICHE = { 1: 'Une page', 2: 'Recto verso', 4: '4 pages (A3 plié en deux)' };
+  /* Rubriques attendues par le référentiel national qualité (indicateur 1) : ce qui est rempli, ce qui manque */
+  function completude(F) {
+    const L = GEN.FICHE.ATTENDUS.concat(F.ficheType === 'certifiante' || texteBrut(F.certification || '').trim() ? GEN.FICHE.ATTENDUS_CERTIF : []);
+    return { total: L.length, manque: L.filter(([, ks]) => !ks.some(k => texteBrut(F[k] || '').trim())) };
+  }
   const AIDE_MODULES = 'Une ligne par module : l’intitulé, une barre verticale « | », puis les contenus séparés par des points-virgules. Exemple : « Jour 1 | Comprendre les enjeux ; Identifier ses motivations ».';
   /* Formulaire d'une formation. F : objet des valeurs (HTML) ; changer(cle, html) à chaque saisie. o.ouverts : thèmes ouverts. */
   function formulaireFormation(F, changer, o) {
     o = o || {};
-    return el('div', { class: 'form-formation' }, CHAMPS_FORMATION.filter(([, L]) => L.some(([k]) => !(o.sans || []).includes(k))).map(([theme, L], it) => el('details', { class: 'theme-formation', open: (o.ouverts ? o.ouverts.includes(it) : it < 2) || null },
+    const V = Object.assign({}, F), saisies = {}, TY = GEN.FICHE.TYPES, jauge = el('div', { class: 'completude', role: 'status' });
+    const voirChamp = (k) => { const i = saisies[k]; if (!i) return; const D = i.closest('details'); if (D) D.open = true; i.focus(); i.scrollIntoView({ block: 'center' }); };
+    const majJauge = () => {
+      const { total, manque } = completude(V), n = total - manque.length;
+      jauge.replaceChildren(el('div', {}, el('b', {}, `Qualiopi : ${n} rubrique${n > 1 ? 's' : ''} attendue${n > 1 ? 's' : ''} sur ${total}`)), el('div', { class: 'jauge', 'aria-hidden': 'true' }, el('i', { style: { width: Math.round(n / total * 100) + '%' } })),
+        ...(manque.length ? [el('small', { class: 'note' }, 'À compléter :'), el('div', { class: 'puces' }, manque.map(([nom, ks]) => el('button', { type: 'button', class: 'puce', title: 'Aller à ce champ', onclick: () => voirChamp(ks[0]) }, nom)))] : [el('small', { class: 'note' }, 'Toutes les rubriques attendues sont remplies. Vérifiez leur exactitude avant diffusion.')]));
+    };
+    const poser = (k, h) => { V[k] = h; changer(k, h); majJauge(); };
+    const detailType = el('small', { class: 'note' }, (TY[V.ficheType] || TY.formation).detail);
+    const type = champSelect('Type de fiche', Object.fromEntries(Object.entries(TY).map(([k, t]) => [k, t.nom])), TY[V.ficheType] ? V.ficheType : 'formation', (k) => {
+      // l'étiquette suit le type, sauf si elle a été écrite à la main
+      const avant = texteBrut(V.typeAction || '').trim(), auto = !avant || Object.values(TY).some(t => t.etiquette === avant);
+      poser('ficheType', k); detailType.textContent = TY[k].detail;
+      if (auto) { poser('typeAction', TY[k].etiquette); if (saisies.typeAction) saisies.typeAction.value = TY[k].etiquette; }
+      if (o.type) o.type(k);
+    });
+    const themes = CHAMPS_FORMATION.filter(([, L]) => L.some(([k]) => !(o.sans || []).includes(k))).map(([theme, L], it) => el('details', { class: 'theme-formation', open: (o.ouverts ? o.ouverts.includes(it) : it < 2) || null },
       el('summary', {}, theme),
       L.filter(([k]) => !(o.sans || []).includes(k)).map(([k, lib, multi, ex, max]) => {
-        const idc = 'ff-' + k + '-' + Math.random().toString(36).slice(2, 7);
-        const i = el(multi ? 'textarea' : 'input', Object.assign({ id: idc, placeholder: ex }, multi ? { rows: k === 'modules' || k === 'objectifs' ? 5 : 3 } : { type: 'text' }));
+        const idc = 'ff-' + k + '-' + Math.random().toString(36).slice(2, 7), aide = k === 'modules' ? AIDE_MODULES : AIDE_CHAMPS[k];
+        const i = saisies[k] = el(multi ? 'textarea' : 'input', Object.assign({ id: idc, placeholder: ex }, aide ? { 'aria-describedby': idc + '-aide' } : {}, multi ? { rows: k === 'modules' || k === 'objectifs' ? 5 : 3 } : { type: 'text' }));
         i.value = texteBrut(F[k] || '');
         const cpt = max ? el('small', { class: 'compteur', 'aria-live': 'polite' }) : null;
         const maj = () => { if (!cpt) return; const n = i.value.length; cpt.textContent = `${n} / ${max} caractères conseillés`; cpt.classList.toggle('trop', n > max); }; maj();
-        i.addEventListener('input', () => { maj(); changer(k, i.value.trim() ? versHtml(i.value) : ''); });
-        return el('div', { class: 'champ' }, el('label', { for: idc }, lib), i, k === 'modules' ? el('small', { class: 'note' }, AIDE_MODULES) : null, cpt);
-      }))));
+        i.addEventListener('input', () => { maj(); poser(k, i.value.trim() ? versHtml(i.value) : ''); });
+        return el('div', { class: 'champ' }, el('label', { for: idc }, lib), i, aide ? el('small', { class: 'note', id: idc + '-aide' }, aide) : null, cpt);
+      })));
+    majJauge();
+    return el('div', { class: 'form-formation' }, type, detailType, jauge, themes);
   }
   /* Panneau de gauche d'une fiche produit : tous les champs, la page se recompose à la saisie */
   function panneauFiche(d) {
-    const actuel = recolter(d); let memo = false, t = 0;
-    const changer = (k, h) => { if (!memo) { memoriser(); memo = true; } clearTimeout(t); t = setTimeout(() => { recomposer({ [k]: h }); sauverLocal(); clearTimeout(toutRendre.t); toutRendre.t = setTimeout(controler, 400); }, 380); };
-    return [formulaireFormation(actuel, changer, { sans: ['domaine'] }),
-      champCase('Recto verso : programme détaillé et modalités au verso', !!d.params.ficheRV, (on) => { memoriser(); recomposer({ ficheRV: on }); toutRendre(); }),
-      (() => { const m = GEN.modulesDe(actuel), n = m.ex ? 0 : m.L.length; return !d.params.ficheRV && n > 4 ? el('p', { class: 'note', role: 'note' }, `${n} modules sur une seule page : le recto verso est conseillé, pour que le programme reste lisible.`) : null; })()].filter(Boolean);
+    const actuel = recolter(d), n = GEN.FICHE.pagesDe(d.params), conseil = pagesConseillees(actuel); let memo = false, t = 0, attente = {};
+    const changer = (k, h) => {
+      if (!memo) { memoriser(); memo = true; } attente[k] = h; clearTimeout(t);
+      t = setTimeout(() => { const a = attente; attente = {}; recomposer(a); sauverLocal(); clearTimeout(toutRendre.t); toutRendre.t = setTimeout(controler, 400); }, 380);
+    };
+    return [champSelect('Nombre de pages', PAGES_FICHE, String(n), (v) => { memoriser(); recomposer({ fichePages: +v, ficheRV: +v > 1 }); etat.page = Math.min(etat.page, etat.doc.pages.length - 1); toutRendre(); }),
+      n < conseil ? el('p', { class: 'note', role: 'note' }, 'Contenu long pour une seule page : le recto verso est conseillé, pour garder toutes les rubriques et un texte lisible.') : null,
+      formulaireFormation(actuel, changer, { sans: ['domaine'] })].filter(Boolean);
   }
   /* Panneau de gauche d'un catalogue : la liste des formations ; chacune s'ouvre dans une fenêtre */
   function panneauCatalogue(d) {
@@ -1481,10 +1533,10 @@
   }
   function fenetreFormation(i) {
     const d = etat.doc, F = (d.params.formations || [])[i]; if (!F) return;
-    let memo = false, t = 0;
-    const changer = (k, h) => { if (!memo) { memoriser(); memo = true; } F[k] = h; clearTimeout(t); t = setTimeout(() => { const p = recolter(d); p.formations[i] = Object.assign({}, p.formations[i], { [k]: h }); recomposer({ formations: p.formations }); etat.page = 2 + i; sauverLocal(); rendrePlan(); }, 450); };
+    let memo = false, t = 0, attente = {};
+    const changer = (k, h) => { if (!memo) { memoriser(); memo = true; } F[k] = attente[k] = h; clearTimeout(t); t = setTimeout(() => { const p = recolter(d); p.formations[i] = Object.assign({}, p.formations[i], attente); attente = {}; recomposer({ formations: p.formations }); etat.page = 2 + i; sauverLocal(); rendrePlan(); }, 450); };
     const corps = el('div', {}, el('p', { class: 'note' }, 'Les modifications s’affichent sur la page de la formation au fur et à mesure. Les champs vides ne sont pas imprimés.'),
-      formulaireFormation(F, changer, { ouverts: [0, 1, 2, 3] }),
+      formulaireFormation(F, changer, { ouverts: [0, 1, 2] }),
       el('div', { class: 'pied-assistant' }, el('span'), el('button', { class: 'btn plein', onclick: () => { fen.close(); toutRendre(); } }, 'Terminé')));
     ouvrirFenetre('Formation ' + (i + 1) + (texteBrut(F.titre || '').trim() ? ' · ' + texteBrut(F.titre).trim() : ''), corps);
   }
@@ -1586,9 +1638,10 @@
       const styles = Object.fromEntries(Object.entries(GEN.DEGRADES).filter(([, o]) => !o.si || o.si(S)));
       p.append(
         el('button', { class: 'btn large', onclick: fenetreStyle }, '🎨 Voir tous les styles en aperçu…'),
-        el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
+        el('button', { class: 'btn plein large', title: 'Propose une autre mise en page, d’autres couleurs et un autre dégradé, en gardant votre contenu', onclick: () => { const n = GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu: contenuDe(recolter(d)), prefere: layoutsDuType(d) })[0]; regenerer(Object.assign(n, v.relief ? { relief: v.relief } : {})); } }, '🎲 Autre proposition'),
         puces(G.FORMATS[d.format].type === 'catalogue' ? 'Mise en page de la couverture' : 'Mise en page', GEN.layoutsDe(d.format), v.layout, (k) => regenerer(Object.assign({}, v, { layout: k }))),
         ...(G.FORMATS[d.format].type === 'catalogue' ? [puces('Mise en page des fiches', Object.fromEntries(Object.keys(GEN.COMPOS_FICHE).map(k => [k, GEN.LAYOUTS[k]])), v.fiche || 'f-bandeau', (k) => regenerer(Object.assign({}, v, { fiche: k })))] : []),
+        ...(['fiche', 'catalogue'].includes(G.FORMATS[d.format].type) ? [puces('Habillage des rubriques', OPTIONS_HABILLAGE(), v.habillage || 'auto', (k) => regenerer(Object.assign({}, v, avecHabillage(k))))] : []),
         puces('Couleurs de la charte', charte, v.schema, (k) => regenerer(Object.assign({}, v, { schema: k })), duo),
         puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => regenerer(Object.assign({}, v, { degrade: k }))),
         puces('Mots clés en relief', { auto: { nom: 'Automatique', description: 'Les mots porteurs du titre et de la citation passent en gras ou en italique. Vos propres mises en gras (bouton G) sont respectées.' }, aucun: { nom: 'Aucun', description: 'Titre d’une seule graisse' } }, v.relief || 'auto', (k) => regenerer(Object.assign({}, v, { relief: k }))),
@@ -1609,7 +1662,10 @@
   }
   const horsCharte = () => { try { return localStorage.getItem('atelier-gip-hors-charte') === '1'; } catch (e) { return false; } };
   const definirHorsCharte = (on) => { try { localStorage.setItem('atelier-gip-hors-charte', on ? '1' : '0'); } catch (e) { /* stockage indisponible */ } };
-  const nomVariante = (v) => { const S = GEN.schemaDe(v), D = GEN.DEGRADES[v.degrade]; return (GEN.LAYOUTS[v.layout] || { nom: 'Mise en page' }).nom + ' · ' + S.nom + (D && v.degrade !== 'doux' ? ' · ' + D.nom.toLowerCase() : ''); };
+  /* Habillage des fiches : forme des titres de rubrique et des cartes, indépendante de la mise en page */
+  const OPTIONS_HABILLAGE = () => Object.assign({ auto: { nom: 'Selon la mise en page', description: 'Chaque mise en page garde son habillage d’origine.' } }, GEN.FICHE.HABILLAGES);
+  const avecHabillage = (k) => ({ habillage: k === 'auto' ? undefined : k });
+  const nomVariante = (v) => { const S = GEN.schemaDe(v), D = GEN.DEGRADES[v.degrade]; return (GEN.LAYOUTS[v.layout] || { nom: 'Mise en page' }).nom + ' · ' + S.nom + (D && v.degrade !== 'doux' ? ' · ' + D.nom.toLowerCase() : '') + (v.habillage && GEN.FICHE.HABILLAGES[v.habillage] ? ' · ' + GEN.FICHE.HABILLAGES[v.habillage].nom.toLowerCase() : ''); };
   function selectionner(id, page) {
     etat.selection = id; if (page !== undefined && page !== null) etat.page = page; toutRendre();
     const n = document.querySelector(`.el[data-id="${id}"]`); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1908,13 +1964,13 @@
     if (!d.generation) { memoriser(); d.pages.splice(ip, 1); etat.page = Math.min(ip, d.pages.length - 1); etat.selection = null; toutRendre(); }
     else modifierPages((p) => {
       if (pg.cle) p.pagesPlus.splice(pg.plus, 1);
-      else if (pg.modele === 'verso-fiche') p.ficheRV = false; else if (pg.modele === 'verso-voeux') p.voeuxVerso = false;
+      else if (pg.modele === 'verso-fiche') Object.assign(p, { fichePages: 1, ficheRV: false }); else if (pg.modele === 'fiche-inscription') Object.assign(p, { fichePages: 2, ficheRV: true }); else if (pg.modele === 'verso-voeux') p.voeuxVerso = false;
     }, ip - 1);
     toast('Page retirée. « Annuler » pour la retrouver.');
   }
   /* Réglages d'une page, à droite de son étiquette */
   function outilsPage(pg, i) {
-    const d = etat.doc, gen = !!d.generation, livret = gen && typeDoc() === 'livret' && i > 0 && i < d.pages.length - 1, plus = pg.plus !== undefined, verso = gen && /^verso-(fiche|voeux)$/.test(pg.modele || '');
+    const d = etat.doc, gen = !!d.generation, livret = gen && typeDoc() === 'livret' && i > 0 && i < d.pages.length - 1, plus = pg.plus !== undefined, verso = gen && /^(verso-(fiche|voeux)|fiche-inscription)$/.test(pg.modele || '');
     if (!livret && !plus && !verso) return null;
     const memeType = (j) => { const x = d.pages[j]; return !!x && (livret ? j > 0 && j < d.pages.length - 1 : x.plus !== undefined); };
     const id = pg.cle || 'p' + i, b = (nom, signe, action, inactif) => el('button', { class: 'mini', title: nom, 'aria-label': `${nom} (page ${i + 1})`, 'data-cle': id + ':' + nom, disabled: inactif || null, onclick: action }, signe);
@@ -1924,12 +1980,14 @@
     return el('span', { class: 'outils-page' }, choix, textes,
       verso ? null : b('Monter', '↑', () => deplacerPage(i, -1), !memeType(i - 1)), verso ? null : b('Descendre', '↓', () => deplacerPage(i, 1), !memeType(i + 1)),
       plus ? b('Dupliquer', '⧉', () => dupliquerPage(i), d.pages.length >= GEN.pagesMax(d.format)) : null,
-      plus || verso ? b(verso ? 'Retirer le verso' : 'Retirer la page', '✕', () => retirerPage(i)) : null);
+      plus || verso ? b(pg.modele === 'fiche-inscription' ? 'Revenir au recto verso' : verso ? 'Retirer le verso' : 'Retirer la page', '✕', () => retirerPage(i)) : null);
   }
   /* Verso propre au format, quand il existe et n'est pas encore là : [libellé, détail, action] */
   function versoPropre() {
     const d = etat.doc, t = typeDoc(); if (!d.generation) return null;
-    if (t === 'fiche' && !d.params.ficheRV) return ['Verso de la fiche', 'Programme détaillé, modalités et inscription', () => modifierPages(p => { p.ficheRV = true; }, 1)];
+    const nf = t === 'fiche' ? GEN.FICHE.pagesDe(d.params) : 0;
+    if (nf === 1) return ['Verso de la fiche', 'Programme détaillé, modalités et inscription', () => modifierPages(p => { Object.assign(p, { fichePages: 2, ficheRV: true }); }, 1)];
+    if (nf === 2) return ['Fiche de 4 pages', 'Programme, résultats et débouchés, sessions et inscription, sur un A3 plié en deux', () => modifierPages(p => { Object.assign(p, { fichePages: 4, ficheRV: true }); }, 1)];
     if (t === 'voeux' && !d.params.voeuxVerso) return ['Verso', 'Vierge pour un mot manuscrit, coordonnées en pied', () => modifierPages(p => { p.voeuxVerso = true; }, 1)];
     return null;
   }
@@ -2061,16 +2119,17 @@
           champCase('Proposer aussi des couleurs hors charte', hors, (on) => { definirHorsCharte(on); choisir(!on && S.hc ? { schema: 'bleu' } : {}, !on && S.hc); })),
         puces('Dégradé', styles, styles[v.degrade] ? v.degrade : 'doux', (k) => choisir({ degrade: k }, true)),
         ...(cat ? [puces('Mise en page des fiches', Object.fromEntries(Object.keys(GEN.COMPOS_FICHE).map(k => [k, GEN.LAYOUTS[k]])), v.fiche || 'f-bandeau', (k) => choisir({ fiche: k }))] : []),
+        ...(cat || f.type === 'fiche' ? [puces('Habillage des rubriques', OPTIONS_HABILLAGE(), v.habillage || 'auto', (k) => choisir(avecHabillage(k), true))] : []),
         el('div', { class: 'ligne-boutons' },
           el('button', { class: 'btn', 'data-cle': 'inverser', onclick: () => choisir({ inv: !v.inv }, true) }, '⇄ Inverser photo et texte'),
-          el('button', { class: 'btn', 'data-cle': 'hasard', onclick: () => choisir(GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu })[0], true) }, '🎲 Autre proposition')));
+          el('button', { class: 'btn', 'data-cle': 'hasard', onclick: () => choisir(GEN.proposer(1, Date.now() % 100000, [v], { hors: horsCharte(), format: d.format, contenu, prefere: layoutsDuType(d) })[0], true) }, '🎲 Autre proposition')));
       if (couleurs || !grille.childElementCount) dessinerGrille(); else marquer();
       bouton.disabled = !fixe && JSON.stringify(v) === depart;
       if (focus) { const n = [...reglages.querySelectorAll('[data-cle]')].find(x => x.dataset.cle === focus); if (n) n.focus({ preventScroll: true }); }
     }
     const marquer = () => grille.querySelectorAll('[data-layout]').forEach(b => { const on = b.dataset.layout === v.layout; b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on)); });
     function dessinerGrille() {
-      const T = ++tour, nomsBesoin = { chiffres: 'des chiffres clés', programme: 'un programme', citation: 'un témoignage', date: 'une date', question: 'un titre en forme de question', vraifaux: 'un sous-titre commençant par « Vrai » ou « Faux »', etapes: 'des étapes ou des lignes courtes' };
+      const T = ++tour, nomsBesoin = { chiffres: 'des chiffres clés', programme: 'un programme', citation: 'un témoignage', certification: 'une certification', sessions: 'des sessions', date: 'une date', question: 'un titre en forme de question', vraifaux: 'un sous-titre commençant par « Vrai » ou « Faux »', etapes: 'des étapes ou des lignes courtes' };
       const cartes = Object.entries(dispo).map(([k, o]) => { const vue = el('span', { class: 'vue-modele', 'aria-hidden': 'true', style: { width: petit + 'px', height: Math.round(petit * (f.type === 'depliant' ? f.h / f.l : f.h / f.l)) + 'px' } }), manque = o.besoin && !contenu.includes(o.besoin);
         return { k, vue, manque, b: el('button', { class: 'carte carte-modele', 'data-layout': k, title: o.description, onclick: () => choisir({ layout: k }) }, vue, el('b', {}, o.nom), manque ? el('small', {}, 'Demande ' + (nomsBesoin[o.besoin] || 'un contenu en plus')) : null) }; });
       const prets = cartes.filter(x => !x.manque), autres = cartes.filter(x => x.manque);
@@ -2111,7 +2170,7 @@
     if (L().length) {
       res.push(champSelect('Mention au-dessus des logos', Object.fromEntries(MENTIONS.map(m => [m, m || 'Aucune'])), MENTIONS.includes(texteBrut(P.partenairesMention || '')) ? texteBrut(P.partenairesMention || '') : '', (v) => changer(() => { P.partenairesMention = v; })),
         champSelect('Alignement', { charte: 'Charte de l’État : principaux à gauche, autres à droite', gauche: 'Tous à gauche', centre: 'Tous centrés', droite: 'Tous à droite' }, P.partenairesAlign || 'charte', (v) => changer(() => { P.partenairesAlign = v; })));
-      if (f && (f.type === 'rv' || (f.type === 'fiche' && P.ficheRV))) res.push(champSelect('Page', { recto: 'Recto', verso: 'Verso' }, P.partenairesPage === 'verso' ? 'verso' : 'recto', (v) => changer(() => { P.partenairesPage = v; })));
+      if (f && (f.type === 'rv' || (f.type === 'fiche' && GEN.FICHE.pagesDe(P) > 1))) res.push(champSelect('Page', { recto: f.type === 'fiche' ? 'Première page' : 'Recto', verso: f.type === 'fiche' ? 'Dernière page' : 'Verso' }, P.partenairesPage === 'verso' ? 'verso' : 'recto', (v) => changer(() => { P.partenairesPage = v; })));
       if (f && (f.type === 'livret' || f.type === 'catalogue')) res.push(champSelect('Page', { dos: 'Dos (quatrième de couverture)', couverture: 'Couverture' }, P.partenairesPage === 'couverture' ? 'couverture' : 'dos', (v) => changer(() => { P.partenairesPage = v; })));
       if (f && f.type === 'depliant') res.push(champSelect('Page', { dos: 'Dos du dépliant', couverture: 'Couverture' }, P.partenairesPage === 'couverture' ? 'couverture' : 'dos', (v) => changer(() => { P.partenairesPage = v; })));
     }
@@ -2911,7 +2970,7 @@
     const w = { mode: depart === 'unique' ? 'unique' : null, etape: 0, format: 'affiche-A3', usage: 'dispositif', dispositif: d ? d.dispositif : 'gip', blocMarque: BLOC_RF,
       titre: ex0.titre, sousTitre: ex0.sousTitre, accroche: 'Des solutions pour votre avenir', texte: ex0.texte, date: '', public: 'Apprentis · Entreprises · Lycées',
       lieu: '', chiffres: ex0.chiffres || '', programme: '', citation: '', auteur: '', etapes: '', publics: '', secteurs: '', edito: '', inscription: '', financement: '', accessibilite: '',
-      livretPages: 8, livretPlan: null, livretContenus: [], F: {}, ficheRV: null, formations: [{}, {}], annee: '', voeuxVerso: false,
+      livretPages: 8, livretPlan: null, livretContenus: [], F: {}, fichePages: null, formations: [{}, {}], annee: '', voeuxVerso: false,
       contact: null, site: null, qr: null, photo: null, partenaires: [], partenairesMention: '', partenairesAlign: 'charte', partenairesPage: null, images: (d && d.images ? d.images.slice() : []), graine: Date.now() % 100000, docs: null, choix: 0, touche: {} };
     const NOMS = { support: 'Support', objet: 'Objet', identite: 'Identité', contenu: 'Contenu', image: 'Image', propositions: 'Propositions' };
     const fw = () => G.FORMATS[w.format], typ = () => fw().type;
@@ -2920,8 +2979,7 @@
     const corps = el('div', { class: 'assistant' });
     const disp = () => G.DISPOSITIFS[w.dispositif] || G.DISPOSITIFS.gip;
     const html = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, versHtml(v)]));
-    const nbModules = () => GEN.lignesHtml(w.F.modules || '').length;
-    const ficheRV = () => (w.ficheRV === null ? nbModules() > 4 : w.ficheRV);
+    const fichePages = () => w.fichePages || pagesConseillees(w.F);
     const planL = () => GEN.planLivret({ livretPages: w.livretPages, livretPlan: w.livretPlan });
     const params = () => {
       const p = { dispositif: w.dispositif, blocMarque: w.blocMarque, livretPages: w.livretPages,
@@ -2934,7 +2992,7 @@
         p.livretPlan = planL(); p.livretContenus = planL().map((t, i) => html(w.livretContenus[i]));
         for (const C of p.livretContenus) if (C.signature) { const [a, ...r] = C.signature.split('<br>'); C.signature = a + (r.length ? '<br><span data-g="400">' + r.join('<br>') + '</span>' : ''); }   // fonction en graisse normale, comme l'exemple
       }
-      if (typ() === 'fiche') { for (const k of ['titre', 'sousTitre', 'texte', 'date', 'public', 'lieu']) p[k] = ''; Object.assign(p, w.F); p.ficheRV = ficheRV(); }
+      if (typ() === 'fiche') { for (const k of ['titre', 'sousTitre', 'texte', 'date', 'public', 'lieu']) p[k] = ''; for (const k of ['chiffres', 'citation', 'auteur']) p[k] = ''; Object.assign(p, w.F); p.fichePages = fichePages(); p.ficheRV = p.fichePages > 1; }
       if (typ() === 'catalogue') p.formations = w.formations.map(F => Object.assign({}, F));
       return p;
     };
@@ -2954,7 +3012,7 @@
     const rempli = (...cles) => cles.some(k => String(w[k] || '').trim());
     const cartes = (options, courant, cb, classe = '') => el('div', { class: 'cartes ' + classe, role: 'group' }, options.map(o => el('button', { type: 'button', class: 'carte' + (o.id === courant ? ' actif' : ''), 'aria-pressed': String(o.id === courant), onclick: () => { cb(o.id); rendre(); } }, o.visuel || null, el('b', {}, o.nom), o.detail ? el('small', {}, o.detail) : null)));
     const genererDocs = () => {
-      const p = params(), vs = GEN.proposer(6, w.graine, [], { hors: horsCharte(), format: w.format, contenu: contenuDe(p) });
+      const p = params(), vs = GEN.proposer(typ() === 'fiche' ? 9 : 6, w.graine, [], { hors: horsCharte(), format: w.format, contenu: contenuDe(p), prefere: typ() === 'fiche' ? (GEN.FICHE.TYPES[p.ficheType] || GEN.FICHE.TYPES.formation).layouts : null });
       w.docs = vs.map(v => docGenere(w.format, JSON.parse(JSON.stringify(p)), v, w.images)); w.choix = Math.min(w.choix, w.docs.length - 1);
     };
     /* Carte de vœux : textes de départ tirés des cartes 2024 à 2026 (les champs déjà saisis sont gardés) */
@@ -2989,9 +3047,9 @@
       const t = typ(), id = w.format;
       if (t === 'fiche') return el('div', {},
         el('p', { class: 'note' }, 'Remplissez ce que vous savez : un champ vide n’est pas imprimé, et les textes d’exemple restent visibles en gris clair jusqu’à ce que vous les remplaciez. Le formulaire suit les rubriques attendues d’une fiche de formation (objectifs, public, prérequis, durée, modalités, tarif, accessibilité, validation).'),
-        formulaireFormation(w.F, (k, h) => { w.F[k] = h; w.docs = null; if (k === 'modules') majRV(); }, { sans: ['domaine'], ouverts: [0, 1, 2, 3] }),
-        (() => { const c = champCase('Recto verso : programme détaillé, méthodes et inscription au verso', ficheRV(), (on) => { w.ficheRV = on; w.docs = null; }); c.classList.add('case-rv'); return c; })(),
-        el('p', { class: 'note', id: 'note-rv' }, ''),
+        formulaireFormation(w.F, (k, h) => { w.F[k] = h; w.docs = null; majPages(); }, { sans: ['domaine'], ouverts: [0, 1, 2] }),
+        (() => { const c = champSelect('Nombre de pages', PAGES_FICHE, String(fichePages()), (v) => { w.fichePages = +v; w.docs = null; majPages(); }); c.classList.add('choix-pages-fiche'); return c; })(),
+        el('p', { class: 'note', id: 'note-pages-fiche' }, ''),
         plus('Coordonnées', false, coordonnees()));
       if (t === 'catalogue') {
         if (!w.touche.titre) w.titre = 'Catalogue des formations ' + an; if (!w.touche.sousTitre) w.sousTitre = 'Formation continue des adultes'; if (!w.touche.texte) w.texte = 'Retrouvez toutes nos formations pour développer vos compétences et celles de vos équipes.';
@@ -3064,10 +3122,10 @@
           plus('Chiffres clés, programme, étapes, témoignage (facultatif)', rempli('chiffres', 'programme', 'citation', 'etapes'), chiffres(3), programme(), etapesC(), temoignage()))),
         el('div', {}, groupe('Vos coordonnées', coordonnees())));
     }
-    function majRV() {
-      const n = nbModules(), c = corps.querySelector('.case-rv input'), note = corps.querySelector('#note-rv');
-      if (c && w.ficheRV === null) c.checked = ficheRV();
-      if (note) note.textContent = n > 4 ? `${n} modules : le recto verso est conseillé, pour que le programme reste lisible.` : '';
+    function majPages() {
+      const c = corps.querySelector('.choix-pages-fiche select'), note = corps.querySelector('#note-pages-fiche'), n = fichePages();
+      if (c) c.value = String(n);
+      if (note) note.textContent = n < pagesConseillees(w.F) ? 'Contenu long pour une seule page : le recto verso est conseillé, pour garder toutes les rubriques et un texte lisible.' : n === 4 ? 'Page 1 : l’essentiel ; page 2 : programme ; page 3 : résultats et débouchés ; page 4 : sessions et inscription.' : '';
     }
     function etape() {
       const id = etapeId();
@@ -3086,7 +3144,7 @@
           w.dispositif = v; w.docs = null; if (typ() === 'voeux') appliquerVoeux(); else if (!['fiche', 'catalogue'].includes(typ()) && (w.usage === 'dispositif' || w.usage === 'libre' || w.usage === 'chiffres')) appliquerUsage(w.usage); if (!w.touche.photo) w.photo = null; for (const k of ['contact', 'site', 'qr']) if (!w.touche[k]) w[k] = null; }),
         el('p', { class: 'note' }, 'Le GIP FCIP et ses services signent avec le bloc-marque « République Française » (les blocs « Académie de Reims » et « Région académique » sont réservés au rectorat). Il est placé en haut à gauche, sur fond blanc, avec sa zone de protection. Le logo du dispositif est utilisé en couleur, sur fond blanc, et ne dépasse jamais le bloc-marque en hauteur.'),
         el('h4', {}, 'Des logos partenaires ? (facultatif)'), ...blocPartenaires(w, { format: w.format, avant: () => {}, apres: () => { w.docs = null; rendre(); } }));
-      if (id === 'contenu') { const c = contenu(); setTimeout(majRV, 0); return c; }
+      if (id === 'contenu') { const c = contenu(); setTimeout(majPages, 0); return c; }
       if (id === 'image') {
         const courant = w.photo ? w.photo.photo : GEN.photoParDefaut(w.dispositif, w.graine);
         const zone = el('div', { class: 'zone-depot' }, el('b', {}, 'Glissez une image ici'), el('span', {}, 'ou'), el('button', { type: 'button', class: 'btn plein', onclick: () => importerFichier((info) => { const p = ajouterImageProjet(info, w.images); w.photo = { photo: p.id, detouree: p.detouree }; w.touche.photo = true; w.docs = null; rendre(); }) }, 'Choisir un fichier…'),
@@ -3229,8 +3287,11 @@
         'Support unique : support, objet (réunion d’information, portes ouvertes, recrutement, parcours en étapes, chiffres clés, témoignage, question…), dispositif, contenu, image, puis six propositions. L’objet pré-remplit des textes d’exemple ; ce que vous avez écrit n’est jamais remplacé.',
         'L’étape « Contenu » s’adapte au support : recto et verso d’un flyer, volets d’un dépliant, invitation d’un carton, page par page pour un livret (modèle et textes de chaque page), fiche complète pour une fiche produit, liste des formations pour un catalogue.'),
       S('Fiches produits et catalogues de formation',
-        'Fiche produit (A4) : intitulé, accroche, présentation, objectifs, informations clés (durée, dates, public, prérequis, lieu, modalités, tarif, validation, accessibilité), programme par modules, méthodes, évaluation, inscription. Un champ vide n’est pas imprimé. Au-delà de quatre modules, le recto verso est conseillé : programme détaillé et modalités passent au verso.',
-        'Programme : une ligne par module, « Intitulé | contenu ; contenu ». Quatre mises en page : bandeau, colonne, claire, photo.',
+        'Fiche produit (A4) : une page, recto verso ou 4 pages (A3 plié en deux). Choisissez d’abord le type de fiche (formation, formation certifiante, journée d’information, VAE, entreprises, apprentissage) : il adapte l’étiquette, les titres de rubriques et les mises en page proposées. Un champ vide n’est pas imprimé.',
+        'Seize mises en page de fiche. « Officielle » suit la fiche du CAFOC et contient le plus de texte ; « Résultats », « Certifiante », « Témoin » et « Calendrier » mettent en avant un contenu à fournir. « Habillage des rubriques » (panneau Style ou bouton « Style ») change la forme des titres et des cartes sans changer la mise en page.',
+        'Jauge Qualiopi : elle compte les rubriques attendues par l’indicateur 1 du référentiel national qualité. Elle vérifie qu’un champ est rempli, pas que son contenu est exact.',
+        'Quand une page est trop chargée, les rubriques qui ne tiennent pas sont listées dans les contrôles, avec un bouton pour passer en recto verso ou à 4 pages. Rien de saisi n’est perdu.',
+        'Programme : une ligne par module, « Intitulé (30 h) | contenu ; contenu ». La durée entre parenthèses remplit la colonne « Durée » de la mise en page « Tableau ».',
         'Catalogue (A4) : couverture, sommaire avec mot d’introduction, une page par formation (regroupées par domaine dans le sommaire), infos pratiques, dos. Des pages de notes complètent pour arriver à un multiple de quatre pages. Panneau de gauche : ✎ modifier, 👁 voir la page, ↑ monter, ⧉ dupliquer, ✕ retirer.'));
     corps.querySelector('details').open = true;
     ouvrirFenetre('Aide', corps);
@@ -3393,7 +3454,7 @@
   /* Couples (couleur du texte, fond imposé ou null) présents dans un texte */
   function couleursTexte(e) {
     const t = document.createElement('div'); t.innerHTML = e.html || ''; const res = [];
-    const marques = [...t.querySelectorAll('mark')], aMarques = marques.some(m => m.textContent.trim());
+    const marques = [...t.querySelectorAll('mark')], aMarques = marques.some(m => /[\p{L}\p{N}]/u.test(m.textContent));   // des signes seuls (parenthèses du logo, guillemets) sont un décor, pas du texte à lire
     if (aMarques) res.push(e.accentStyle === 'surligne' ? [hex(e.accentTexte || 'bleu'), hex(e.accent || 'blanc')] : [hex(e.accent || 'orange'), null]);
     t.querySelectorAll('span[data-c]').forEach(sp => { if (sp.textContent.trim()) res.push([hex(sp.dataset.c), null]); sp.remove(); });
     marques.forEach(m => m.remove());
@@ -3490,7 +3551,8 @@
         const b = boite(e), P = `Page ${ip + 1} : `;
         const txt = e.type === 'texte' ? texteBrut(e.html) : '';
         if (['texte', 'logo', 'qr', 'icone'].includes(e.type) && !(e.type === 'texte' && !txt.trim())) {
-          const bt = e.type === 'texte' && !e.fond && !e.rotation ? boiteTexte(ip, e) : b;
+          const quart = Math.abs(e.rotation || 0) === 90, cx = (b.x + b.x2) / 2, cy = (b.y + b.y2) / 2, dl = (b.x2 - b.x) / 2, dh = (b.y2 - b.y) / 2;
+          const bt = e.type === 'texte' && !e.fond && !e.rotation ? boiteTexte(ip, e) : quart ? { x: cx - dh, x2: cx + dh, y: cy - dl, y2: cy + dl } : b;   // texte à la verticale : boîte tournée
           const hors = bt.x < m - 0.3 || bt.y < m - 0.3 || bt.x2 > f.l - m + 0.3 || bt.y2 > f.h - m + 0.3;
           // Les cartouches qui débordent volontairement (fond plein jusqu'au bord) restent tolérés si le texte reste lisible
           if (hors && !(e.type === 'texte' && e.fond && b.x < 0)) {
@@ -3580,11 +3642,21 @@
     if (!petites) ajout('ok', `Tailles de texte ≥ ${REGLES.tailleTexteMin} pt.`);
     if (!deborde) ajout('ok', 'Aucun texte ne dépasse de son cadre.');
     if (GEN.pagesMax(d.format) && fmt().fp !== 0 && d.pages.length > 1 && d.pages.length % 2) ajout('info', `${d.pages.length} pages : à l’impression recto verso, le dernier verso restera blanc.`);
-    if (d.generation) for (const [k, nomL] of [['chiffres', 'Chiffres clés'], ['programme', 'Programme']]) {   // listes plus longues que ce que la mise en page affiche
+    if (d.generation) for (const [k, nomL] of [['chiffres', 'Chiffres clés'], ['programme', 'Programme'], ['modules', 'Programme de la formation'], ['atouts', 'Points forts'], ['sessions', 'Prochaines sessions']]) {   // listes plus longues que ce que la mise en page affiche
       const vus = d.pages.flatMap(pg => pg.elements.filter(e => e.gen && !e.pref && e.liste === k && !e.cache)), total = GEN.lignesHtml((d.params || {})[k]).length;
       const montre = vus.length ? Math.max(...vus.map(e => e.rang)) + 1 : 0, reste = total - montre;
-      if (montre && reste > 0) ajout('info', `${nomL} : ${reste} ligne${reste > 1 ? 's' : ''} de la liste non affichée${reste > 1 ? 's' : ''}. Cette mise en page en montre ${montre} au plus dans ce format ; les autres restent enregistrées.`, vus[0].id, d.pages.findIndex(pg => pg.elements.includes(vus[0])));
+      if (montre && reste > 0) ajout('info', `${nomL} : ${reste} ligne${reste > 1 ? 's' : ''} de la liste non affichée${reste > 1 ? 's' : ''}. Cette mise en page en montre ${montre} au plus dans ce format ; les autres restent enregistrées.`, vus[0].id, d.pages.findIndex(pg => pg.elements.includes(vus[0])), k === 'modules' && GEN.FICHE.pagesDe(d.params || {}) === 1 ? { lib: 'Passer en recto verso', fn: () => recomposer({ fichePages: 2, ficheRV: true }) } : null);
     }
+    if (d.generation && fmt().type === 'fiche') {   // rubriques remplies que la fiche n'affiche pas
+      const caches = GEN.FICHE.nonMontres(d.params || {}, d.pages.flatMap(pg => pg.elements)).map(GEN.FICHE.nomChamp), n = GEN.FICHE.pagesDe(d.params || {}), vers = n === 1 ? 2 : 4;
+      if (caches.length) ajout('avert', `Rubriques remplies mais non affichées, faute de place : ${caches.join(', ').toLowerCase()}. ` + (n < 4 ? '' : 'Raccourcissez les textes ou choisissez une autre mise en page.'), null, 0, n < 4 ? { lib: n === 1 ? 'Passer en recto verso' : 'Passer à 4 pages', fn: () => recomposer({ fichePages: vers, ficheRV: true }) } : null);
+      const C = completude(d.params || {}); if (C.manque.length) ajout('info', `Qualiopi, indicateur 1 : ${C.manque.map(([k]) => k.toLowerCase()).join(', ')} à compléter.`);
+      if (n === 4) ajout('info', 'Fiche de 4 pages : à imprimer en A3 plié en deux, ou en deux feuilles recto verso.');
+    }
+    if (d.generation && fmt().type === 'catalogue') GEN.formationsDe(d.params || {}).forEach((F, i) => {
+      const ip = 2 + i, pg = d.pages[ip]; if (!pg) return; const caches = GEN.FICHE.nonMontres(F, pg.elements, 'fo' + i + '.').map(GEN.FICHE.nomChamp);
+      if (caches.length) ajout('info', `Formation ${i + 1} : rubriques remplies mais non affichées, faute de place : ${caches.join(', ').toLowerCase()}.`, null, ip);
+    });
     exemples.forEach((L, ip) => { if (L && L.length) ajout('avert', `Page ${ip + 1} : ${L.length} texte${L.length > 1 ? 's' : ''} d’exemple à remplacer ou à supprimer (${L.slice(0, 4).map(e => nomElement(e) || 'texte').join(', ')}${L.length > 4 ? '…' : ''}).`, L[0].id, ip); });
     if (!resol) ajout('ok', `Photos à ${fmt().dpiMin || REGLES.resolutionMin} dpi effectifs ou plus.`);
     if (nLogos && !logos) ajout('ok', 'Logos en couleur sur fond clair.');
@@ -3970,7 +4042,7 @@
     const nbPhotos = (F.photo ? 1 : 0) + (F.photos || []).filter(Boolean).length;
     const ok = (k) => dispo[k] && (!dispo[k].besoin || fournis.has(dispo[k].besoin)) && (k !== 'points' || !!(F.points || '').trim()) && (k !== 'editorial' || !!(F.texteLong || '').trim()) && (!/mosaique|trio|duo/.test(k) || nbPhotos >= 2);
     if (f.type === 'livret' || f.type === 'depliant') { const L = COUVERTURES.filter(ok); if (L.length) return L; }
-    const pref = ((PREF[F.objectif] || PREF.autre)[fa] || []).filter(ok);
+    const pref = (f.type === 'fiche' ? ['f-bandeau', 'f-dynamique', 'f-colonne', 'f-magazine', 'f-claire', 'f-photo'] : (PREF[F.objectif] || PREF.autre)[fa] || []).filter(ok);
     const fondes = Object.keys(dispo).filter(k => ok(k) && !pref.includes(k) && dispo[k].besoin), autres = Object.keys(dispo).filter(k => ok(k) && !pref.includes(k) && !dispo[k].besoin && k !== 'points' && k !== 'editorial');
     const L = [...pref, ...fondes, ...autres];
     return L.length ? L : [Object.keys(dispo)[0]];

@@ -1346,7 +1346,7 @@
         els.push(...cartesModules(c, 9, y + 10, L, yB - hI - 3 - hm - y - 10, { fond: pale(S), tete: S.P }));
         if (mh) els.push(modalitesFiche(c, 9, yB - hI - 2 - hm, L, hm - 1, mh));
         els.push(...encadreInscription(c, 9, yB - hI, L, hI, {}));
-      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 9, couleur: S.E, align: 'right', html: 'Programme, modalités et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 9, couleur: S.E, align: 'right', html: FI.texteRenvoi(p), nom: 'Renvoi au verso', auto: true, h0: 6 }]));
       return els;
     },
     /* Colonne colorée à gauche (informations, inscription), contenu sur blanc à droite, modules en liste numérotée */
@@ -1355,13 +1355,8 @@
       els.push(F(c.zone(xcol, yH - 2, lc, c.H - yH + 2, aplat(c, 180, { nom: 'Colonne' }))));
       // colonne : informations en liste, puis inscription
       const L = infosFiche(p, o.recto ? 12 : 9), xi = xcol + (c.inv ? 6 : 9), li = lc - 15, q = c.qr && !o.recto ? 22 : 0;
-      const hIns = o.recto ? 0 : 36 + q, hInf = yB - (yH + 4) - hIns - 4, hu = Math.min(20, hInf / Math.max(1, L.length));
-      L.forEach((it, j) => {
-        const [lib, ico] = INFOS_FICHE[it.k], yi = yH + 4 + j * hu, pi = Math.min(5, hu * 0.4);
-        els.push(ICO({ x: c.X(xi), y: c.Y(yi + 0.3), l: c.m(pi), h: c.m(pi), icone: ico, couleur: S.M, nom: 'Pictogramme ' + lib }),
-          c.t(xi + pi + 2, yi, li - pi - 2, pi + 0.6, { graisse: 800, taille: 5.8, couleur: S.M, majuscules: true, espacement: 0.03, valign: 'middle', html: lib, nom: 'Libellé ' + lib }),
-          c.t(xi, yi + pi + 1.2, li, hu - pi - 2.4, { graisse: 600, taille: 6.8, interligne: 1.16, couleur: S.T, html: it.v, champ: chF(c, it.k), nom: lib, auto: true, exemple: it.ex }));
-      });
+      const hIns = o.recto ? 0 : 36 + q, hInf = yB - (yH + 4) - hIns - 4;
+      els.push(...FI.lignesInfos(c, xi, yH + 4, li, hInf, { L, ton: 'aplat', tMax: 6.8, gMax: 6 }));
       if (!o.recto) {
         const yI = yB - hIns;
         els.push(c.f(xi, yI - 3, li, 0.4, { fond: S.M, nom: 'Filet colonne' }),
@@ -1376,14 +1371,14 @@
       const pres = presentationFiche(c, { grandir: 1, taille: 7 }), hp = pres ? hPres(c, lr, 7) : 0;
       if (pres) { els.push(...c.pile('presentation', xr, y, lr, hp, 'haut', [pres])); y += hp + 4; }
       const mh = modalitesHtml(p), hm = o.recto ? 0 : hModalites(c, lr, mh);
-      const cm = modulesDe(p).L.length > 4 ? 2 : 1, P = o.recto ? { hO: Math.min(90, yB - y - 12), hM: 0 } : partage(c, yB - y - 4 - 10 - hm - 2, lr, 0, lr, { cols: cm, liste: true });
+      const cm = modulesDe(p).L.length > 4 ? 2 : 1, P = o.recto ? teteRecto(c, yB - y - 12, lr) : partage(c, yB - y - 4 - 10 - hm - 2, lr, 0, lr, { cols: cm, liste: true });
       els.push(...c.pile('objectifs', xr, y, lr, P.hO, 'haut', [...rubriqueFiche(c, 'objectifs', 'Objectifs'), objectifsFiche(c)]));
       y += P.hO + 4;
       if (!o.recto) {
         els.push(...c.pile('rubrique-programme', xr, y, lr, 7, 'haut', rubriqueFiche(c, 'modules')));
         els.push(...cartesModules(c, xr, y + 10, lr, yB - hm - (hm ? 2 : 0) - y - 10, { cols: cm, liste: true }));
         if (mh) els.push(modalitesFiche(c, xr, yB - hm, lr, hm, mh));
-      } else els.push(...c.pile('suite', xr, y, lr, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      } else els.push(...c.pile('suite', xr, y, lr, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: FI.texteRenvoi(p), nom: 'Renvoi au verso', auto: true, h0: 6 }]));
       return els;
     },
     /* Fond blanc aéré : titre en couleur, bande d'informations, programme en liste sur deux colonnes, inscription en pied */
@@ -1404,12 +1399,12 @@
         els.push(...cartesModules(c, 9, y + 10, L, yB - hIns - 3 - hm - y - 10, { liste: true }));
         if (mh) els.push(modalitesFiche(c, 9, yB - hIns - 2 - hm, L, hm - 1, mh));
         els.push(...encadreInscription(c, 9, yB - hIns, L, hIns, {}));
-      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: FI.texteRenvoi(p), nom: 'Renvoi au verso', auto: true, h0: 6 }]));
       return els;
     },
     /* Bandeau photo sous l'en-tête, titre en cartouche à cheval, cartes d'informations, modules en cartes */
     'f-photo'(c, o) {
-      const S = c.S, L = c.L, W = c.W, p = c.p, yH = o.haut, yB = o.bas, hp = o.recto ? 60 : c.dense > 1 ? 27 : 38, els = [...hautFiche(c)], lt = c.detouree ? W * 0.52 - 9 : L * 0.86;
+      const S = c.S, L = c.L, W = c.W, p = c.p, yH = o.haut, yB = o.bas, hp = o.recto ? (c.dense > 1 ? 40 : 60) : c.dense > 1 ? 27 : 38, els = [...hautFiche(c)], lt = c.detouree ? W * 0.52 - 9 : L * 0.86;
       if (c.detouree) els.push(F(c.bande(yH, hp, aplat(c, 160, { nom: 'Aplat photo', cyan: false }))), photoEl(c, { x: c.X(c.mx(W * 0.54, W * 0.42)), y: c.Y(yH + 2), l: c.m(W * 0.42), h: c.m(hp - 2), ajustement: 'contenir', champ: chF(c, 'photo') }));
       else els.push(photoEl(c, Object.assign(c.bande(yH, hp, {}), { ajustement: 'remplir', champ: chF(c, 'photo') })));
       els.push(...c.pile('titre', c.mx(9, lt), yH + 4, lt, hp + 4, 'bas', [
@@ -1418,7 +1413,7 @@
       let y = yH + hp + 12;
       const ci = cartesInfos(c, 9, y, L, { max: o.recto ? 12 : 8 }); els.push(...ci); y = ci.bas + 5;
       const pres = presentationFiche(c, { grandir: 1, taille: 7 }), lo = pres ? L * 0.56 : L, hIns = hInscription(c, L), mh = modalitesHtml(p), hm = o.recto ? 0 : hModalites(c, L, mh);
-      const P = o.recto ? { hO: Math.min(90, yB - y - 12), hM: 0 } : partage(c, yB - y - 4 - 10 - hm - 3 - hIns, lo, pres ? L - lo - 6 : 0, L, {});
+      const P = o.recto ? teteRecto(c, yB - y - 12, lo) : partage(c, yB - y - 4 - 10 - hm - 3 - hIns, lo, pres ? L - lo - 6 : 0, L, {});
       els.push(...c.pile('objectifs', 9, y, lo, P.hO, 'haut', [...rubriqueFiche(c, 'objectifs', 'Vous apprendrez à'), objectifsFiche(c)]));
       if (pres) els.push(...c.pile('presentation', 9 + lo + 6, y, L - lo - 6, P.hO, 'haut', [Object.assign(pres, { ecart: 0 })]));
       y += P.hO + 4;
@@ -1427,20 +1422,22 @@
         els.push(...cartesModules(c, 9, y + 10, L, yB - hIns - 3 - hm - y - 10, { fond: 'blanc', bord: S.P, tete: S.A, teteTexte: surAccent(S, false) }));
         if (mh) els.push(modalitesFiche(c, 9, yB - hIns - 2 - hm, L, hm - 1, mh));
         els.push(...encadreInscription(c, 9, yB - hIns, L, hIns, {}));
-      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: 'Programme et inscription au verso →', nom: 'Renvoi au verso', auto: true, h0: 6 }]));
+      } else els.push(...c.pile('suite', 9, y, L, yB - y, 'bas', [{ graisse: 700, taille: 8, couleur: S.E, align: 'right', html: FI.texteRenvoi(p), nom: 'Renvoi au verso', auto: true, h0: 6 }]));
       return els;
     }
   };
+  /* Recto d'une fiche à plusieurs pages : hauteur des objectifs ; ce qui manque fait recomposer la page en plus serré */
+  function teteRecto(c, dispo, l) { const h = Math.min(90, dispo), min = FI.hFlux(c, l, [{ k: 'objectifs', force: true }], 5.4); if (min > h + 0.5) c.manque = (c.manque || 0) + min - h; return { hO: h, hM: 0 }; }
   Object.assign(COMPOS_FICHE, FI.COMPOS);
   /* Fiche seule : 1 page, recto verso, ou 4 pages (A3 plié en deux). Les pages suivantes reprennent toutes les rubriques
      remplies que le recto n'affiche pas : rien de saisi ne se perd en changeant de mise en page. */
   const habillageDe = (v, layout) => v.habillage || (LAYOUTS[layout] || {}).hab || 'pastilles';
   /* Compose une page ; si le contenu ne tient pas, recommence en plus serré : informations compactes (1), six informations
-     au plus (2), sans la présentation (3), quatre informations (4). La première version où tout tient est gardée, à défaut la moins chargée. */
+     au plus (2), sans la présentation (3), quatre informations (4), quatre modules (5). La première version où tout tient est gardée, à défaut la moins chargée. */
   function composer(compo, c, o, max) {
     let mieux = null; const p0 = c.p;
-    for (const dense of [0, 1, 2, 3, 4].slice(0, (max ?? 4) + 1)) {
-      if (dense > 1 && mieux.manque < 2) break;                        // seuls des contenus passés en ligne : c'est lisible, on s'arrête là
+    for (const dense of [0, 1, 2, 3, 4, 5].slice(0, (max ?? 5) + 1)) {
+      if (dense > 1 && mieux.manque < 1) break;                        // seuls des contenus passés en ligne : c'est lisible, on s'arrête là
       c.piles = {}; c.manque = 0; c.dense = dense; if (dense > 2) c.p = Object.assign({}, p0, { texte: '' });
       const els = compo(c, o); if (!mieux || c.manque < mieux.manque) mieux = { els, piles: c.piles, manque: c.manque };
       if (!c.manque) break;
@@ -1528,11 +1525,12 @@
     const marquer = (pg, libelle, modele) => { pg.elements.forEach(e => { e.gen = true; }); pg.libelle = libelle; pg.modele = modele; return pg; };
     const c0 = contexte(Object.assign({ k, W, H: H - (surCouv ? M.hB : 0), Hc: H, Hp: H, pied: 'public', sousBande: surCouv }, base));
     const res = [marquer({ fond: 'blanc', piles: c0.piles, elements: [...compo(c0), ...(surCouv ? bandePartenaires(c0, M) : [])] }, 'Couverture', 'couverture')];
-    const lf = COMPOS_FICHE[v.fiche] ? v.fiche : 'f-bandeau', cf = COMPOS_FICHE[lf], hab = habillageDe(v, lf);
+    const lf = COMPOS_FICHE[v.fiche] ? v.fiche : 'f-bandeau', hab = habillageDe(v, lf);
     plan.forEach((t, i) => {
       const n = i + 2;
       if (t.startsWith('fiche:')) {
-        const j = +t.slice(6), F = Fo[j] || FORMATION_EX, pf = Object.assign({}, p, F);
+        const j = +t.slice(6), F = Fo[j] || FORMATION_EX, besoin = LAYOUTS[lf].besoin, cf = COMPOS_FICHE[besoin && !texteNu(F[besoin]).trim() ? 'f-bandeau' : lf],   // formation sans le contenu demandé (sessions, certification…) : mise en page « Bandeau »
+          pf = Object.assign({}, p, F);
         if (!F.photo) pf.photo = { photo: photoParDefaut(p.dispositif, (j + 1) * 7919), detouree: true };
         const ci = contexte(Object.assign({ k, W, H, Hp: H, pref: Fo[j] ? 'fo' + j + '.' : 'fo0.', fo: j, catalogue: true, hab }, base, { p: pf, detouree: !pf.photo || pf.photo.detouree !== false }));
         const pg = { fond: 'blanc', elements: [...composer(cf, ci, { haut: 19, bas: H - 20 }), ...folio(ci, n)] }; pg.piles = ci.piles;
@@ -2132,14 +2130,16 @@
     for (const v of reste) { if (!res.includes(v) && !vusS2.has(v.schema)) { vusS2.add(v.schema); res.push(v); } }
     for (const v of reste) { if (!res.includes(v)) res.push(v); }
     const tete = dispoL.filter(k => LAYOUTS[k].besoin).map(k => res.find(x => x.layout === k)).filter(Boolean).slice(0, Math.max(1, Math.ceil(n / 2)));
+    // mises en page conseillées pour le type de fiche : trois au moins, juste après celles qui montrent un contenu fourni
+    if (o && o.prefere) { const P = o.prefere.filter(k => dispoL.includes(k) && !tete.some(t => t.layout === k)), i0 = Math.floor(r() * (P.length || 1)); for (let i = 0; i < Math.min(P.length, n < 3 ? n - tete.length + 1 : 3); i++) { const x = res.find(v => v.layout === P[(i0 + i) % P.length]); if (x) tete.push(x); } if (n < 3) tete.sort(() => r() - 0.5); }
     if (tete.length) { const suite = res.filter(x => !tete.includes(x)); res.length = 0; res.push(...tete, ...suite); }
     // avec les jeux hors charte, on garde une moitié de propositions dans la charte
     let choix = res.slice(0, n);
     if (hors && !tete.length) { const dans = res.filter(v => !SCHEMAS[v.schema].hc), dehors = res.filter(v => SCHEMAS[v.schema].hc); choix = []; for (let i = 0; choix.length < n && (dans.length || dehors.length); i++) { const L = i % 2 ? dehors : dans; const v = (L.length ? L : (i % 2 ? dans : dehors)).shift(); if (v) choix.push(v); } }
     const styles = ['doux', 'doux', 'uni', 'diagonal', 'profond', 'radial'];
     // catalogue : la mise en page des fiches intérieures varie aussi d'une proposition à l'autre
-    const fiches = Object.keys(COMPOS_FICHE), cat = o && G.FORMATS[o.format] && G.FORMATS[o.format].type === 'catalogue', f0 = Math.floor(r() * fiches.length);
-    return choix.map((v, i) => { const S = SCHEMAS[v.schema], L = S.cyan ? styles.concat('cyan', 'cyan') : styles; return Object.assign({ degrade: L[Math.floor(r() * L.length)] }, cat ? { fiche: fiches[(f0 + i) % fiches.length] } : {}, v); });
+    const fiches = Object.keys(COMPOS_FICHE), cat = o && G.FORMATS[o.format] && G.FORMATS[o.format].type === 'catalogue', f0 = Math.floor(r() * fiches.length), habs = Object.keys(window.FICHES.HABILLAGES);
+    return choix.map((v, i) => { const S = SCHEMAS[v.schema], L = S.cyan ? styles.concat('cyan', 'cyan') : styles; return Object.assign({ degrade: L[Math.floor(r() * L.length)] }, cat ? { fiche: fiches[(f0 + i) % fiches.length] } : {}, (cat || familleDe(o && o.format) === 'fiche') && r() < 0.4 ? { habillage: habs[Math.floor(r() * habs.length)] } : {}, v); });
   }
   function photoParDefaut(dispositif, graine) {
     const L = PHOTOS[dispositif] || PHOTOS.defaut; return L[Math.floor(alea(graine)() * L.length)];
