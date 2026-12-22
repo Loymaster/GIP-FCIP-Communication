@@ -397,7 +397,7 @@
     o = o || {};
     const S = c.S, L = liste(c.p, 'programme', o.max || 8), n = L.length, hr = Math.min(o.hMax || 17, h / n), lh = Math.min(21, l * 0.22), els = [];
     const cT = o.couleur || (S.hc ? S.E : 'bleu-nuit'), cH = o.heure || S.E, y0 = y + (o.ancre === 'milieu' ? Math.max(0, (h - hr * n) / 2) : 0);
-    const th = Math.max(Math.min(11, hr * 1.15), 7.2 / c.k), tt = Math.max(Math.min(10.5, hr * 1.0), 7.2 / c.k);
+    const tM = o.tMax || 10.5, th = Math.max(Math.min(tM + 0.5, hr * 1.15), 7.2 / c.k), tt = Math.max(Math.min(tM, hr * 1.0), 7.2 / c.k);
     if (n > 1) els.push(c.f(x + lh + 3.4, y0 + hr / 2, 0.6, hr * (n - 1), { fond: o.ligne || pale(S), nom: 'Fil du programme' }));
     L.forEach((it) => {
       const yy = y0 + it.i * hr;
@@ -1123,7 +1123,7 @@
   }
 
   /* ================= Livret : couverture, pages intérieures au choix, dos =================
-     Pages simples, dans l'ordre de lecture (l'imprimeur fait l'imposition). 4, 8, 12 ou 16 pages : un livret piqué
+     Pages simples, dans l'ordre de lecture (l'imprimeur fait l'imposition). De 4 à 32 pages : un livret piqué
      compte toujours un multiple de 4 pages. Chaque page intérieure suit un modèle ; ses textes d'exemple se
      remplacent sur le visuel et sont conservés quand on change de couleurs ou de couverture. */
   const PAGES_LIVRET = { edito: 'Édito', texte: 'Texte sur deux colonnes', 'texte-photo': 'Texte et photo', chiffres: 'Chiffres clés', programme: 'Programme',
@@ -1134,9 +1134,12 @@
     12: ['edito', 'ouverture', 'texte', 'texte-photo', 'chiffres', 'points', 'ouverture', 'programme', 'photos', 'temoignage'],
     16: ['edito', 'ouverture', 'texte', 'texte-photo', 'chiffres', 'points', 'ouverture', 'texte', 'programme', 'photos', 'ouverture', 'texte-photo', 'temoignage', 'texte']
   };
-  const pagesLivret = (p) => ([4, 8, 12, 16].includes(+p.livretPages) ? +p.livretPages : 8);
+  const LIVRET_MAX = 32;
+  const pagesLivret = (p) => { const n = +p.livretPages; return n >= 4 && n <= LIVRET_MAX && n % 4 === 0 ? n : 8; };
+  /* Au-delà de 16 pages : le plan de 16 pages, complété par des pages de texte et de photo */
+  const planType = (n) => PLANS_LIVRET[n] || [...PLANS_LIVRET[16], ...Array.from({ length: n - 16 }, (x, i) => (i % 2 ? 'texte' : 'texte-photo'))];
   function planLivret(p) {
-    const base = PLANS_LIVRET[pagesLivret(p)], pl = Array.isArray(p.livretPlan) ? p.livretPlan : [];
+    const base = planType(pagesLivret(p)), pl = Array.isArray(p.livretPlan) ? p.livretPlan : [];
     return base.map((t, i) => (PAGES_LIVRET[pl[i]] ? pl[i] : t));
   }
   const FAUX = 'Présentez ici votre dispositif, votre action ou votre projet. Écrivez des phrases courtes, une idée par paragraphe, et commencez par l’information la plus utile au lecteur.';
@@ -1232,7 +1235,7 @@
         const y = y0 + i * hE, d = Math.min(13, hE * 0.62);
         els.push(c.f(9 + (13 - d) / 2, y + (hE - d) / 2, d, d, { forme: 'ellipse', fond: i % 2 ? S.P : S.A, nom: 'Pastille étape ' + (i + 1) }),
           c.t(9 + (13 - d) / 2, y + (hE - d) / 2, d, d, { graisse: 800, taille: d * 1.4, couleur: i % 2 ? S.T : surAccent(S, false), align: 'center', valign: 'middle', html: String(i + 1), nom: 'Numéro étape ' + (i + 1) }),
-          c.t(27, y + 1, L - 18, hE - 2, { graisse: 400, taille: 10, interligne: 1.3, couleur: 'gris-texte', accent: S.E, valign: 'middle', html: '<b>' + a + '</b>' + (b ? '<br>' + b : ''), nom: 'Étape ' + (i + 1), auto: true, exemple: !propre, derive: 'etapes' }));
+          c.t(27, y + 1, L - 18, hE - 2, { graisse: 400, taille: 10, interligne: 1.3, couleur: 'gris-texte', accent: S.E, valign: 'middle', html: '<b>' + a + '</b>' + (b ? '<br>' + b : ''), nom: 'Étape ' + (i + 1), auto: true, exemple: !propre, derive: 'etapes', ligne: c.lpp ? { k: c.lpp + 'etapes', rang: i } : null }));
       });
       return { fond: 'blanc', elements: [...els, ...folio(c, n)] };
     },
@@ -1242,8 +1245,8 @@
       const Q = (propre ? lignesHtml(lp.faq) : ['Qui peut en bénéficier ? | Précisez le public concerné et les conditions d’accès.', 'Combien de temps dure le parcours ? | Indiquez la durée moyenne et le rythme.', 'Combien cela coûte-t-il ? | Expliquez les prises en charge possibles.', 'Qui contacter ? | Donnez le nom du service ou de la personne à joindre.'])
         .slice(0, 8).map(t => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : [t, '']; });
       return { fond: 'blanc', elements: [...c.pile('p', 9, 14, L, H - 19 - 14, 'haut', [...rubrique(c, 'Questions fréquentes', true),
-        ...Q.flatMap(([q, r], i) => [{ graisse: 800, taille: 11, interligne: 1.2, couleur: S.E, puces: 'Interrogation', couleurPuce: S.A, html: q, nom: 'Question ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', h0: 6, ecart: i ? 6 : 5 },
-          { graisse: 400, taille: 9.5, interligne: 1.35, couleur: 'gris-texte', accent: S.E, html: r, nom: 'Réponse ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', h0: 8, ecart: 1.5 }])]), ...folio(c, n)] };
+        ...Q.flatMap(([q, r], i) => [{ graisse: 800, taille: 11, interligne: 1.2, couleur: S.E, puces: 'Interrogation', couleurPuce: S.A, html: q, nom: 'Question ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', ligne: c.lpp ? { k: c.lpp + 'faq', rang: i, part: 0 } : null, h0: 6, ecart: i ? 6 : 5 },
+          { graisse: 400, taille: 9.5, interligne: 1.35, couleur: 'gris-texte', accent: S.E, html: r, nom: 'Réponse ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', ligne: c.lpp ? { k: c.lpp + 'faq', rang: i, part: 1 } : null, h0: 8, ecart: 1.5 }])]), ...folio(c, n)] };
     },
     /* Infos pratiques : texte libre et coordonnées */
     infos(c, n) {
@@ -1963,6 +1966,103 @@
     return res;
   }
 
+  /* ================= Pages ajoutées =================
+     Un support qui a un verso ou plusieurs pages peut recevoir des pages supplémentaires, après ses pages propres :
+     p.pagesPlus = [{ id, modele, contenu }]. Les modèles sont ceux des livrets, avec une version paysage. Tout le contenu
+     d'une page ajoutée lui est propre (champs « pp0.texte », « pp0.photo »…) : il n'écrase jamais celui de la couverture.
+     pg.cle suit la page quand on la déplace ou quand le nombre de pages propres au format change. */
+  const PAGES_MAX = { 'flyer-A5': 8, 'flyer-DL': 8, 'affiche-A4': 8, 'affichette-A4-paysage': 8, 'fiche-A4': 12, 'carton-DL': 2, 'ecran-16-9': 40 };   // nombre total de pages
+  const PAGES_AJOUT = Object.assign({}, PAGES_LIVRET, { vierge: 'Page vierge' });
+  const pagesMax = (format) => PAGES_MAX[format] || 0;
+  const pagesPlusDe = (format, p) => (pagesMax(format) && Array.isArray(p.pagesPlus) ? p.pagesPlus : []).filter(x => x && PAGES_AJOUT[x.modele]);
+  /* Paysage : panneau coloré à gauche pour le titre de la page, contenu sur blanc à droite */
+  function cadreP(c, titre, corpsPage, o) {
+    o = o || {};
+    const S = c.S, W = c.W, H = c.H, lp = Math.round(W * 0.3), x = lp + 10, l = W - x - 9, y = 12, h = H - 17 - y;
+    const tete = o.tete || [c.r.filet({ l: 16, h: 1.8, fond: S.M }), Object.assign({}, rubrique(c, titre, o.fixe, S.T)[1], { taille: 20 }), ...(o.suite || [])];
+    return { fond: 'blanc', elements: [F(c.zone(0, 0, lp, H, aplat(c, 180, { nom: 'Panneau', cyan: false }))),
+      ...c.pile('p', 9, y, lp - 15, h, 'milieu', tete), ...corpsPage(x, y, l, h), ...folioP(c)] };
+  }
+  const folioP = (c, couleur) => [c.t(c.W - 23, c.H - 13, 14, 5, { graisse: 800, taille: 9, couleur: couleur || c.S.E, align: 'right', valign: 'middle', html: String(c.n), nom: 'Numéro de page', derive: 'folio' })];
+  const listeP = (c, ex) => lpv(c, 'points', ex, { graisse: 500, taille: 12, interligne: 1.3, couleur: c.S.hc ? c.S.E : 'bleu-nuit', puces: 'Coche', couleurPuce: c.S.A, nom: 'Points clés', grandir: 1.5, grandirLibre: true, h0: 40 });
+  const PLP = {
+    edito: (c) => cadreP(c, 'Édito', (x, y, l, h) => c.pile('t', x, y, l, h, 'milieu', [courant(c, lpv(c, 'texte', FAUX, { ecart: 0 })),
+      lpv(c, 'signature', 'Prénom Nom<br><span data-g="400">Fonction</span>', { graisse: 700, taille: 10.5, interligne: 1.25, couleur: c.S.E, nom: 'Signature', h0: 10, ecart: 5 })]), { fixe: true }),
+    texte: (c) => cadreP(c, 'Titre de la rubrique', (x, y, l, h) => c.pile('t', x, y, l, h, 'milieu', [
+      lpv(c, 'chapo', 'Un chapô résume l’essentiel de la page.', { graisse: 700, taille: 12.5, interligne: 1.25, couleur: c.S.hc ? c.S.E : 'bleu-nuit', nom: 'Chapô', h0: 10 }), courant(c, lpv(c, 'texte', FAUX, {}))])),
+    'texte-photo': (c, n, E) => cadreP(c, 'Titre de la rubrique', (x, y, l, h) => { const i = E.photo(), lp = l * 0.42; return [
+      ...c.pile('t', x, y, l - lp - 7, h, 'milieu', [courant(c, lpv(c, 'texte', FAUX, { ecart: 0 }))]), tuile(c, i, x + l - lp, y, lp, h)]; }),
+    chiffres: (c) => cadreP(c, 'En chiffres', (x, y, l, h) => grilleChiffres(c, x, y, l, h, { alterne: true, max: 6, hMax: 46, ancre: 'milieu' }), { fixe: true,
+      suite: [lpv(c, 'texte', 'Période, source, évolution.', { graisse: 400, taille: 9.5, interligne: 1.35, couleur: c.S.T, nom: 'Commentaire', h0: 10, ecart: 4 })] }),
+    programme: (c) => cadreP(c, 'Programme', (x, y, l, h) => frise(c, x, y, l, h, { hMax: 20, ancre: 'milieu', tMax: 13 }), { fixe: true }),
+    photos: (c) => cadreP(c, 'En images', (x, y, l, h) => mosaique(c, x, y, l, h, 3, false), { fixe: true,
+      suite: [lpv(c, 'texte', 'Lieu, action, personnes photographiées.', { graisse: 400, taille: 9.5, interligne: 1.35, couleur: c.S.T, nom: 'Légende', h0: 10, ecart: 4 })] }),
+    temoignage(c, n, E) {
+      const S = c.S, W = c.W, H = c.H, i = E.photo(), d = Math.min(52, H * 0.46), ci = specsCitation(c, { couleur: S.T, taille: 17 }), yR = (H - d) / 2 + (detN(c, i) ? d * 0.1 : 0);
+      return { fond: 'blanc', elements: [F(c.bande(0, H, aplat(c, 160, { nom: 'Fond', cyan: false }))), ...rondN(c, i, 14, yR, d, S.A),
+        ...c.pile('citation', 14 + d + 14, 12, W - d - 28 - 12, H - 29, 'milieu', [ci.texte, c.r.filet({ fond: S.M, ecart: 5 }), ci.auteur]), ...folioP(c, S.T)] };
+    },
+    points: (c) => cadreP(c, 'Les points clés', (x, y, l, h) => c.pile('t', x, y, l, h, 'milieu', [listeP(c, 'Un premier atout, en une ligne<br>Un deuxième atout, en une ligne<br>Un troisième atout, en une ligne<br>Un quatrième atout, en une ligne')]), { fixe: true,
+      suite: [lpv(c, 'message', 'Un message à retenir', { police: 'roustel', taille: 15, interligne: 1.1, couleur: c.S.T, nom: 'Message', h0: 9, ecart: 5 })] }),
+    etapes: (c) => cadreP(c, 'Les étapes', (x, y, l, h) => {
+      const S = c.S, { L, propre } = lignesPage(c, 'etapes', EX_ETAPES, 6), hE = Math.min(24, h / L.length), y0 = y + (h - hE * L.length) / 2, d = Math.min(12, hE * 0.66);
+      return [...(L.length > 1 ? [c.f(x + d / 2 - 0.4, y0 + hE / 2, 0.8, hE * (L.length - 1), { fond: pale(S), nom: 'Fil des étapes' })] : []), ...L.flatMap(([a, b], i) => [
+        c.f(x, y0 + i * hE + (hE - d) / 2, d, d, { forme: 'ellipse', fond: i % 2 ? S.P : S.A, nom: 'Pastille étape ' + (i + 1) }),
+        c.t(x, y0 + i * hE + (hE - d) / 2, d, d, { graisse: 800, taille: d * 1.4, couleur: i % 2 ? S.T : surAccent(S, false), align: 'center', valign: 'middle', html: String(i + 1), nom: 'Numéro étape ' + (i + 1) }),
+        c.t(x + d + 5, y0 + i * hE + 0.5, l - d - 5, hE - 1, { graisse: 400, taille: 12.5, interligne: 1.25, couleur: 'gris-texte', accent: S.E, valign: 'middle', html: '<b>' + a + '</b>' + (b ? '<br>' + b : ''), nom: 'Étape ' + (i + 1), auto: true, exemple: !propre, derive: 'etapes', ligne: { k: c.lpp + 'etapes', rang: i } })])];
+    }, { fixe: true }),
+    faq: (c) => cadreP(c, 'Questions fréquentes', (x, y, l, h) => { const S = c.S, { L, propre } = lignesPage(c, 'faq', EX_FAQ, 5);
+      return c.pile('t', x, y, l, h, 'milieu', L.flatMap(([q, r], i) => [{ graisse: 800, taille: 12, interligne: 1.2, couleur: S.E, html: q, nom: 'Question ' + (i + 1), auto: true, grandir: 1.25, grandirLibre: true, exemple: !propre, derive: 'faq', ligne: { k: c.lpp + 'faq', rang: i, part: 0 }, h0: 6, ecart: i ? 4.5 : 0 },
+        { graisse: 400, taille: 11, interligne: 1.3, couleur: 'gris-texte', accent: S.E, grandir: 1.25, grandirLibre: true, html: r, nom: 'Réponse ' + (i + 1), auto: true, exemple: !propre, derive: 'faq', ligne: { k: c.lpp + 'faq', rang: i, part: 1 }, h0: 7, ecart: 1 }])); }, { fixe: true }),
+    infos: (c) => cadreP(c, 'Infos pratiques', (x, y, l, h) => { const S = c.S, q = c.qr ? 24 : 0, hK = Math.min(38, h * 0.42);
+      return [...c.pile('t', x, y, l, h - hK - 5, 'milieu', [courant(c, lpv(c, 'texte', 'Horaires, accès, accessibilité, inscription, financement.', { ecart: 0 }))]),
+        c.f(x, y + h - hK, l, hK, { fond: pale(S), arrondi: 5, nom: 'Encadré contacts' }),
+        ...c.pile('contacts', x + 6, y + h - hK + 3, l - 12 - (q ? q + 5 : 0), hK - 6, 'milieu', [{ graisse: 800, taille: 12, couleur: S.E, html: 'Nous contacter', nom: 'Appel', auto: true, h0: 6 },
+          { graisse: 600, taille: 8.5, interligne: 1.3, couleur: S.E, html: coordonnees(c.p), champ: 'contact', nom: 'Coordonnées', auto: true, h0: 12, ecart: 2 }]),
+        ...(q ? [QR({ x: c.X(x + l - 6 - q), y: c.Y(y + h - hK + (hK - q) / 2), l: c.m(q), h: c.m(q), texte: c.p.qr, couleur: 'bleu-nuit', fond: 'blanc', champ: 'qr' })] : [])]; }, { fixe: true }),
+    ouverture(c, n, E) {
+      const S = c.S, W = c.W, H = c.H, k = E.partie(), ln = W * 0.36;
+      return { fond: 'blanc', elements: [F(c.bande(0, H, aplat(c, 160, { nom: 'Fond' }))),
+        c.t(12, H * 0.5 - 28, ln, 56, { graisse: 800, taille: 120, interligne: 1, couleur: S.M, valign: 'middle', html: String(k).padStart(2, '0'), nom: 'Numéro de partie', auto: true }),
+        ...c.pile('p', 12 + ln + 6, 14, W - ln - 30, H - 32, 'milieu', [c.r.filet({ l: 30, h: 2.2, fond: S.M }),
+          lpv(c, 'titre', 'Titre de la partie', { graisse: 800, taille: 28, interligne: 1.05, couleur: S.T, nom: 'Titre de la partie', equilibre: true, h0: 14, ecart: 4 }),
+          lpv(c, 'texte', 'Une phrase pour annoncer la suite.', { graisse: 500, taille: 12, interligne: 1.35, couleur: S.T, nom: 'Introduction', h0: 12, ecart: 4 })]), ...folioP(c, S.T)] };
+    },
+    vierge: (c) => ({ fond: 'blanc', elements: folioP(c) })
+  };
+  const EX_ETAPES = ['Je prends contact | Un conseiller répond à mes questions', 'Je construis mon projet | Nous définissons ensemble mon parcours', 'Je me forme | Je suis la formation, en centre ou en entreprise', 'J’obtiens ma certification | Je valorise mes compétences'];
+  const EX_FAQ = ['Qui peut en bénéficier ? | Précisez le public concerné et les conditions d’accès.', 'Combien de temps dure le parcours ? | Indiquez la durée moyenne et le rythme.', 'Qui contacter ? | Donnez le nom du service ou de la personne à joindre.'];
+  function lignesPage(c, k, ex, max) {
+    const lp = c.lp || {}, propre = !!texteNu(lp[k]).trim();
+    return { propre, L: (propre ? lignesHtml(lp[k]) : ex).slice(0, max).map(t => { const i = t.indexOf('|'); return i >= 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : [t, '']; }) };
+  }
+  const CHAMPS_PROPRES = /^(texte|accroche|citation|auteur|date|lieu|photo\d?)$/;   // champs partagés dans un livret, propres à la page ici
+  /* Une page ajoutée. x : { id, modele, contenu } · i : rang dans p.pagesPlus · n : numéro de page · total : nombre de pages du support */
+  function pageAjoutee(format, p, v, x, i, n, total, partie) {
+    const f = G.FORMATS[format], k = f.k, W = f.l / k, H = f.h / k, C = x.contenu || {}, pref = 'pp' + i + '.', paysage = f.l > f.h;
+    const B = [...new Set((PHOTOS[p.dispositif] || []).concat(PHOTOS.defaut))].filter(y => y !== (p.photo || {}).photo), ph = (j) => C['photo' + (j ? j + 1 : '')] || { photo: B[(i + j) % B.length], detouree: true };
+    const q = Object.assign({}, p, { photo: ph(0), photos: [ph(1), ph(2), ph(3)] });
+    for (const y of ['chiffres', 'programme', 'citation', 'auteur', 'accroche', 'date', 'lieu']) q[y] = C[y] || '';
+    const c = contexte(Object.assign({ k, W, H, Hp: H, lp: C, lpp: pref, n }, baseDe(q, v), { inv: false }));
+    const E = { photo: () => 0, partie: () => partie || 1 };
+    const pg = x.modele === 'vierge' && !paysage ? { fond: 'blanc', elements: folio(c, n) } : (paysage ? PLP : PL)[x.modele](c, n, E);
+    pg.piles = c.piles; pg.modele = x.modele; pg.cle = 'pp:' + x.id; pg.plus = i;
+    pg.libelle = (n === 2 && total === 2 ? 'Verso · ' : '') + PAGES_AJOUT[x.modele];
+    if (total <= 2) pg.elements = pg.elements.filter(e => e.derive !== 'folio' && e.nom !== 'Titre courant');   // un simple recto verso n'est pas numéroté
+    for (const e of pg.elements) {
+      e.gen = true;
+      if (e.liste) e.pref = pref;
+      if (e.champ === 'texte') Object.assign(e, { html: FAUX, exemple: true });   // jamais le texte de la couverture
+      if (CHAMPS_PROPRES.test(e.champ || '')) e.champ = pref + e.champ;
+      if (e.champ === pref + 'accroche' && !texteNu(e.html).trim()) e.html = '';
+    }
+    return pg;
+  }
+  function pagesAjoutees(format, p, v, propres) {
+    const L = pagesPlusDe(format, p), total = propres + L.length; let partie = 0;
+    return L.map((x, j) => pageAjoutee(format, p, v, x, p.pagesPlus.indexOf(x), propres + j + 1, total, x.modele === 'ouverture' ? ++partie : 0));
+  }
+
   /* ================= Assemblage ================= */
   /* Mots clés en relief (assets/js/mots-cles.js) dans les titres et les citations : détectés en mode « auto » (par défaut),
      retirés en mode « aucun ». Un titre qui porte des mots en gras passe en Medium : les mots clés ressortent en Extra-gras. */
@@ -1977,12 +2077,16 @@
     }
     return res;
   }
-  function pages(format, p, v) { return relief(pagesBrutes(format, p, v), v); }
+  function pages(format, p, v) { const L = pagesBrutes(format, p, v); return relief(L.concat(pagesAjoutees(format, p, v, L.length)), v); }
+  /* Réglages communs à toutes les compositions d'une variante */
+  function baseDe(p, v) {
+    const O = window.ORIGINAUX, tex = O && O.medias && O.medias.some(m => m.id === 'kit-2026/lignes') ? 'kit-2026/lignes' : null;
+    return { p, S: schemaDe(v), g: DEGRADES[v.degrade] ? v.degrade : 'doux', texture: tex, inv: !!v.inv, detouree: !p.photo || p.photo.detouree !== false };
+  }
   function pagesBrutes(format, p, v) {
     const f = G.FORMATS[format] || G.FORMATS['affiche-A3'], S = schemaDe(v), dispo = layoutsDe(format);
     const compo = COMPOS[dispo[v.layout] ? v.layout : Object.keys(dispo)[0]];
-    const O = window.ORIGINAUX, tex = O && O.medias && O.medias.some(m => m.id === 'kit-2026/lignes') ? 'kit-2026/lignes' : null;
-    const base = { p, S, g: DEGRADES[v.degrade] ? v.degrade : 'doux', texture: tex, inv: !!v.inv, detouree: !p.photo || p.photo.detouree !== false };
+    const base = baseDe(p, v);
     const marquer = (pg) => { pg.elements.forEach(e => { e.gen = true; }); return pg; };
     if (f.type === 'livret') return livret(f, p, v, base, compo);
     if (f.type === 'fiche') return ficheProduit(f, p, v, base);
@@ -2041,5 +2145,5 @@
     const L = PHOTOS[dispositif] || PHOTOS.defaut; return L[Math.floor(alea(graine)() * L.length)];
   }
 
-  window.GENERATEUR = { COMPOS_VOEUX, anneeDe, PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires, dispositionPartenaires, XBLOC, CHAMPS_FICHE, INFOS_FICHE, modulesDe, formationsDe, planCatalogue, COMPOS_FICHE, FICHE: Object.assign({}, window.FICHES, FI) };
+  window.GENERATEUR = { PAGES_AJOUT, pagesMax, pagesPlusDe, pageAjoutee, LIVRET_MAX, COMPOS_VOEUX, anneeDe, PAGES_LIVRET, planLivret, pagesLivret, LISTES, liste, lignesHtml, dateDecoupee, texteNu, SCHEMAS, LAYOUTS, DEGRADES, PHOTOS, pages, proposer, photoParDefaut, alea, schemaDe, schemaLibre, couleursDe, contraste, familleDe, layoutsDe, signaturePied, listePartenaires, mesurerPartenaires, dispositionPartenaires, XBLOC, CHAMPS_FICHE, INFOS_FICHE, modulesDe, formationsDe, planCatalogue, COMPOS_FICHE, FICHE: Object.assign({}, window.FICHES, FI) };
 })();
