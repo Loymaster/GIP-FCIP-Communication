@@ -169,7 +169,28 @@ main{overflow:auto;position:relative}
 #b-vue{max-width:240px;overflow:hidden;text-overflow:ellipsis}
 #plan{padding:28px;display:flex;flex-direction:column;align-items:center;gap:28px}
 .feuille-ecran{position:relative;box-shadow:0 4px 18px rgba(20,30,70,.18);background:#fff}
-.etiquette-page{font-size:12px;color:var(--ui-mute);margin-bottom:-18px;align-self:flex-start}
+.etiquette-page{font-size:12px;color:var(--ui-mute);margin-bottom:-18px;align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.outils-page{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.outils-page select{width:auto;height:28px;padding:0 6px;border-radius:6px;font-size:12px}
+.outils-page .mini{border:1px solid #B9BED3;background:#fff;color:var(--ui-text);border-radius:6px;min-width:28px;height:28px;padding:0 6px;font-size:13px;line-height:1}
+.outils-page .mini.large{font-size:12px;padding:0 10px}
+.outils-page .mini:hover:not(:disabled){border-color:var(--ui-accent)}
+.ajout-page{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:16px 20px;border:2px dashed #9AA0B8;border-radius:12px;background:#F7F8FC;min-width:300px;max-width:640px;text-align:center}
+.btn-ajout-page{border:0;background:var(--ui-accent);color:#fff;font-weight:700;border-radius:8px;padding:11px 20px;font-size:14.5px}
+.btn-ajout-page:hover:not(:disabled){background:#253573}
+.ajout-page .note{flex:1 1 220px;max-width:420px}
+.ajout-page .note:only-child{text-align:center}
+/* Choix d'un modèle de page ou d'un style, avec aperçus */
+.grille-modeles{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.carte-modele{padding:8px;gap:6px;max-width:240px}
+.carte-modele .vue-modele{display:block;background:#EEF0F7}
+.carte-modele>b{font-size:12.5px}
+.carte-modele>small{font-size:11.5px;max-width:130px}
+.colonnes-style{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+.gauche-style{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+.apercu-style{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;background:#EEF0F7;border-radius:10px;text-align:center}
+.fenetre-style h4{margin:14px 0 4px}
+@media (max-width:820px){.colonnes-style{grid-template-columns:1fr}.gauche-style{position:static}}
 body.depot main::after{content:"Déposez l’image sur le visuel";position:fixed;inset:70px 330px 20px 330px;border:3px dashed var(--ui-accent2);border-radius:14px;background:rgba(243,146,0,.12);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--ui-accent);pointer-events:none;z-index:20}
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:10000;align-items:center}
 .toast{background:#1B2A5C;color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:70vw;transition:opacity .4s}
@@ -344,8 +365,8 @@ dialog .corps{padding:16px 18px;max-height:78vh;overflow:auto}
 .ligne-recherche select{padding:7px 8px;border:1px solid #B9BED3;border-radius:7px;background:#fff;width:auto;flex:0 0 auto}
 header{gap:6px}
 header button{padding:7px 9px}
-@media (max-width:1560px){header h1{font-size:13.5px;margin-right:4px}header button{padding:7px 8px}}
-@media (max-width:1400px){header h1{display:none}}
+@media (max-width:1680px){header h1{font-size:13.5px;margin-right:4px}header button{padding:7px 8px}}
+@media (max-width:1500px){header h1{display:none}}
 @media (max-width:1240px){header button{padding:6px 6px;font-size:12.5px}}
 .puces.tags .puce{padding:3px 9px;font-size:12px}
 .zone-depot.fine{padding:9px}
@@ -396,6 +417,7 @@ header button{padding:7px 9px}
     <a href="../index.html" title="Revenir aux outils de communication" aria-label="Revenir aux outils" style="display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:32px;padding:0 8px;border:1px solid currentColor;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;color:inherit;opacity:.9;white-space:nowrap">←</a>
     <h1>Créateur de supports de communication</h1>
     <button id="b-guide" class="primaire" data-tip="Être guidé étape par étape : un support unique ou un projet de plusieurs supports, avec des propositions conformes à la charte"><span aria-hidden="true">✨</span> Créer pas à pas</button>
+    <button id="b-style" data-tip="Changer la mise en page et les couleurs du support affiché, avec aperçu"><span aria-hidden="true">🎨</span> Style</button>
     <button id="b-projets" data-tip="Projets enregistrés dans ce navigateur : ouvrir, copier, exporter, créer"><span aria-hidden="true">📁</span> Projets</button>
     <button id="b-supports" data-tip="Supports du projet ouvert (affiche, flyer, livret…)" hidden><span aria-hidden="true">🗂</span> Supports</button>
     <button id="b-banque" data-tip="Banque d'images classées par mots-clés"><span aria-hidden="true">🖼</span> Images</button>
@@ -477,8 +499,8 @@ header button{padding:7px 9px}
 <script src="originaux.js"></script>
 <script src="complements.js"></script>
 <script src="../../assets/js/mots-cles.js?v=20261214b"></script>
-<script src="gabarits.js?v=20261221a"></script>
-<script src="generateur.js?v=20261221a"></script>
-<script src="app.js?v=20261221a"></script>
+<script src="gabarits.js?v=20261222a"></script>
+<script src="generateur.js?v=20261222a"></script>
+<script src="app.js?v=20261222a"></script>
 </body>
 </html>

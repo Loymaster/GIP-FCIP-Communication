@@ -18,7 +18,7 @@ import {
 } from "./publications-commun.js?v=20261215a";
 import { barresVerticales, barresHorizontales } from "./graphiques.js?v=20261217c";
 import { rendreBordProduction, rendreConfiguration, oublierConfiguration } from "./production.js?v=20261221a";
-import { installerIndicateurs } from "./indicateurs-outils.js?v=20261217a";
+import { installerIndicateurs } from "./indicateurs-outils.js?v=20261222a";
 import { installerExportPublications } from "./export-publications.js?v=20261221a";
 import { installerSynthesia } from "./synthesia/onglet.js?v=20261221a";
 
